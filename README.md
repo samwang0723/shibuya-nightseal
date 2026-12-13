@@ -1,6 +1,6 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=7)
 
 末班車開走了。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
@@ -9,9 +9,10 @@
 ## 第一章更新與第二章設計
 
 - 覺光的留言、逃難警告、避難所廣播、師父的口訣與登車後的對話配有日語合成語音和四語字幕。第一章原有的戰鬥和登車路線維持不變。
-- [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](production/proof/fire4k.jpg) 為 3840 × 2160 引擎畫面。新手部與衣料由 [材質程式](tools/ink.cpp) 直接生成到 4096 × 2732 圖集。圖集中沿用上一版的紙符。每隻手只佔圖集的一部分。
+- [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[放符](production/proof/release4k.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](production/proof/fire4k.jpg) 為 3840 × 2160 引擎畫面。[六張手型原畫](art-src/mudra/) 依原始像素排入 4096 × 2732 貼圖。左劍指 911 × 1727，其餘五張各 887 × 1774。這些原畫都沒有達到單張 4K，沒有進行放大。
+- 手機橫向的日文答題畫面採 888 × 378 視窗、3 倍像素密度模擬。查看 [持符](production/proof/phone-ja.jpg)、[劍指](production/proof/phone-ja-bolt.jpg) 和 [聚火](production/proof/phone-ja-fire.jpg)。
 - [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。第二章目前有預演，還不能遊玩。構圖稿未達原生 4K，與遊戲檔分開。
-- 新素材規格見 [AGENTS.md](AGENTS.md)。從根目錄執行 `sh tools/ink.sh` 可重製手部圖集。執行 `python3 tools/check-art.py` 以 ImageMagick 及 ffprobe 檢查新正式母版。尺寸檢查無法判斷原稿是否曾經放大。
+- 新素材規格見 [AGENTS.md](AGENTS.md)。從根目錄執行 `sh tools/ink.sh` 可重製手部圖集。執行 `python3 tools/hand-model.py` 可依手繪輪廓、指節位置及掌厚重建六組立體網格，需 ImageMagick、NumPy、SciPy。執行 `python3 tools/check-art.py` 以 ImageMagick 及 ffprobe 檢查新正式母版。尺寸檢查無法判斷原稿是否曾經放大。
 
 ## 玩法
 
@@ -54,7 +55,7 @@ node --test test.mjs
 
 To recompile the renderer, run `sh build-renderer.sh` with Zig 0.12.0-dev.1286+cc394431a on PATH. The site uses local assets and stores the language, rendering profile, sound preferences and the last question count in the browser. No build server or API keys are needed.
 
-The 15 high-detail atlases total about 36 MiB, in addition to the base assets. The art-src directory contains compressed working copies of the newly illustrated layers. To rebuild a set outside the game with a C++17 compiler and ImageMagick, run `sh tools/rebake.sh /tmp/nightseal-textures`. The published set was baked from the lossless paintings. Re-encoding the working copies can change pixels.
+The 15 high-detail atlases total about 35 MiB, in addition to the base assets. The art-src directory contains compressed working copies of the newly illustrated layers. To rebuild a set outside the game with a C++17 compiler and ImageMagick, run `sh tools/rebake.sh /tmp/nightseal-textures`. The published set was baked from the lossless paintings. Re-encoding the working copies can change pixels.
 
 ## Rendering and audio
 
