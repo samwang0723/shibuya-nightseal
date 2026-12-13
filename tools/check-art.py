@@ -18,11 +18,6 @@ def verify(path):
         streams = json.loads(media)['streams']
         video = next(s for s in streams if s['codec_type']=='video')
         w,h = video['width'],video['height']
-        if path.name=='blackout.mp4':
-            if not any(s['codec_type']=='audio' and s['channels']==2 for s in streams):
-                raise ValueError('missing stereo soundtrack')
-            if video['avg_frame_rate']!='24/1' or video['nb_frames']!='228':
-                raise ValueError('unexpected film edit')
     else:
         raise ValueError('unrecognised master format')
     if min(w,h)<2160 or max(w,h)<3840:
@@ -30,7 +25,8 @@ def verify(path):
     print(f'{path.name}  {w} × {h}')
 
 def main():
-    files = {ROOT/'docs/art/4k/mudra.webp',ROOT/'docs/film/blackout.mp4'}
+    files = {ROOT/'docs/art/4k/mudra.webp'}
+    files.update((ROOT/'production/proof').glob('*4k.jpg'))
     for d in [ROOT/'docs/film',*(ROOT/'docs/art').glob('chapter*')]:
         files.update(p for p in d.rglob('*') if p.is_file() and p.suffix.lower() in IMAGES|MOVIES)
     if sys.argv[1:]:

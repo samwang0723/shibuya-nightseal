@@ -269,14 +269,15 @@ test('staged loading keeps six levels, does no work at the gates, and recovers a
 })
 
 test('the message, transit story and preview have four subtitle tracks',()=>{
- for (const key of ['story-1','story0','story1','story2','breath','departed','strange','knock','seven','preview','stopping','ahead','blackout','movieError']){
+ for (const key of ['story-1','story0','story1','story2','breath','departed','strange','knock','seven','preview','stopping','ahead','blackout','sweep']){
    assert.equal(strings[key].length,languages.length)
    assert(strings[key].every(s=>s.trim().length>0))
  }
  const html=readFileSync('docs/index.html','utf8')
- const movie=html.match(/<video\b[^>]+>/)[0]
- assert.match(movie,/preload="none"/)
- assert.doesNotMatch(movie,/\bsrc=/)
+ assert.doesNotMatch(html,/<video|<source|blackout[.]mp4/)
+ assert.match(html,/id="enterTrain"/)
+ assert.match(html,/id="leaveTrain"/)
+ assert.doesNotMatch(readFileSync('docs/game.js','utf8'),/movie|[.]mp4|cinema/)
  for (const key of ['bell','run','shop','master','close','last','strange','ghost','stop','light','son','reply','wait','hurt','arrive','police']){
    assert(readFileSync('docs/voice/'+key+'.mp3').byteLength>5000,key)
  }
@@ -338,6 +339,7 @@ test('six painted poses have independent closed hand skins, valid UV sources and
    for(let j=0;j<n;j++){
      const x=word(),y=word(),front=word(),back=word(),bone=word(),part=word(),weight=word()
      assert(x>=0&&x<w&&y>=0&&y<h&&front>=back,pose)
+     if(pose==='cupL')assert(!(x>=555&&x<=586&&y<46),'left finger matte fragment')
      assert(bone>=-1&&bone<fingers[k].length&&part>=0&&part<=3000&&weight>=0&&weight<=1000)
      if(weight>600)digits.add(bone)
    }
@@ -345,4 +347,39 @@ test('six painted poses have independent closed hand skins, valid UV sources and
    for(let i=0;i<3*faces;i++){const v=word();assert(v>=0&&v<n)}
  }
  assert.equal(pos,data.length)
+})
+
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './docs/incident.js'
+test('car reaches zero speed before the outage, reserve lighting, phone and beam',()=>{
+ const order=[0,brake,halt,trip,reserve,reach,switchOn,control]
+ for(let i=1;i<order.length;i++)assert(order[i]>order[i-1])
+ assert.equal(incident(brake).speed,1)
+ assert.equal(incident(halt).speed,0)
+ assert.equal(incident(halt).light,1)
+ const dark=incident(trip+.21)
+ assert.equal(dark.light+dark.red+dark.raise+dark.beam,0)
+ const red=incident(reserve+.43)
+ assert(red.red>.8&&red.raise===0&&red.beam===0)
+ const hand=incident(switchOn-.01)
+ assert.equal(hand.raise,1)
+ assert.equal(hand.beam,0)
+ assert.equal(incident(control).beam,1)
+ assert(incident(control).aimY>incident(switchOn).aimY)
+ let prev=incident(0)
+ for(let f=1;f<=1200;f++){
+   const a=incident(f/60)
+   assert(Object.values(a).every(Number.isFinite))
+   assert(a.distance>=prev.distance&&a.speed<=prev.speed)
+   if(f/60>=halt)assert.equal(a.distance,incident(halt).distance)
+   prev=a
+ }
+ assert(Math.abs(prev.swing)<.0001)
+})
+test('the phone grip has no talisman geometry or out-of-range faces',()=>{
+ const data=readFileSync('docs/phone-grip.bin')
+ const n=data.readUint16LE(0),f=data.readUint16LE(2)
+ assert(n>1200&&f>n)
+ assert.equal(data.length,8+14*n+6*f)
+ for(let i=0;i<n;i++)assert(data.readUint16LE(10+14*i)>685)
+ for(let i=0;i<3*f;i++)assert(data.readUint16LE(8+14*n+2*i)<n)
 })

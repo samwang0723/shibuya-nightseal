@@ -1,4 +1,5 @@
 // Realtime score, environment and cue synthesis. All sounds are created locally.
+let rolling=false
 let ac,mix,bgm,sfx,wind,rumble,noise,beat=0,next=0,paused=false,inside=0
 export const levels={music:.54,effects:.72,mute:false}
 export function setMix(){
@@ -8,7 +9,7 @@ export function setMix(){
  bgm.gain.setTargetAtTime(levels.music*(line?.source ? .38 : 1),t,.08)
  sfx.gain.setTargetAtTime(levels.effects*(line?.source ? .6 : 1),t,.05)
  wind.gain.setTargetAtTime(.155*(1-inside)+.01,t,.4)
- rumble.gain.setTargetAtTime(.21+inside*.24,t,.5)
+ rumble.gain.setTargetAtTime(rolling?1.48:.21+inside*.24,t,rolling?.24:.084)
 }
 function gain(to,val=1){const g=ac.createGain();g.gain.value=val;g.connect(to);return g}
 function source(to,hz,q=.53,loop=false){
@@ -72,6 +73,23 @@ export function audioState(pause,x){
 export function cue(name,n=0){
  if(!ac)return
  switch(name){
+ case 'rails':
+  rolling=true;setMix();break
+ case 'railsOff':
+  rolling=false;setMix();break
+ case 'track':
+  for(const d of [0,.118]){tone(86,.135,.22,d,'sine',47);hiss(395,106,.29,.149,d)}break
+ case 'brake':
+  hiss(2300,304,.62,2.64,0,1.3,1.46)
+  for(const h of [718,724,1428])tone(h,.035,2.51,.02,'sine',h*.73,1.69)
+  tone(193,.12,2.47,0,'triangle',33,.86);break
+ case 'halt':
+  tone(115,.34,.57,0,'sine',29);hiss(232,50,.72,.68)
+  hiss(1680,760,.39,1.1,.08,.77,.084);break
+ case 'cut':tone(135,.29,.28,0,'triangle',36);hiss(830,200,.58,.18);break
+ case 'relay':hiss(1700,440,.37,.12);tone(310,.13,.24,.048,'sine',108);break
+ case 'cloth':hiss(418,1660,.24,.9,0,.77,.39);hiss(1350,552,.22,.62,.31);break
+ case 'torch':hiss(2700,800,.23,.083);tone(1290,.039,.061);tone(1920,.029,.079,.047);break
  case 'knock':
   for(const d of [0,.264]){tone(226,.43,.12,d,'sine',113);hiss(830,190,.54,.082,d)}break
  case 'tap':tone(612,.09,.16);hiss(3100,1200,.09,.1);break
@@ -125,7 +143,7 @@ let line=null,voiceBus
 function loadVoice(key){
  if(!voices.has(key)){
   const ctx=ac
-  voices.set(key,fetch('./voice/'+key+'.mp3?v=7').then(r=>{
+  voices.set(key,fetch('./voice/'+key+'.mp3?v=8').then(r=>{
    if(!r.ok)throw Error(key)
    return r.arrayBuffer()
   }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{voices.delete(key);return null}))

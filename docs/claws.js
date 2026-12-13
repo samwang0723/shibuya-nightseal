@@ -1,4 +1,4 @@
-import {mesh,group,PI,art,tex,skin} from './engine.js?v=7'
+import {mesh,group,PI,art,tex,skin} from './engine.js?v=8'
 const palmMap=tex(art.claw,true)
 const ring=24
 // Continuous, capped rings. UVs stay just inside the photographed skin or

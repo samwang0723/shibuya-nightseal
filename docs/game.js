@@ -1,18 +1,21 @@
-import {evacuate} from './crowd.js?v=7'
-import {t,localize} from './locale.js?v=7'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=7'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=7'
-import {environment} from './city.js?v=7'
-import {hands,zombie} from './actors.js?v=7'
-import {ritual,layers,flashColors} from './ritual.js?v=7'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=7'
-import {clampTotal,Run,QuestionTimer,secondsPerTry} from './rules.js?v=7'
+import {evacuate} from './crowd.js?v=8'
+import {t,localize} from './locale.js?v=8'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=8'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=8'
+import {environment} from './city.js?v=8'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=8'
+import {phone} from './phone.js?v=8'
+import {hands,zombie} from './actors.js?v=8'
+import {ritual,layers,flashColors} from './ritual.js?v=8'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=8'
+import {clampTotal,Run,QuestionTimer,secondsPerTry} from './rules.js?v=8'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
 const orient=matchMedia('(orientation:portrait)'),keys=new Set(),stick=$('stick'),knob=stick.firstElementChild
 const ui=$('settings'),total=$('total')
 const languageMenu=$('languages')
+let direct=new URLSearchParams(location.search).get('chapter')==='2',lookX=0,lookY=0,returnYaw=0,returnPitch=0
 let pendingBattle=false,shownSpell=0
 let chapter=0,timer,lastSecond,hitText='',trainTime=0
 const from=new Vector3()
@@ -46,6 +49,8 @@ function caption(key='',seconds=0,clip=null){
 }
 function stateTo(s){
  state=document.body.dataset.mode=s;age=0
+ show('leaveTrain',s==='blackout');show('enterTrain',s==='carReady')
+ $('world').setAttribute('aria-label',t(s==='carReady'||s==='blackout'?'blackout':'world'))
  show('story',s==='story');show('brief',s==='ready');show('quiz',s==='quiz');show('route',s==='escape')
  show('result',s==='win'||s==='lost');show('castName',s==='cast'||s==='strike')
  release();renderNeeded=true
@@ -59,6 +64,8 @@ function update(){
 }
 function reset(){
  caption()
+ cue('railsOff')
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=8')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -109,6 +116,7 @@ $('story').onclick=e=>turnPage(e.target.closest('#skip')?3:chapter+1)
 function refreshText(){
  if(captionKey)$('speech').textContent=t(captionKey)
  refreshCount()
+ if(state==='blackout'||state==='carReady')$('world').setAttribute('aria-label',t('blackout'))
  $('location').textContent=t(state==='win'?'aboard':'street')
  if(state==='story')storyText()
  if(state==='quiz'){
@@ -232,25 +240,57 @@ function ask(retry=false){
   $('answers').append(b)
  }
 }
-const cinema=$('cinema'),film=$('movie')
-function movieSubtitles(){
- const t0=film.currentTime
- const key=film.error?'movieError':film.ended?'blackout':t0>=.62&&t0<3.54?'stopping':t0>=6.93&&t0<9.12?'ahead':''
- $('sub').textContent=key?t(key):''
+// The same carriage stays at the final boarding transform. The station
+// gives way to a scrolling bore. A direct link waits for an audio gesture.
+function enterTrain(){
+ trainTime=finalTime;open=2
+ const {x}=boarding(trainTime)
+ player.set(x,1.642+floorAt(x),doorZ-.42)
+ yaw=-.039;pitch=-.088;bob=0
+ materials.area(x,true)
+ mobs.forEach(({p})=>p.visible=false)
 }
-$('teaser').onclick=()=>{
- if(state!=='win'||paused||orient.matches||cinema.open)return
- cinema.showModal()
- audioState(true,1)
- film.muted=levels.mute
- if(!film.getAttribute('src')||film.error)film.src='./film/blackout.mp4?v=7'
- film.currentTime=0;movieSubtitles()
- film.play().catch(movieSubtitles)
+function boardDirect(){
+ enterTrain();stateTo('carReady')
 }
-film.ontimeupdate=film.onended=film.onerror=movieSubtitles
-$('exitFilm').onclick=()=>cinema.close()
-cinema.onclose=()=>{
- film.pause();audioState(orient.matches||document.hidden,1)
+function beginRide(){
+ if(!['win','carReady'].includes(state)||paused||orient.matches)return
+ unlock();prepareSpeech(['stop','light']);caption()
+ returnYaw=yaw;returnPitch=pitch;lookX=lookY=0
+ enterTrain();stateTo('blackout');last=performance.now()
+}
+$('teaser').onclick=$('enterTrain').onclick=beginRide
+$('leaveTrain').onclick=()=>{
+ if(state!=='blackout'||paused)return
+ caption();cue('railsOff')
+ if(direct){lookX=lookY=0;boardDirect();return}
+ enterTrain();yaw=returnYaw;pitch=returnPitch;stateTo('win');resultText(true)
+}
+function rideEvents(dt){
+ if(!materials.ready){
+  age=0
+  if(captionKey!=='prepare')caption('prepare',Infinity)
+  return
+ }
+ if(captionKey==='prepare')caption()
+ const at=t=>age>=t&&age-dt<t
+ if(at(.01))cue('rails')
+ if(at(brake))cue('brake')
+ if(at(3.57))caption('stopping',trip-3.57,'stop')
+ if(at(halt)){cue('railsOff');cue('halt')}
+ if(at(trip)){caption();cue('cut')}
+ if(at(reserve))cue('relay')
+ if(at(7.92)){cue('knock');caption('knock',.83)}
+ if(at(reach))cue('cloth')
+ if(at(switchOn))cue('torch')
+ if(at(10.98))caption('ahead',2.02,'light')
+ if(at(13.26))caption('sweep',3.56)
+ const before=incident(age-dt).distance,distance=incident(age).distance
+ if(Math.floor(distance/7.8)>Math.floor(before/7.8))cue('track')
+ if(age>=control){
+  lookX=clamp(lookX+(+keys.has('arrowleft')-keys.has('arrowright'))*dt*1.7,-1.54,1.54)
+  lookY=clamp(lookY+(+keys.has('arrowup')-keys.has('arrowdown'))*dt*1.32,-.94,.83)
+ }
 }
 function finish(win){
  stateTo(win?'win':'lost');auto=false
@@ -391,6 +431,7 @@ function advance(dt,realDt){
   if(materials.ready&&pendingBattle)battle()
  }
  if(state==='boarding')boardTrain(dt)
+ if(state==='blackout')rideEvents(dt)
  if(state==='quiz'){
    const expired=timer.advance(realDt)
    updateTime()
@@ -433,9 +474,15 @@ function draw(){
  if(idle)yaw=0
  const stable=idle||s==='story'&&age>=5||wait||s==='hunt'&&!moving&&!drag||cast
  const tap=go?Math.abs(bob):0
- if(s!=='bite'&&s!=='boarding'&&s!=='echo'&&s!=='win')player.y=1.55+floorAt(player.x)+(stable?0:.009*sin(elapsed*1.9))+tap*.048
+ const ride=s==='blackout'||s==='carReady'?incident(s==='carReady'?0:age):null
+ if(ride){
+  const x=boarding(finalTime).x
+  player.set(x+ride.x,1.642+floorAt(x)+ride.y,doorZ-.42+ride.z)
+  yaw=ride.yaw+lookX;pitch=ride.pitch+lookY
+ }
+ if(!ride&&s!=='bite'&&s!=='boarding'&&s!=='echo'&&s!=='win')player.y=1.55+floorAt(player.x)+(stable?0:.009*sin(elapsed*1.9))+tap*.048
  if(s==='bite')player.copy(from)
- cam.rotation.set(pitch+shake*sin(elapsed*53),yaw+shake*sin(elapsed*41),-.009*bob*(go?1:0)+damage*.044,'YXZ')
+ cam.rotation.set(pitch+shake*sin(elapsed*53),yaw+shake*sin(elapsed*41),ride?ride.roll:-.009*bob*(go?1:0)+damage*.044,'YXZ')
  for(const m of mobs){
   if(!m.p.visible)continue
   const r=m.p.position
@@ -453,10 +500,11 @@ function draw(){
   cam.rotation.set(lerp(pitch,-.043,approach)+.096*snap,yaw,-.153*approach+.098*snap,'YXZ')
  }
  evacuate(age,s==='story'&&chapter===0)
- environment(elapsed,open,player.x,exterior,trainTime)
- hands(elapsed,shownSpell,clock,go||s==='boarding'?bob:0,(s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0),damage,sin(transition/.48*PI)**2)
+ environment(elapsed,open,player.x,exterior,trainTime,ride)
+ phone(ride)
+ hands(elapsed,shownSpell,clock,go||s==='boarding'?bob:0,(ride?3.12:s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0),damage,sin(transition/.48*PI)**2)
  const flash=ritual(clock,spell,target)
- paint(elapsed,flash,flashColors[spell],damage,!exterior,stable&&!shake)
+ paint(elapsed,flash,flashColors[spell],damage,!exterior,stable&&!shake,ride)
  layers(elapsed,clock,spell,player.x<5.32,target)
  if(s==='escape'){
   let d=player.x<4.5?{x:5.31,z:doorZ}:waypoint(),{x,y,k}=project(d.x,1.27+floorAt(d.x)+.08*sin(elapsed*3),d.z)
@@ -464,6 +512,9 @@ function draw(){
     ctx.save();ctx.translate(x,y);ctx.scale(dims.h/800,dims.h/800);ctx.rotate(PI*.25)
     ctx.strokeStyle='#d5fff0';ctx.lineWidth=2.5;ctx.shadowBlur=13;ctx.shadowColor='#27ffa9';ctx.strokeRect(-11,-11,22,22);ctx.fillStyle='#75ffb3';ctx.fillRect(-5,-5,10,10);ctx.restore()
   }
+ }
+ if(ride&&s==='blackout'&&age<.45){
+  ctx.fillStyle='rgba(0,0,0,'+(1-smooth(age/.45))+')';ctx.fillRect(0,0,dims.w,dims.h)
  }
  if(s==='echo'){ctx.fillStyle='rgba(0,0,0,'+smooth(age/.94)+')';ctx.fillRect(0,0,dims.w,dims.h)}
  if(s==='bite'){
@@ -476,21 +527,22 @@ function release(){
  pad=drag=null;moveX=moveY=0;keys.clear();knob.style.transform=''
 }
 function resizeScene(){
- if(orient.matches){if(cinema.open)cinema.close();release();audioState(true,0);if(ui.open)ui.close();return}
+ if(orient.matches){release();audioState(true,0);if(ui.open)ui.close();return}
  if(paused&&!ui.open)ui.showModal()
  resize();displaySize();renderNeeded=true;last=performance.now()
 }
 window.addEventListener('resize',resizeScene)
 orient.addEventListener('change',resizeScene)
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){if(cinema.open)film.pause();release();audioState(true,0);if(!languageMenu.open&&['story','hunt','quiz','cast','attack','escape','boarding','echo','bite','strike'].includes(state))pause()}
+ if(document.hidden){release();audioState(true,0);if(!languageMenu.open&&['blackout','story','hunt','quiz','cast','attack','escape','boarding','echo','bite','strike'].includes(state))pause()}
  last=performance.now()
 })
 document.addEventListener('keydown',e=>{
  if(e.target===total){if(e.key==='Enter'){e.preventDefault();total.blur();start()}return}
- if(cinema.open||orient.matches||paused||languageMenu.open||e.ctrlKey||e.metaKey||e.altKey)return
+ if(orient.matches||paused||languageMenu.open||e.ctrlKey||e.metaKey||e.altKey)return
  let k=e.key.toLowerCase()
  if(k==='escape'||k==='p'){pause();return}
+ if(state==='carReady'&&(k==='enter'||k===' ')){e.preventDefault();beginRide();return}
  if(state==='echo'&&(k==='enter'||k===' ')){e.preventDefault();caption();finish(true);return}
  if(state==='story'){
   if(!e.repeat&&(k==='enter'||k===' ')&&e.target.tagName!=='BUTTON'){e.preventDefault();turnPage(chapter+1)}
@@ -506,11 +558,16 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 window.addEventListener('blur',release)
 can.onpointerdown=e=>{
- if(!['hunt','escape'].includes(state)||drag)return
+ if(!['hunt','escape'].includes(state)&&!(state==='blackout'&&age>=control)||drag||paused)return
  drag=e;can.setPointerCapture(e.pointerId)
 }
 can.onpointermove=e=>{
  if(!drag||drag.pointerId!==e.pointerId)return
+ if(state==='blackout'){
+  lookX=clamp(lookX-(e.clientX-drag.clientX)*2.85/innerWidth,-1.54,1.54)
+  lookY=clamp(lookY-(e.clientY-drag.clientY)*1.91/innerHeight,-.94,.83);drag=e
+  return
+ }
  yaw-=(e.clientX-drag.clientX)*2.6/innerWidth
  pitch=clamp(pitch-(e.clientY-drag.clientY)*1.64/innerHeight,-.92,.92);drag=e
 }
@@ -527,7 +584,7 @@ stick.onlostpointercapture=()=>{pad=null;moveX=moveY=0;knob.style.transform=''}
 let last=performance.now(),cost=0,frames=0
 function frame(now){
  const realDt=Math.max(0,(now-last)/1000),dt=Math.min(realDt,.115);last=now
- if(!orient.matches&&!document.hidden&&!languageMenu.open&&!cinema.open&&(!paused||renderNeeded)){
+ if(!orient.matches&&!document.hidden&&!languageMenu.open&&(!paused||renderNeeded)){
   if(!paused)advance(dt,realDt)
   const before=performance.now()
   if(!['win','lost'].includes(state)||renderNeeded||damage>0){draw();renderNeeded=false}
@@ -546,6 +603,7 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-reset();resizeScene()
+if(direct){run=new Run(total.value);boardDirect()}else reset()
+resizeScene()
 if(!orient.matches)draw()
 $('loading').remove();last=performance.now();requestAnimationFrame(frame)

@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=7'
-import {createGPU} from './gpu.js?v=7'
+import {makeSurface,profiles} from './surface.js?v=8'
+import {createGPU} from './gpu.js?v=8'
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -25,20 +25,20 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=7')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=8')).arrayBuffer())
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
 function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)throw Error('scene memory exhausted');return a}
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=7'
+import {stream} from './materials.js?v=8'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
 await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl'].map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=7';await img.decode();art[name]=img
+ const img=new Image();img.src='./art/'+name+'.webp?v=8';await img.decode();art[name]=img
  if(progress)progress.value=++received/15
 }))
 export function tex(src,mask=false,mips=true){
@@ -175,7 +175,7 @@ function render(root,inv,pass){
 }
 export const materials=stream(api,memory,entries,()=>gpu)
 let cacheKey=''
-export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false){
+export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false,ride=null){
  main.updateMatrixWorld();view.updateMatrixWorld();cam.updateMatrixWorld();inverse.copy(cam.matrixWorld).invert()
  const {w,h,f}=dims,key=stable?[w,h,materials.revision,document.documentElement.lang,...inverse.elements].join(','):''
  if(gpu){
@@ -183,7 +183,7 @@ export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stabl
    city.updateMatrixWorld()
    for(let i=indoors?1:0;i<2;i++){
     const camera=i?inverse:rv.multiplyMatrices(inverse,mirror)
-    gpu.begin(i,w,h,f,i?(indoors?.0003:.00063):.00077)
+    gpu.begin(i,w,h,f,i?(indoors?.0003:.00063):.00077,ride,cam.matrixWorld.elements)
     render(city,camera,i);render(main,camera,i);gpu.draw()
    }
    gpu.begin(2,w,h,h,0);render(view,rv.identity(),2);gpu.draw()
@@ -194,6 +194,7 @@ export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stabl
    gpu=null;cacheKey=''
   }
  }
+ api.cabin(ride?ride.light:-1,ride?.red||0,ride?.beam||0,ride?.aimX||0,ride?.aimY||0,ride?.travelLight||0)
  const mayCache=stable&&w*h<=2100000
  const cached=mayCache&&key===cacheKey
  if(!cached)city.updateMatrixWorld()

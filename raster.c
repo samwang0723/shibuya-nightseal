@@ -11,6 +11,10 @@ static float m[16],zbuf[3840*2160];
 static U scene[3840*2160],refl[1920*1080],*buf;
 static int W,H,cw,ch,pass;
 static float F,T,haze;
+static float power=-1,reserve,torch,aimX,aimY,glint;
+__attribute__((export_name("cabin"))) void cabin(float l,float r,float b,float x,float y,float g){
+  power=l;reserve=r;torch=b;aimX=x;aimY=y;glint=g;
+}
 // Reuse static geometry in both passes whenever the camera has not moved.
 // Leave water, actors, transparent shadows and spells live in every frame.
 static U backColor[2650000];
@@ -168,6 +172,21 @@ static void tri(V a,V b,V c,Tex *tx,int flags,float R,float G,float Bc,float opa
       float fog=(flags&16)?0:min(.88f,(depth*depth*haze)/(1.f+depth*depth*haze));
       float br=light*(1-fog);
       float rr=red(col)*br*R,gg=green(col)*br*G,bb=blue(col)*br*Bc;
+      if(pass==1 && power>=0){
+        if(flags&64){rr*=reserve;gg*=reserve;bb*=reserve;}
+        else{
+          float qx=(x-W*.5f)/F,qy=(H*.5f-y)/F,inv=1/max(.3f,depth-.21f);
+          float dx=(qx*depth-.22f)*inv-aimX+.044f,dy=(qy*depth+.16f)*inv-aimY-.032f;
+          float r2=dx*dx+dy*dy,t=min(1,max(0,(r2-.023f)/.056f));
+          float beam=torch*((1-t*t*(3-2*t))*.86f+1.08f/(1+27*r2))/(1+.031f*depth*depth);
+          float dl=absf(qx)*depth-1.15f,dh=(qy-.1f)*depth-.68f;
+          float red=reserve*(.25f+1.23f/(1+2.25f*(dl*dl+dh*dh)));
+          rr=rr*(.014f+power*(.82f+.19f*glint)+red*1.08f+beam*.87f)+8*beam+5*red;
+          gg=gg*(.021f+power*(.91f+.39f*glint)+red*.065f+beam*1.13f)+10*beam;
+          bb=bb*(.033f+power*(1.05f+.5f*glint)+red*.043f+beam*1.42f)+13*beam;
+          fog=0;
+        }
+      }
       if(flags&4){
         U under=buf[idx];float alpha=opacity*(col>>24)*.00392157f;
         buf[idx]=rgb(sat(red(under)+rr*alpha),sat(green(under)+gg*alpha),sat(blue(under)+bb*alpha));

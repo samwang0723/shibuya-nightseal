@@ -1,8 +1,8 @@
-import {languages,language,strings} from './locale.js?v=7'
-import {main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=7'
+import {languages,language,strings} from './locale.js?v=8'
+import {main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=8'
 const outdoor=group(city),building=group(city),asphalt=group(main),S=PI/2
-import {doorZ,doorX} from './path.js?v=7'
-import {interiors} from './interior.js?v=7'
+import {doorZ,doorX} from './path.js?v=8'
+import {interiors} from './interior.js?v=8'
 const mat=0x243842, edge=0x5c7479,steel=0x142631
 const rect=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
 const road=tex(canvas(768,768,(g,w,h)=>{
@@ -215,7 +215,7 @@ const lock=xy(shop,0,1.53,.18,1.14,.4,gateLabels[0])
 const guide=light(shop,0,1,.45,3,4,0x32ffc1,.47)
 flat(shop,0,.019,.367,4.46,.756,tile,0x566872)
 const indoors=interiors(city,shop,label)
-export function environment(time,open,x,exterior,boardingTime=0){
+export function environment(time,open,x,exterior,boardingTime=0,ride=null){
  const s=smooth(open),locale=languages.indexOf(language)
  lock.tex=gateLabels[locale]
  doors.forEach((o,i)=>o.position.x=(i?1:-1)*(.6+1.21*s))
@@ -225,6 +225,6 @@ export function environment(time,open,x,exterior,boardingTime=0){
   storm.position.copy(cam.position)
   storm.rotation.y=.14*Math.sin(time*.036)
  }
- indoors(x,locale,boardingTime)
+ indoors(x,locale,boardingTime,ride)
  for(let f of flickers)f.opacity=.28+.05*Math.sin(time*4)
 }

@@ -6,10 +6,12 @@ layout(location=0) in vec3 pos;
 layout(location=1) in vec2 uv;
 layout(location=2) in vec4 tint;
 uniform vec3 projection;
+out vec3 eye;
 out vec2 vUV;
 out vec4 vTint;
 void main(){
  gl_Position=vec4(pos.xy*projection.xy,pos.z-2.*projection.z,pos.z);
+ eye=pos;
  vUV=uv;
  vTint=tint;
 }`
@@ -20,6 +22,10 @@ uniform sampler2D reflected;
 uniform vec2 resolution;
 uniform float fog;
 uniform int flags;
+in vec3 eye;
+uniform mat3 basis;
+uniform vec3 lamps;
+uniform vec3 torch;
 in vec2 vUV;
 in vec4 vTint;
 out vec4 color;
@@ -42,7 +48,30 @@ void main(){
  float m=(flags & 16)!=0?0.:min(.88,1.-1./(1.+d*d*fog));
  vec3 c=sampleColor.rgb*vTint.rgb;
  vec3 haze=((flags & 4)!=0)?vec3(0.):vec3(.094,.263,.33);
- color=vec4(mix(c,haze,m),sampleColor.a*vTint.a);
+ c=mix(c,haze,m);
+ if(lamps.x>=0.){
+   if((flags&64)!=0)c*=lamps.y;
+   else{
+    // Reconstruct a ray from the phone lens to each fragment. A hand-held
+    // source falls off with depth and has different parallax at every seat.
+    vec3 q=basis*vec3(eye.xy,-eye.z);
+    float side=abs(q.x);
+    float phase=fract((q.z-.81)/3.16+.5)-.5;
+    vec3 delta=vec3(side-1.15,q.y-.68,phase*3.16);
+    float nearLamp=1./(1.+dot(delta,delta)*2.25);
+    vec3 end=q-vec3(0.,.54,-5.89);
+    float pool=.192+1.35*nearLamp+1.04/(1.+dot(end,end)*2.6);
+    vec2 ray=(eye.xy-vec2(.22,-.16))/max(.3,eye.z-.21)-torch.xy+vec2(.044,-.032);
+    float r2=dot(ray,ray);
+    float spot=(1.-smoothstep(.023,.079,r2))*.86+1.08/(1.+r2*27.);
+    float spill=lamps.z*spot/(1.+.031*d*d);
+    vec3 red=lamps.y*pool*vec3(1.08,.069,.057);
+    vec3 base=vec3(.014,.021,.033)+lamps.x*(vec3(.82,.91,1.05)+torch.z*vec3(.19,.39,.5));
+    vec3 cold=vec3(.87,1.13,1.42)*spill;
+    c=c*(base+red+cold)+cold*.036+red*.015;
+   }
+ }
+ color=vec4(c,sampleColor.a*vTint.a);
 }`
 const postVS=`#version 300 es
 out vec2 uv;
@@ -191,7 +220,7 @@ export function createGPU(){
  let verts=new Float32Array(9*65536),indices=new Uint32Array(180000)
  let v=0,j=0,lastTex=-1,lastFlags=-1
  const batches=[]
- function begin(pass,w,h,f,fog){
+ function begin(pass,w,h,f,fog,ride=null,m=null){
   if(gl.isContextLost())throw Error('GPU context lost')
   if(canvas.width!==w)canvas.width=w
   if(canvas.height!==h)canvas.height=h
@@ -204,6 +233,11 @@ export function createGPU(){
   gl.useProgram(world.program)
   gl.uniform3f(world.projection,2*f/w,2*f/h,pass===2?.012:.057)
   gl.uniform1f(world.fog,fog)
+  if(ride){
+   gl.uniformMatrix3fv(world.basis,false,[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]])
+   gl.uniform3f(world.lamps,ride.light,ride.red,ride.beam)
+   gl.uniform3f(world.torch,ride.aimX,ride.aimY,ride.travelLight)
+  }else gl.uniform3f(world.lamps,-1,0,0)
   gl.uniform2f(world.resolution,w,h)
   gl.uniform1i(world.reflected,1)
   bind(1,pass===1?reflection.color:textures[0])

@@ -1,25 +1,27 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=7)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=8)
 
 末班車開走了。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
 這是第一人稱 3D 乘法生存遊戲。點擊地球圖示，可選繁體中文、簡體中文、日本語或 English。手機請橫放，直向會顯示轉向提示。四幕序章可逐幕閱讀或直接跳過。
 
-## 第一章更新與第二章設計
+## 第一章結印與第二章開場
 
 - 覺光的留言、逃難警告、避難所廣播、師父的口訣與登車後的對話配有日語合成語音和四語字幕。第一章原有的戰鬥和登車路線維持不變。
 - [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[放符](production/proof/release4k.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](production/proof/fire4k.jpg) 為 3840 × 2160 引擎畫面。[六張手型原畫](art-src/mudra/) 依原始像素排入 4096 × 2732 貼圖。左劍指 911 × 1727，其餘五張各 887 × 1774。這些原畫都沒有達到單張 4K，沒有進行放大。
+- 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。兩式依構圖研究建立指節與掌形，逐指收放，沿用第一章的手部和衣袖材質。構圖稿不參與遊戲渲染。
 - 手機橫向的日文答題畫面採 888 × 378 視窗、3 倍像素密度模擬。查看 [持符](production/proof/phone-ja.jpg)、[劍指](production/proof/phone-ja-bolt.jpg) 和 [聚火](production/proof/phone-ja-fire.jpg)。
-- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。第二章目前有預演，還不能遊玩。構圖稿未達原生 4K，與遊戲檔分開。
-- 新素材規格見 [AGENTS.md](AGENTS.md)。從根目錄執行 `sh tools/ink.sh` 可重製手部圖集。執行 `python3 tools/hand-model.py` 可依手繪輪廓、指節位置及掌厚重建六組立體網格，需 ImageMagick、NumPy、SciPy。執行 `python3 tools/check-art.py` 以 ImageMagick 及 ffprobe 檢查新正式母版。尺寸檢查無法判斷原稿是否曾經放大。
+- 同一局答對三題時的日文橫屏畫面　[鎮魂符](production/proof/phone-cast-seal.jpg)　[天雷](production/proof/phone-cast-bolt.jpg)　[業火](production/proof/phone-cast-fire.jpg)
+- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。[第二章開場](https://samwang0723.github.io/shibuya-nightseal/?v=8&chapter=2) 可在車廂內轉動視角照明。前車探索和紅衣女子戰鬥仍在設計中。構圖稿未達原生 4K，與遊戲檔分開。
+- 新素材規格見 [AGENTS.md](AGENTS.md)。從根目錄執行 `sh tools/ink.sh` 可重製手部圖集。執行 `python3 tools/hand-model.py` 可依手繪輪廓、指節位置及掌厚重建六組立體網格與手機握姿，需 ImageMagick、NumPy、SciPy。執行 `python3 tools/check-art.py` 以 ImageMagick 及 ffprobe 檢查新正式母版。尺寸檢查無法判斷原稿是否曾經放大。
 
 ## 玩法
 
 - 每局選 1 到 81 題，同一局不重抽相同算式。兩個因數皆為 2 到 10。
 - 殭屍撲近時會出現四個答案，每次作答限時 10 秒。選好鎮魂符、天雷或業火，再選答案。答對自動結印，擊退一隻殭屍。
 - 答錯或逾時，殭屍會揮爪並扣 25 點生命。攻擊結束後原題重新計時，已選過的錯誤選項保持停用。生命歸零會播放咬擊特寫。
-- 全部答對才會開門。可自行走到月台，或按「自動前往」。移動或轉向即可接手。穿過商店，下樓沿地下街黃色導盲磚走到閘門。抵達月台後會自動登車，聽見兩下敲擊後，本章以「待續」結束。點「第二章預告」才會載入 9.5 秒的 4K 過場預演。
+- 全部答對才會開門。可自行走到月台，或按「自動前往」。移動或轉向即可接手。穿過商店，下樓沿地下街黃色導盲磚走到閘門。抵達月台後會自動登車，聽見兩下敲擊後，本章以「待續」結束。點「第二章・停電車廂」接續同一節列車。等列車煞停、停電及紅色備用燈亮起，男主會取出手機。拖曳畫面或按方向鍵照亮車廂。按「返回」可重看。
 - 含突然靠近的殭屍、閃光與音效。右上角可靜音或調整音樂與音效。
 
 | 動作 | 桌面 | 手機橫放 |

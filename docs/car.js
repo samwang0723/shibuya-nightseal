@@ -1,5 +1,5 @@
-import {group,PI,art,tex,xy,mesh,box,rod,light,train,glow} from './engine.js?v=7'
-import {gate,span,boarding} from './path.js?v=7'
+import {group,PI,art,tex,xy,mesh,box,rod,light,train,glow} from './engine.js?v=8'
+import {gate,span,boarding} from './path.js?v=8'
 const S=PI/2,brass=0xc89f6c,chrome=0x94918a
 const u=(a,b,x,y)=>[a/768,b/512,x/768,y/512]
 
@@ -99,9 +99,69 @@ function carriageFloor(p){
   box(p,0,.109,z+(z< -1?.195:-.195),1.43,.012,.063,0xe4a032)
  }
 }
+// Beyond the glass the bore slides past the stationary camera and carriage.
+// Only the repeating service bays move. Their phase freezes at the final stop.
+function bore(parent,surfaces){
+ const tunnel=group(parent),bays=[]
+ for(const sign of [-1,1]){
+   const side=group(tunnel,0,0,-1.54+sign*2.43)
+   side.rotation.y=sign>0?PI:0
+   xy(side,0,1.45,0,36,4,0,0x081119)
+   for(const y of [.89,.978,1.063,1.94,2.04])
+    rod(side,[-16,y,.31],[16,y,.31],.032,0x344753)
+   for(let k=-2;k<=2;k++){
+     const bay=group(side)
+     bays.push([bay,k,sign])
+     xy(bay,0,1.4,.04,8.02,3.34,surfaces,0x203446,0,[.005,.51,.495,.995])
+     for(let x of [-3.89,-1.89,.11,2.11]){
+      box(bay,x,1.42,.15,.18,3.24,.2,0x101718)
+      box(bay,x-.063,1.42,.268,.027,3.24,.04,0x46535b)
+     }
+     box(bay,0,1.68,.23,1.91,.174,.125,0x202a2d)
+     xy(bay,0,1.68,.301,1.76,.075,0,0xc7f9ff).gain=1.6
+     light(bay,0,1.68,.34,4.6,1.77,0x61dbff,1.16)
+     light(bay,0,1.68,.35,5.8,.19,0xd1ffff,.72)
+     xy(bay,2.1,1.27,.278,.1,.16,0,0xff761d)
+   }
+ }
+ return ride=>{
+  tunnel.visible=!!ride
+  if(ride)for(const [bay,k,sign] of bays)bay.position.x=k*8-sign*(ride.distance%8)
+ }
+}
+function fittings(p){
+ const fixtures=group(p),whites=group(fixtures),emergency=group(fixtures)
+ for(const d of [-1,1]){
+  for(let i=-3;i<=3;i++){
+   const x=i*1.825,z=-1.53+d*.48
+   box(fixtures,x,2.426,z,1.82,.068,.163,0x64676b)
+   box(whites,x,2.39,z,1.746,.029,.114,0xfff5de).gain=2
+   const l=xy(whites,x,2.359,z,2.63,.84,glow,0xffe6b4,0,undefined,4)
+   l.opacity=.5;l.rotation.x=S
+  }
+  for(const x of [-5.42,-2.35,.81,4.08]){
+   const z=-1.53+d*1.15
+   box(fixtures,x,2.355,z,.57,.145,.19,0x343234)
+   box(emergency,x,2.303,z,.475,.082,.197,0xff4423).gain=2.3
+   light(emergency,x,2.276,z,1.73,.79,0xff1a0b,1.51)
+   light(emergency,x,2.291,z,1.79,.09,0xff6031,1.62)
+  }
+  const end=d*6.31
+  box(fixtures,end,2.179,-1.53,.09,.142,.73,0x29262b)
+  box(emergency,end-.05*d,2.18,-1.53,.038,.079,.639,0xff4523).gain=2.4
+  light(emergency,end-.09*d,2.18,-1.53,2.76,1.28,0xff1705,1.67)
+  light(emergency,end-.09*d,2.18,-1.53,3.25,.16,0xff5b23,1.35)
+ }
+ emergency.traverse(o=>{if(o.v)o.flags|=64})
+ return ride=>{
+  fixtures.visible=!!ride
+  whites.visible=!!ride&&ride.light>.05
+  emergency.visible=!!ride&&ride.red>.05
+ }
+}
 export function lastTrain(station,surfaces,arcade,stationName){
  const p=group(station,0,0,-gate-span),cab=tex(art.car),doors=[]
- const inside=group(p)
+ const inside=group(p),loops=[],runBore=bore(p,surfaces),power=fittings(p)
  const wall=tunnel(inside,surfaces,arcade,stationName)
  for(let i=-1;i<=1;i++){
   xy(p,i*5.93,3.117,0,5.934,1.524,train,0xffffff,0,u(0,0,i?520:768,198))
@@ -142,13 +202,20 @@ export function lastTrain(station,surfaces,arcade,stationName){
   for(let i=-9;i<=9;i++){
    const x=i*.668
    if(i===0)continue
-   box(inside,x,2.052,z,.036,.226,.019,0xbd9c78)
-   const a=[x,1.952,z],b=[x-.076,1.811,z],c=[x+.076,1.811,z]
-   for(const [h,l] of [[a,b],[a,c],[c,b]])rod(inside,h,l,.012,0xf4d7a4,7)
+   const handle=group(inside,x,2.162,z)
+   loops.push([handle,i*.68+d])
+   box(handle,0,-.11,0,.036,.226,.019,0xbd9c78)
+   const a=[0,-.21,0],b=[-.076,-.351,0],c=[.076,-.351,0]
+   for(const [h,l] of [[a,b],[a,c],[c,b]])rod(handle,h,l,.012,0xf4d7a4,7)
    if(i%3===0)light(inside,x,2.383,z,2.42,1.08,0xff9b4f,.21)
   }
  }
- return t=>{
+ return (t,ride)=>{
+  runBore(ride);power(ride);wall.visible=!ride
+  if(t||ride)for(const [handle,phase] of loops){
+   handle.rotation.z=ride?ride.swing*(1+.08*Math.sin(phase)):0
+   handle.rotation.x=ride?.063*ride.speed*Math.sin(ride.t*5+phase):0
+  }
   const {open,departure}=boarding(t)
   p.position.x=-departure;wall.position.x=departure
   for(const [leaf,d] of doors)leaf.position.x=d*(.336+.712*open)
