@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小田 · 白模檢視｜夜行</title>
+<style>
+@font-face{font-family:Iansui;src:url(../fonts/Iansui.woff2)}
+*{box-sizing:border-box}body{margin:0;color:#eeeae3;background:#0c131b;display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh;font:16px Iansui,serif}
+header,footer,nav{display:flex;align-items:center;justify-content:center;gap:12px}
+header,footer{padding:14px max(16px,env(safe-area-inset-left)) 12px;background:#0c131b}
+header{justify-content:space-between;border-bottom:1px solid #33414b;padding-top:max(env(safe-area-inset-top),14px)}
+header b{font-size:21px;letter-spacing:3px}small{color:#acbdc9}
+footer{flex-wrap:wrap;padding-bottom:max(env(safe-area-inset-bottom),14px);border-top:1px solid #33414b}
+a,button{color:inherit;background:#14212e;text-decoration:none;border:1px solid #405260;padding:11px 16px;border-radius:6px;font:inherit;cursor:pointer;min-height:44px;white-space:nowrap}
+button[aria-pressed=true]{color:#f8dd99;border-color:#d6b369}a:first-child{color:#191f25;background:#f1d69b}
+main{position:relative;min-height:220px;background:radial-gradient(ellipse at 50% 35%,#384657,#17212c 54%,#090f16)}
+canvas{touch-action:none;display:block;cursor:grab;position:absolute;width:100%;height:100%}
+nav{position:absolute;bottom:12px;width:100%;gap:6px}nav button{background:#0a141fd4}
+#status{position:absolute;inset:3% 0 auto;pointer-events:none;text-align:center;color:#b3c6d0}
+@media(max-width:620px){header b{font-size:17px}button,a{font-size:14px;padding:10px 13px}header small{font-size:11px}footer small{display:none}}
+@media(max-height:540px){header{display:none}main{min-height:165px}footer{padding:5px}nav{flex-direction:column;right:10px;bottom:10px;width:auto}nav button{min-height:36px;padding:7px 12px}}
+</style>
+<header><b>小田　白模</b><small id="count">夜行　第三章</small></header>
+<main><canvas id="stage" aria-label="小田立體模型，左右拖曳可轉動"></canvas>
+<small id="status">載入中…</small>
+<nav><button data-mode="0" aria-pressed="true">全身</button><button data-mode="1">半身</button><button data-mode="2">臉部</button><button id="edge" aria-pressed="false">線框</button></nav></main>
+<footer><a download="oda-clay.glb" href="./oda-clay.glb">下載 GLB</a><a download="Oda-White-Model.zip" href="./Oda-White-Model.zip">下載 ZIP</a><small>左右拖曳旋轉 · 雙指縮放</small></footer>
+<script type="module" src="./review.js"></script>
+</html>
