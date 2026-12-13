@@ -4,7 +4,7 @@ function shuffle(a){
  return a
 }
 export function deck(n){
- const table=Array.from({length:81},(_,i)=>[1+Math.floor(i/9),1+i%9])
+ const table=Array.from({length:81},(_,i)=>[2+Math.floor(i/9),2+i%9])
  const pool=[...new Set(table.map(([a,b])=>a*b))]
  return shuffle(table).slice(0,clampTotal(n)).map(([a,b])=>{
    const product=a*b
@@ -17,13 +17,28 @@ export function deck(n){
  })
 }
 export class Run{
- constructor(n){this.problems=deck(n);this.hp=100;this.done=0;this.errors=0}
+ constructor(n){this.problems=deck(n);this.hp=100;this.done=0;this.errors=0;this.timeouts=0}
  get active(){return this.problems[this.done]}
  get unlocked(){return this.hp>0&&this.done===this.problems.length}
+ timeout(){
+  if(!this.hp||!this.active)return
+  this.timeouts++;this.hp-=25
+  return false
+ }
  submit(v){
   const q=this.active
   if(!this.hp||!q||q.wrong.has(v)||!q.choices.includes(v))return
   if(v===q.product){this.done++;return true}
   this.errors++;this.hp-=25;q.wrong.add(v);return false
+ }
+}
+
+export const secondsPerTry=10
+export class QuestionTimer{
+ constructor(){this.remaining=secondsPerTry}
+ advance(dt){
+  if(this.remaining<=0)return false
+  this.remaining=Math.max(0,this.remaining-Math.max(0,dt))
+  return this.remaining===0
  }
 }

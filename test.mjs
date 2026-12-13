@@ -11,7 +11,7 @@ test('all round lengths have unique multiplication facts and four unique choices
   const facts=new Set()
   for(let i=0;i<n;i++){
    const {a,b,product,choices}=game.active
-   assert(a>=1&&a<=9&&b>=1&&b<=9)
+   assert(a>=2&&a<=10&&b>=2&&b<=10)
    assert.equal(product,a*b)
    assert(!facts.has(a+','+b));facts.add(a+','+b)
    assert.equal(choices.length,4)
@@ -57,4 +57,122 @@ test('the WebAssembly rasterizer exposes both scene passes and the static depth 
  r.begin(800,400,380,0,1,.00063,1)
  r.finish(0,0,0,0,0)
  assert(new Uint32Array(r.memory.buffer,r.frame(),1)[0]>0)
+})
+
+import {QuestionTimer} from './docs/rules.js'
+import {strings,languages} from './docs/locale.js'
+import {doorX,landing,bottom,drop,routeStage,floorAt,finishX,boarding,threshold,finalTime} from './docs/path.js'
+import {makeSurface} from './docs/surface.js'
+import {poseAt} from './docs/poses.js'
+
+test('the full deck contains all 81 ordered pairs from 2×2 through 10×10',()=>{
+ const facts=new Run(81).problems
+ for(let a=2;a<=10;a++)for(let b=2;b<=10;b++)assert(facts.some(q=>q.a===a&&q.b===b))
+ assert(facts.some(q=>q.product===100))
+})
+test('each countdown expires only once, even after an unusually long frame',()=>{
+ const timer=new QuestionTimer()
+ assert.equal(timer.remaining,10)
+ assert.equal(timer.advance(9.99),false)
+ assert.equal(timer.advance(.01),true)
+ assert.equal(timer.advance(11),false)
+ assert.equal(timer.remaining,0)
+ const retry=new QuestionTimer()
+ assert.equal(retry.advance(22),true)
+})
+test('timeouts and mistakes share health, preserve progress and are counted separately',()=>{
+ const g=new Run(2)
+ const q=g.active
+ g.timeout()
+ assert.equal(g.hp,75)
+ assert.equal(g.active,q)
+ g.submit(q.choices.find(v=>v!==q.product))
+ assert(g.submit(q.product))
+ g.timeout()
+ g.timeout()
+ assert.equal(g.done,1)
+ assert.equal(g.timeouts,3)
+ assert.equal(g.hp,0)
+ assert.equal(g.errors,1)
+ assert.equal(g.submit(g.active.product),undefined)
+ assert.equal(g.timeout(),undefined)
+ assert(!g.unlocked)
+})
+test('all language variants include the same placeholders, controls, scenes and endings',()=>{
+ assert.deepEqual(languages,['zh-Hant','zh-Hans','ja','en'])
+ const vars=s=>[...s.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort()
+ for(const [key,values] of Object.entries(strings)){
+   assert.equal(values.length,4,key)
+   for(const v of values){assert(v.trim(),key);assert.deepEqual(vars(v),vars(values[0]),key)}
+ }
+ const html=readFileSync('docs/index.html','utf8')
+ for(const m of html.matchAll(/data-(?:label|msg)="(.*?)"/g))assert(strings[m[1]],m[1])
+ for(let i=0;i<3;i++){assert(strings['story'+i]);assert(strings['scene'+i]);assert(strings['spell'+i])}
+ for(const key of ['skip','lost','win','seconds','timeout','aboard'])assert(strings[key])
+ for(const file of ['Iansui','WenKai-extra'])assert.equal(readFileSync('docs/fonts/'+file+'.woff2').toString('ascii',0,4),'wOF2')
+})
+test('the escape follows a continuous descent and the train only closes after boarding',()=>{
+ assert.equal(Math.abs(floorAt(doorX+landing)),0)
+ assert(Math.abs(floorAt(doorX+bottom)+drop)<1e-8)
+ const stages=new Set()
+ for(let x=0;x<finishX;x+=.05){
+  stages.add(routeStage(x))
+  assert(Math.abs(floorAt(x+.05)-floorAt(x))<.028)
+ }
+ assert.deepEqual([...stages],[0,1,2,3,4])
+ assert.equal(boarding(0).open,0)
+ let prev=finishX
+ for(let i=0;i<=790;i++){
+  const {x,open}=boarding(i*.01)
+  assert(x>=prev)
+  if(Math.abs(x-threshold)<.7)assert.equal(open,1)
+  prev=x
+ }
+ assert(boarding(finalTime).x>threshold+1)
+ assert.equal(boarding(finalTime).open,0)
+})
+test('resolution changes only resize the staging canvas while moving',()=>{
+ let resizeCount=0,shown=0
+ function surface(){
+  let width=0,height=0
+  return {getContext:()=>({drawImage:()=>shown++}),get width(){return width},get height(){return height},
+   set width(v){resizeCount++;width=v},set height(v){resizeCount++;height=v}}
+ }
+ const front=surface(),back=surface(),buffer=makeSurface(front,back)
+ buffer.resize(844,390,3,1,true)
+ assert.equal(front.width,0)
+ buffer.present()
+ const width=front.width
+ for(const factor of [.83,.63,.55,.79,1]){
+  const before=resizeCount
+  const d=buffer.resize(844,390,3,factor,true)
+  assert(d.w*d.h<=820000)
+  assert.equal(front.width,width)
+  assert.equal(resizeCount,before+2)
+  buffer.present()
+  assert.equal(resizeCount,before+2)
+ }
+ assert.equal(shown,6)
+ for(const [w,h] of [[390,844],[844,390],[667,375],[2560,1440],[1600,1200]]){
+  const d=buffer.resize(w,h,3,1,false)
+  assert(d.w*d.h<=1500000)
+  assert.equal(d.w%8+d.h%8,0)
+ }
+})
+test('hand poses follow continuous, distinct tracks and return to rest',()=>{
+ const rest=[.49,-.32,-1.04,0,.035,0,0]
+ for(let i of [0,1]){
+  const poses=new Set()
+  for(let spell=0;spell<3;spell++){
+   let prev=rest
+   poses.add(JSON.stringify(poseAt(spell,i,.61,rest)))
+   for(let frame=0;frame<=236;frame++){
+    const pose=poseAt(spell,i,frame/100,rest)
+    for(let j=0;j<7;j++)assert(Math.abs(pose[j]-prev[j])<.16)
+    prev=pose
+   }
+   assert.deepEqual(prev,rest)
+  }
+  assert.equal(poses.size,3)
+ }
 })

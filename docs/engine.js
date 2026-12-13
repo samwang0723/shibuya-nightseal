@@ -6,8 +6,12 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-export const can=document.querySelector('#world'),ctx=can.getContext('2d',{alpha:false})
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=2')).arrayBuffer())
+import {makeSurface} from './surface.js'
+export const can=document.querySelector('#world')
+const surface=makeSurface(can,document.createElement('canvas'))
+export const {ctx,present}=surface
+const compact=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=3')).arrayBuffer())
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
 function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)throw Error('scene memory exhausted');return a}
@@ -15,7 +19,7 @@ export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
 export const art={}
-await Promise.all(['store','distance','mudra','creatures','train','spells'].map(async name=>{
+await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car'].map(async name=>{
  const img=new Image();img.src='./art/'+name+'.webp';await img.decode();art[name]=img
 }))
 export function tex(src,mask=false,mips=true){
@@ -98,9 +102,8 @@ function collect(root,ref=false){
 }
 export const dims={w:0,h:0,f:0,aspect:1,scale:1}
 export function resize(scale=1){
- const a=innerWidth/innerHeight,H=Math.min(1192,2016/a,innerHeight*Math.min(devicePixelRatio,2),Math.sqrt(1470000/a))*scale
- const w=can.width=Math.max(8,Math.round(H*a/8)*8),h=can.height=Math.max(8,Math.round(H/8)*8)
- Object.assign(dims,{w,h,f:h*Math.min(.98,.58+a*.27),aspect:w/h,scale})
+ Object.assign(dims,surface.resize(innerWidth,innerHeight,devicePixelRatio,scale,compact))
+ const {w,h}=dims
  screen=new ImageData(new Uint8ClampedArray(memory,api.frame(),w*h*4),w,h)
 }
 resize()
@@ -119,7 +122,7 @@ function render(root,inv,pass){
 let cacheKey=''
 export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false){
  main.updateMatrixWorld();view.updateMatrixWorld();cam.updateMatrixWorld();inverse.copy(cam.matrixWorld).invert()
- const {w,h,f}=dims,key=stable?[w,h,...inverse.elements].join(','):''
+ const {w,h,f}=dims,key=stable?[w,h,document.documentElement.lang,...inverse.elements].join(','):''
  const cached=stable&&key===cacheKey
  if(!cached)city.updateMatrixWorld()
  for(let i=indoors?1:0;i<2;i++){
@@ -137,4 +140,12 @@ export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stabl
 export function project(x,y,z){
  const v=new Vector3(x,y,z).applyMatrix4(inverse),k=-dims.f/v.z
  return {x:dims.w*.5+v.x*k,y:dims.h*.5-v.y*k,k}
+}
+
+// Streaming material for the fire simulation. A stable address lets the
+// rasterizer sample the field without uploading another atlas every frame.
+export function liveTexture(w,h){
+ const id=nt++,ptr=alloc(w*h*4)
+ api.texture(id,0,ptr,w,h)
+ return {id,pixels:new Uint8ClampedArray(memory,ptr,w*h*4)}
 }

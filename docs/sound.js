@@ -73,12 +73,21 @@ export function cue(name,n=0){
  if(!ac)return
  switch(name){
  case 'tap':tone(612,.09,.16);hiss(3100,1200,.09,.1);break
+ case 'runner':hiss(175,83,.39*n,.26);hiss(3300,1200,.18*n,.21,.029);hiss(1000,415,.09*n,.33,.1);break
+ case 'trail':
+  for(let i=0;i<3;i++){
+   hiss(230,89,.34,.39,.25+i*.62);hiss(2800,610,.15,.35,.29+i*.62)
+  }
+  break
+ case 'radio':
+  hiss(2700,920,.34,.47);tone(720,.11,.22,.09);tone(549,.1,.28,.26);hiss(1620,380,.13,.9,.37,2);break
  case 'step':hiss(210,88,.31,.26);hiss(2700,580,.17*(1-inside)+.02,.32,.028);tone(133,.063,.2,0,'sine',49);break
  case 'begin':chime(330);chime(493.88,.15);break
  case 'groan':
   for(let i=0;i<4;i++)tone(83+i*5+12*n,.042,1.64,i*.07,'triangle',43+i*3,.36)
   hiss(360,126,.48,1.27,0,3,.24);hiss(660,253,.25,1.7,.2,4,.34);break
  case 'attack':hiss(428,84,.74,.85,.03,1,.091);tone(142,.22,.6,.03,'triangle',42,.08);hiss(2900,400,.16,.43);break
+ case 'bite':hiss(286,69,.85,.59);hiss(1546,326,.31,.35,.034);tone(132,.36,.79,0,'triangle',39);tone(67,.27,1.8,.27,'sine',28);break
  case 'hurt':tone(157,.33,.76,0,'triangle',39);tone(104,.29,.5,.12,'triangle',42);hiss(1770,180,.43,.48);break
  case 'seal':
   hiss(730,4000,.33,.32);hiss(2410,230,.34,.34,.23);chime([523,659,392][n],.33)
@@ -94,6 +103,14 @@ export function cue(name,n=0){
   if(n===1)for(let i=0;i<5;i++)hiss(133,36,.8,1.89,.095*i)
   if(n===2)for(let i=0;i<24;i++)hiss(2000+1000*Math.random(),435,.24,.16,.037*i)
   break
+ case 'shop':chime(622,0,.55);chime(466,.18,.56);hiss(1180,190,.13,.76);break
+ case 'stairs':hiss(980,220,.21,1.9,0,.4,.3);tone(68,.18,2.4,0,'sine',44,.6);break
+ case 'station':chime(392,0,.53);chime(494,.26,.49);chime(587,.55,.4);hiss(124,337,.24,3,0,2,.93);break
+ case 'gate':tone(1100,.09,.18);tone(1490,.074,.16,.11);hiss(460,120,.17,.62,.12);break
+ case 'tick':tone(623,.046,.109);tone(282,.039,.123);break
+ case 'trainOpen':chime(587,0,.78);chime(784,.29,.84);hiss(1400,385,.48,1.35,.51,1.5,.26);tone(104,.17,1,.52,'triangle',253,.32);break
+ case 'trainClose':tone(829,.114,.36);tone(660,.117,.39,.23);hiss(680,127,.43,1.25,.45,1.5,.31);hiss(231,48,.98,.48,1.53);tone(98,.31,.64,1.5,'sine',53);break
+ case 'depart':hiss(68,205,.38,3.8,0,.8,1.2);tone(72,.23,2.81,0,'triangle',176,1.51);break
  case 'door':chime(660);chime(523,.41);hiss(1500,412,.25,1.38,.33,1.75,.34);break
  case 'win':[261,329,392,523,659,784].forEach((f,i)=>chime(f,i*.25,.95));break
  }

@@ -1,6 +1,8 @@
-import {main,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js'
-const outdoor=group(city),building=group(city),station=group(city),asphalt=group(main),S=PI/2
-export const doorZ=-6.7
+import {languages,language,strings} from './locale.js?v=3'
+import {main,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=3'
+const outdoor=group(city),building=group(city),asphalt=group(main),S=PI/2
+import {doorZ,doorX} from './path.js'
+import {interiors} from './interior.js'
 const mat=0x243842, edge=0x5c7479,steel=0x142631
 const rect=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
 const road=tex(canvas(768,768,(g,w,h)=>{
@@ -24,11 +26,11 @@ const road=tex(canvas(768,768,(g,w,h)=>{
    g.strokeStyle='rgba(60,120,205,.67)';g.beginPath();g.arc(x,y,r,0,2*PI);g.stroke()
  }
 }))
-function label(text,bg,fg,vertical=false,style=0){
+function label(text,bg,fg,vertical=false){
  return tex(canvas(vertical?140:512,vertical?128*text.length:120,(c,w,h)=>{
    c.fillStyle=bg;c.fillRect(0,0,w,h)
    c.strokeStyle=fg;c.lineWidth=2;c.strokeRect(5,5,w-10,h-10)
-   c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 '+(vertical?103:Math.min(88,450/text.length))+'px '+(style?'serif':'sans-serif')
+   c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 '+(vertical?103:Math.min(88,450/text.length))+'px Iansui, "WenKai Extra", serif'
    c.shadowColor=fg;c.shadowBlur=8
    if(vertical)[...text].forEach((v,i)=>c.fillText(v,w/2,(i+.52)*128,128));else c.fillText(text,w/2,h*.54,w-25)
    c.shadowBlur=0
@@ -47,7 +49,7 @@ const glowBall=tex(canvas(256,256,g=>{
  const gr=g.createRadialGradient(126,129,28,128,128,128);gr.addColorStop(0,'#ffe68e');gr.addColorStop(.56,'#ff4219');gr.addColorStop(1,'#a20b09')
  g.beginPath();g.ellipse(128,128,112,123,0,0,PI*2);g.clip();g.fillStyle=gr;g.fillRect(0,0,256,256)
  for(let h=0;h<=256;h+=9){g.fillStyle='#35050044';g.fillRect(0,h,256,2)}
- g.font='bold 117px serif';g.textAlign='center';g.fillStyle='#2a0101';g.fillText('酒',128,167)
+ g.font='bold 117px Iansui, "WenKai Extra", serif';g.textAlign='center';g.fillStyle='#2a0101';g.fillText('酒',128,167)
 }))
 for(let i=-5;i<4;i++){
  let o=flat(asphalt,0,0,i*10,10,10,road,0xffffff,2);o.noReflect=true
@@ -55,12 +57,15 @@ for(let i=-5;i<4;i++){
 function skyline(x,z,ry){
  const p=group(outdoor,x,0,z);p.rotation.y=ry
  const o=xy(p,0,6.2,0,48,27,far);o.gain=1.5
+ const sky=xy(p,0,45.69,0,48,52,far,0xffffff,0,[0,0,1,.0015])
+ sky.gain=1.5;sky.vertices[5]=sky.vertices[11]=.1
 }
 skyline(0,-44,0);skyline(0,32,PI)
+const signMap=new Map()
 function sign(parent,x,y,z,dir,text,bg,fg,sz=1){
  const h=sz*text.length*.92,p=group(parent,x,y+h*.5,z),cold=bg.startsWith('#0')||bg.startsWith('#1')
  box(p,0,0,0,sz+.074,h+.07,.23,0x34404a)
- const pic=label(text,bg,fg,true)
+ const pic=signMap.get(text)||label(text,bg,fg,true);signMap.set(text,pic)
  for(let i of [-1,1]){
   xy(p,0,0,i*.118,sz,h,pic,0xffffff,i<0?PI:0).gain=1.13
   box(p,dir*(sz*.5+.14),h*.37*i,0,.42,.07,.12,mat)
@@ -83,7 +88,7 @@ function lamp(x,z,d){
 }
 function details(p,i){
  // Drain pipes, deep window ledges, condenser grates and wiring.
- box(p,0,4.4,-.106,4.4,8.8,.2,mat)
+ box(p,0,4.4,-.106,4.4,8.8,.15,mat)
  for(const x of [-2.14,2.11]){
   rod(p,[x,0,.08],[x,14.5,.08],.063,0x475359)
   for(let h=1;h<9;h+=2.3)rod(p,[x,h,.08],[x,h+.075,.08],.081,edge)
@@ -163,7 +168,7 @@ for(let i=0;i<110;i++){
  for(let k=0;k<4;k++){f.vertices[k*6+3]=.02+(k%3?.045:0);f.vertices[k*6+4]=.71+(k>1?.1:0)}
 }
 // Right-side shop with a working entrance, stairs and platform.
-building.position.set(5.33,0,doorZ);building.rotation.y=-S
+building.position.set(doorX,0,doorZ);building.rotation.y=-S
 const shop=building
 for(let d of [-1,1]){
  box(shop,1.72*d,1.6,-.1,.99,3.2,.25,steel)
@@ -179,61 +184,21 @@ const doors=[]
 for(let d of [-1,1]){
  const p=group(shop);doors.push(p)
  box(p,0,1.24,0,1.195,2.48,.085,0x66787c)
- xy(p,0,1.24,.046,1.14,2.41,store,0x526576,0,rect(d>0?760:637,705,121,292))
- box(p,0,1.07,.05,1.19,.098,.02,0x00b793)
+ xy(p,0,1.24,.054,1.14,2.41,store,0x526576,0,rect(d>0?760:637,705,121,292))
+ box(p,0,1.07,.065,1.19,.098,.02,0x00b793)
  box(p,-d*.53,1.22,.09,.039,.4,.065,0xc0d3d9)
 }
-const lock=xy(shop,0,1.53,.18,1.14,.4,label('封 鎖 中','#8b050a','#ffeeba'))
+const gateLabels=strings.lock.map(v=>label(v,'#8b050a','#ffeeba'))
+const lock=xy(shop,0,1.53,.18,1.14,.4,gateLabels[0])
 const guide=light(shop,0,1,.45,3,4,0x32ffc1,.47)
-const shelf=tex(canvas(384,512,(g,w,h)=>{
- g.fillStyle='#171719';g.fillRect(0,0,w,h)
- for(let j=0;j<5;j++){
-   for(let i=0;i<14;i++){
-    const x=i*27.4,y=j*101+91,k=48+rnd()*31
-    g.fillStyle=['#d18417','#008960','#e5e1cf','#a21b13','#164577'][rnd()*5|0];g.fillRect(x+1,y-k,25,k);g.fillStyle='#fff7dd';g.fillRect(x+4,y-k+11,18,11);g.fillRect(x+4,y-23,14,4)
-   }g.fillStyle='#bcb8a7';g.fillRect(0,j*101+91,w,8)
- }
-}))
-for(let d of [-1,1]){
- box(shop,d*2.21,1.69,-2.9,.12,3.41,6,0x819091,tile)
- for(let i=0;i<3;i++){
-  box(shop,d*1.81,1,-1.4-i*1.45,.59,2,1.47,0x5d645e)
-  xy(shop,d*1.505,1.07,-1.4-i*1.45,1.42,1.8,shelf,0xa9a691,-d*S)
- }
- box(shop,d*1.82,.93,-5.56,1,3.93,.32,0x545957,tile)
- const stairWall=box(shop,d*1.44,-1.08,-8.08,.2,4.8,5.77,0x577272,tile);stairWall.rotation.x=-.49
- rod(shop,[d*1.25,.99,-5.43],[d*1.25,-1.9,-10.8],.047,0xceac76)
-}
-box(shop,0,3.14,-3,4.4,.12,6.1,0x647175,tile)
-flat(shop,0,.014,-2.72,4.4,5.49,tile,0x777e79)
-for(let i=0;i<16;i++){
- const h=-i*.18,z=-5.45-i*.33
- box(shop,0,h-.1,z-.155,2.8,.2,.36,0x454c4c)
- box(shop,0,h,z-.3,2.8,.024,.041,0xe4b653)
-}
-const roof=box(shop,0,1.63,-8.06,3,.2,6.11,0x374a55,tile);roof.rotation.x=-.49
-for(let i=0;i<5;i++){
- let z=-1-i*2.2,y=i<=2?2.965:3-(i-2)*1.19
- box(shop,0,y,z,1.3,.07,.21,0xdcfff9);light(shop,0,y-.11,z,3.2,1.55,0x9affee,.48)
-}
-xy(shop,0,2.25,-5.2,2.82,.52,label('避難所  B1  ↓','#075140','#ecffdb'))
-station.position.set(5.33,-2.88,doorZ);station.rotation.y=-S
-for(let i=-4;i<=4;i++){
- let x=i*5.93
- xy(station,x,1.84,-16.8,5.95,3.96,train)
- flat(station,x,0,-13.54,5.95,5.96,tile,0x83817c)
- box(station,x,3.54,-13.5,5.96,.1,6.5,0x3b4142,tile)
- box(station,x,.016,-15.88,5.95,.028,.32,0xe8ae35)
- box(station,x,3.32,-14.3,3,.063,.27,0xffedb8)
- light(station,x,2.6,-15,6,4,0xff9447,.18)
- if(i)box(station,x*.58,1.76,-12.83,.66,3.52,.6,0x86a199,tile)
-}
-xy(station,0,2.79,-13,3,.58,label('渋谷    SHIBUYA','#0a5448','#e8fff0'))
-export function environment(time,open,x){
- const s=smooth(open)
+flat(shop,0,.019,.367,4.46,.756,tile,0x566872)
+const indoors=interiors(city,shop,label)
+export function environment(time,open,x,exterior,boardingTime=0){
+ const s=smooth(open),locale=languages.indexOf(language)
+ lock.tex=gateLabels[locale]
  doors.forEach((o,i)=>o.position.x=(i?1:-1)*(.6+1.21*s))
  guide.opacity=(.37+Math.sin(time*3)*.12)*s;lock.visible=open<.08
- asphalt.visible=outdoor.visible=x<6.3;station.visible=x>7
- for(let f of flickers)f.opacity=.28+.16*(Math.sin(time*13)>.93)
+ asphalt.visible=outdoor.visible=exterior
+ indoors(x,locale,boardingTime)
+ for(let f of flickers)f.opacity=.28+.05*Math.sin(time*4)
 }
-export const floorAt=x=>-2.88*clamp((x-10.78)/5.28)

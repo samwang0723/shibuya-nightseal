@@ -1,8 +1,8 @@
-import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims} from './engine.js'
+import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=3'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow
 // the character atlas, with UVs projected onto the curved surface.
-function volume(parent,origin,rows,t,thick=1,zOffset=0,shade=.32){
+export function volume(parent,origin,rows,t,thick=1,zOffset=0,shade=.32,atlas={width:1536,height:1024}){
  const v=[],idx=[],n=20
  for(let j=0;j<rows.length;j++){
    const [y,left,right,z=0]=rows[j],r=(right-left)/2,c=left+r
@@ -15,7 +15,7 @@ function volume(parent,origin,rows,t,thick=1,zOffset=0,shade=.32){
       su=(rightSleeve?1338:196)+Math.sin(th)*(rightSleeve?158:174)
       sv=1023-118*(1-Math.cos((y-1024)*.009))*.5
     }
-    v.push((xx-origin[0])*unit,(origin[1]-y)*unit,(z+zOffset+r*front*thick)*unit,su/1536,sv/1024,f)
+    v.push((xx-origin[0])*unit,(origin[1]-y)*unit,(z+zOffset+r*front*thick)*unit,su/atlas.width,sv/atlas.height,f)
     if(k&&j){let a=j*(n+1)+k;idx.push(a,a-1,a-n-1,a-1,a-n-2,a-n-1)}
    }
  }
@@ -36,7 +36,20 @@ export function zombie(type){
  const size=type===1?1.76:1.91
  bones.scale.setScalar(size)
  volume(body,root,d.torso,skin,.59)
- const head=joint(body,root,...d.head,33);volume(head,d.head,d.face,skin,type===1?.81:1.02,12)
+ const head=joint(body,root,...d.head,33)
+ const lip=[140,148,136][type]
+ const contours=d.face.map(row=>row.slice())
+ for(const y of [lip-6,lip+9]){
+  const ix=contours.findIndex(r=>r[0]>y)
+  const a=contours[ix-1],b=contours[ix],q=(y-a[0])/(b[0]-a[0])
+  contours.splice(ix,0,[y,lerp(a[1],b[1],q),lerp(a[2],b[2],q)])
+ }
+ const face=volume(head,d.head,contours,skin,type===1?.81:1.02,12)
+ const rest=face.vertices.slice()
+ const focusPoint=new Vector3()
+ function mouth(){
+  return head.localToWorld(focusPoint.set(.006,(d.head[1]-lip)*.001,.062))
+ }
  const eyes=[]
  for(let [x,y] of d.eyes){
   const e=light(head,x*.001,-y*.001,.086,.054,.041,0xff1e0a,.86)
@@ -59,7 +72,7 @@ export function zombie(type){
  }
  const sh=flat(p,0,.016,0,1.9,.94,shadow,0x020508,8);sh.noReflect=true;sh.opacity=.92
  const all=[];bones.traverse(o=>{if(o.tex===skin)all.push(o)})
- function pose(t,walk=0,strike=0,dead=0){
+ function pose(t,walk=0,strike=0,dead=0,swipe=0,bite=0,side=0){
   let f=t*(3.6+type*.47)+type*2.3,s=Math.sin(f),a=clamp(strike),fall=smooth(dead)
   spine.rotation.z=.043*s+.025*Math.sin(t*1.2)
   spine.position.y=.524+walk*.026*Math.cos(f*2)+Math.sin(2*t)*.005
@@ -73,12 +86,32 @@ export function zombie(type){
     shin.rotation.x=Math.max(0,Math.cos(f)*k)*walk*.53
     eyes[i].opacity=.92+.22*Math.sin(t*5)
   }
-  bones.position.set(0,fall*-.33,-fall*1.6);bones.rotation.x=-fall*1.29
+  const reach=smooth(swipe/.39)*(1-smooth((swipe-.43)/.48))
+  const swing=smooth((swipe-.13)/.31)-smooth((swipe-.51)/.44)
+  if(swipe){
+   const sign=side?1:-1,[upper,elbow]=arms[side]
+   upper.rotation.x-=reach*.28
+   upper.rotation.y+=sign*(.91*reach-1.55*swing)
+   upper.rotation.z+=sign*.47*reach
+   elbow.rotation.x=-.45*reach
+   body.rotation.y+=sign*(.37*reach-.61*swing)
+   head.rotation.z-=sign*.22*swing
+  }
+  const leap=smooth(bite/.71),snap=smooth((bite-.71)/.24)
+  const gape=reach*.36+leap*(1-snap)
+  for(let i=0;i<face.vertices.length;i+=6){
+   const weight=smooth((rest[i+4]*1024-lip+5)/13)
+   face.vertices[i+1]=rest[i+1]-.022*gape*weight
+   face.vertices[i+2]=rest[i+2]-.007*gape*weight
+  }
+  head.rotation.x+=-.35*leap+.64*snap
+  head.rotation.z+=.28*leap
+  bones.position.set(0,fall*-.33+.052*reach,-fall*1.6+.96*reach+.86*leap);bones.rotation.x=-fall*1.29
   bones.scale.setScalar(size*(1-smooth((dead-.5)*2)))
   sh.opacity=.92*(1-fall)
   for(const m of all){m.gain=.82+.18*a+.38*fall;m.color=fall>.15?0xff915e:0xd4e6eb}
  }
- return {p,pose,type}
+ return {p,pose,type,mouth}
 }
 // The first-person rig uses a separate camera, so walking into a storefront
 // cannot push the player's fingers through the wall.
@@ -126,37 +159,46 @@ light(paper,-.064,.318,.04,.49,.92,0xff950c,.22)
 volume(grip,rw,[[544,1014,1031],[552,1001,1046],[582,997,1067],[631,1032,1106],[668,1067,1131],[685,1102,1132]],hand,.4,55)
 const shine=[light(view,-.3,0,-.77,.36,.58,0xffba42,.2),light(view,.3,0,-.77,.36,.58,0xffba42,.2)]
 const palette=[0xffaa25,0x49bcff,0xff4015]
+import {poseAt} from './poses.js'
+export const tips=[{},{}]
+const rigLight=[L,R,B].map(p=>{
+ const parts=[];p.traverse(m=>{if(m.tex===hand)parts.push(m)})
+ return parts
+})
 export function hands(t,spell,clock,bob,lower,hurt){
  const a=dims.aspect,h=clamp(a/1.32,.66,1.12),spread=Math.min(.362*a,.76)
- const active=clock>0,join=smooth(clock/.49)*(1-smooth((clock-.86)/.34)),thrust=smooth((clock-.83)/.38)*(1-smooth((clock-1.68)/.62))
- const pull=Math.sin(PI*clamp(clock/.49))
+ const join=smooth(clock/.72)*(1-smooth((clock-.97)/.43)),thrust=smooth((clock-.91)/.24)*(1-smooth((clock-1.41)/.57))
+ R.visible=spell===0;B.visible=!R.visible
  for(let i=0;i<2;i++){
   const side=i?1:-1,p=i?(spell?B:R):L,k=(i?1.3:0)
-  R.visible=spell===0;B.visible=!R.visible
-  let x=side*(spread-join*(spread-.065)-thrust*(spread-(spell===1?.31:.215)))+.014*bob+side*.004*Math.sin(t*1.6+k)
-  let y=(i&&!spell?-.368:-.314)+.0075*Math.sin(t*1.92+k)+Math.abs(bob)*.012-lower*.235-hurt*.09
-  y=lerp(y,spell===1?-.127:spell===2?-.167:-.158,join)+thrust*(spell===1?.18:.08)-.07*pull
-  let rz=side*(-.055+.018*Math.sin(t*1.24+k)+pull*.58)
-  if(spell===0)rz+=join*(i?.65:-.2)+thrust*(i?-.36:.04)
-  if(spell===1)rz+=side*(join*.66-thrust*.51)
-  if(spell===2)rz+=side*(join*(i?1.09:.94)+thrust*.18)
-  const scale=(i&&!spell?.562:.627)*h*(1-.21*thrust)
-  p.position.set(x,y,-1.04+(i?-.02:0)+.08*join)
+  const home=[side*spread+.014*bob+side*.004*Math.sin(t*1.6+k),
+   (i&&!spell?-.368:-.314)+.0075*Math.sin(t*1.92+k)+Math.abs(bob)*.012-lower*.235-hurt*.09,
+   i?-1.06:-1.04,side*(-.055+.018*Math.sin(t*1.24+k)),side*.035,0,.035]
+  const [x,y,z,roll,twist,bend,curl]=poseAt(spell,i,clock,home)
+  const scale=(i&&!spell?.562:.627)*h
+  p.position.set(x,y,z)
   p.scale.set(p===B?-scale:scale,scale,scale)
-  p.rotation.set(-.11*thrust+pull*.14,side*(.035+.24*join-.18*thrust),rz,'ZXY')
+  p.rotation.set(bend*.26,twist*.65,roll*.63,'ZXY')
   const rig=i?right:left
-  rig.palm.rotation.set(-.09*join-.24*thrust,side*join*.21,.06*join)
+  const palm=p===R?grip:rig.palm
+  palm.rotation.set(bend*.74,(p===B?-1:1)*twist*.35,(p===B?-1:1)*roll*.37,'ZXY')
   rig.joints.forEach(([bone,tip],j)=>{
-    bone.rotation.x=-.06-pull*.43+.086*thrust;tip.rotation.x=-.08-.58*pull-.14*join
-    bone.rotation.z=(j?-.013:.01)+(j?-1:1)*.073*thrust
+    bone.rotation.x=-.045-curl*(j?.84:.68);tip.rotation.x=-.05-1.25*curl
+    bone.rotation.z=(j?-1:1)*(.013+(.046+.061*spell)*thrust+.044*curl)
+    tip.rotation.z=(j?-1:1)*curl*.06
   })
-  const l=shine[i];l.color=palette[spell];l.position.set(x*.8-side*.05,y*.74+.139,-.72)
-  l.opacity=(spell?.16:.025)+join*.49+thrust*.25
+  const l=shine[i];l.color=palette[spell];l.position.set(x*.77-side*.049,y*.74+.136,-.72)
+  l.opacity=(spell?.059:.011)+join*.13+thrust*.108
+  for(const part of rigLight[i?(spell?2:1):0])part.gain=1+join*.035+thrust*.079
+  p.updateMatrixWorld(true)
+  const tip=p===R?paper:rig.joints[0][1]
+  const v=tip.matrixWorld.elements,dist=p===R?.52:.13,depth=-v[14]-dist*v[6]
+  tips[i].x=dims.w/2+dims.h*(v[12]+dist*v[4])/depth
+  tips[i].y=dims.h*(.5-(v[13]+dist*v[5])/depth)
  }
- grip.rotation.z=-.16*pull+.14*join
- paper.rotation.z=.038*Math.sin(t*2)+pull*.27
- paper.rotation.x=.07*Math.sin(t*2.1)-.25*join
- paper.visible=!active||clock<.97||clock>1.99
- paper.scale.setScalar(clock>1.99?smooth((clock-1.99)/.33):1)
- for(let j=0;j<19;j++)for(let k=0;k<2;k++)card.vertices[(2*j+k)*6+2]=.012*Math.sin(PI*j/18)+.017*Math.sin(t*2.5+j*.24+k*.5)*(1-j/18)
+ paper.rotation.z=.032*Math.sin(t*2)-.073*join
+ paper.rotation.x=.07*Math.sin(t*2.1)-.14*join
+ paper.scale.setScalar(1-smooth((clock-.91)/.16)+smooth((clock-1.87)/.39))
+ paper.visible=paper.scale.x>.001
+ for(let j=0;j<19;j++)for(let k=0;k<2;k++)card.vertices[(2*j+k)*6+2]=.012*Math.sin(PI*j/18)+(.017+.027*thrust)*Math.sin(t*(2.5+join*5)+j*.24+k*.5)*(1-j/18)
 }

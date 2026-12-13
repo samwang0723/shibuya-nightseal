@@ -1,14 +1,25 @@
-import {cam,can,paint,resize,dims,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js'
-import {doorZ,floorAt,environment} from './city.js'
-import {hands,zombie} from './actors.js'
-import {ritual,layers,flashColors} from './ritual.js'
-import {unlock,cue,audioState,levels,setMix} from './sound.js'
-import {clampTotal,Run} from './rules.js'
+import {evacuate} from './crowd.js'
+import {t,localize} from './locale.js?v=3'
+import {cam,can,paint,present,resize,dims,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=3'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js'
+import {environment} from './city.js?v=3'
+import {hands,zombie} from './actors.js?v=3'
+import {ritual,layers,flashColors} from './ritual.js?v=3'
+import {unlock,cue,audioState,levels,setMix} from './sound.js?v=3'
+import {clampTotal,Run,QuestionTimer,secondsPerTry} from './rules.js?v=3'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
-const names=['鎮魂符','天雷','業火'],spellButtons=[...document.querySelectorAll('.spell')]
+const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
 const orient=matchMedia('(orientation:portrait)'),keys=new Set(),stick=$('stick'),knob=stick.firstElementChild
 const ui=$('settings'),total=$('total')
+const languageMenu=$('languages')
+let chapter=0,timer,lastSecond,hitText='',trainTime=0
+const from=new Vector3()
+let fromYaw=0,fromPitch=0
+function capture(){
+ from.copy(player);fromYaw=yaw;fromPitch=pitch
+}
+
 let state='ready',run,spell=0,elapsed=0,age=0,clock=0,enemy=null,yaw=0,pitch=-.086
 let bob=0,step=0,damage=0,moving=false,auto=false,paused=false,transition=0
 let drag=null,pad=null,moveX=0,moveY=0,open=0,prevStage=-1,renderNeeded=true
@@ -27,31 +38,87 @@ for(let i=0;i<8;i++)for(let k=0;k<3;k++){
 }
 function stateTo(s){
  state=document.body.dataset.mode=s;age=0
- show('brief',s==='ready');show('quiz',s==='quiz');show('route',s==='escape')
- show('result',s==='win'||s==='lost');show('castName',s==='cast')
+ show('story',s==='story');show('brief',s==='ready');show('quiz',s==='quiz');show('route',s==='escape')
+ show('result',s==='win'||s==='lost');show('castName',s==='cast'||s==='strike')
  release();renderNeeded=true
 }
 function refreshCount(){
- const n=clampTotal(total.value);$('max').textContent=n;$('less').disabled=n<=1;$('more').disabled=n>=81
+ const n=clampTotal(total.value);$('unit').textContent=t(n===1?'single':'unit');$('max').textContent=n;$('less').disabled=n<=1;$('more').disabled=n>=81
 }
 function counter(v){total.value=clampTotal(v);refreshCount();save()}
 function update(){
  $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=run.done
 }
 function reset(){
- auto=false;enemy=null;damage=clock=transition=open=0;prevStage=-1
+ auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
- $('location').textContent='澀谷・中心街'
+ $('location').textContent=t('street')
  mobs.forEach(({p},i)=>{
   p.visible=true;p.position.set([-.14,-1.95,1.7][i],0,[-4.35,-7.4,-6.89][i]);p.rotation.y=0
  })
 }
 function start(){
  if(state!=='ready'||paused||orient.matches)return
- unlock();counter(total.value);run=new Run(total.value);stateTo('hunt');cue('begin');cue('groan')
+ unlock();counter(total.value);run=new Run(total.value);stateTo('story');cue('begin')
+ update();turnPage(0)
+}
+function turnPage(n){
+ if(state!=='story'||paused||orient.matches||languageMenu.open)return
+ if(n>=3){battle();return}
+ chapter=n;age=0
+ mobs.forEach(({p},i)=>p.visible=n===2&&i<run.problems.length)
+ storyText()
+ if(n===0){cue('trail')}
+ if(n===1){cue('radio')}
+ if(n===2){cue('seal',spell)}
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  $('story').querySelector('.caption').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:390,easing:'ease-out'})
+ }
+}
+function storyText(){
+ $('chapter').textContent=t('scene'+chapter)
+ $('narrative').textContent=t('story'+chapter)
+ $('next').textContent=t(chapter===2?'fight':'next')
+ ;[...$('beats').children].forEach((o,i)=>o.classList.toggle('on',i===chapter))
+}
+function battle(){
+ player.set(0,1.55,0);yaw=0;pitch=-.086;transition=0
+ stateTo('hunt');cue('groan')
+
  mobs.forEach(({p},i)=>p.visible=i<run.problems.length);update()
 }
+$('story').onclick=e=>turnPage(e.target.closest('#skip')?3:chapter+1)
+function refreshText(){
+ refreshCount()
+ $('location').textContent=t(state==='win'?'aboard':'street')
+ if(state==='story')storyText()
+ if(state==='quiz'){
+   questionText()
+   updateTime(true);$('feedback').textContent=hitText?t(hitText):''
+ }
+ if(state==='strike')$('castName').textContent=t(hitText)
+ if(state==='cast')$('castName').textContent=t('spell'+spell)
+ if(state==='escape'){prevStage=-1;routeInfo()}
+ if(state==='win'||state==='lost')resultText(state==='win')
+ renderNeeded=true
+}
+function hideLanguages(){
+ languageMenu.close();release();last=performance.now()
+ audioState(orient.matches,clamp((player.x-4)/6))
+}
+for(let b of document.querySelectorAll('.language'))b.onclick=()=>{
+ release();audioState(true,0);languageMenu.showModal()
+}
+for(let b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{
+ localize(b.dataset.lang);refreshText();hideLanguages()
+}
+$('closeLang').onclick=hideLanguages
+languageMenu.oncancel=e=>{e.preventDefault();hideLanguages()}
+languageMenu.onclick=e=>{if(e.target===languageMenu){
+ const r=languageMenu.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hideLanguages()
+}}
 function soundIcon(){
  $('soundpath').setAttribute('d',levels.mute?'M16 9l6 6m-6 0 6-6':'M15 8q4 4 0 8m3-11q7 7 0 14')
 }
@@ -71,8 +138,8 @@ for(let k of ['music','effects'])$(k).oninput=()=>{
 function pause(){
  if(paused||orient.matches)return
  paused=true;release();audioState(true,clamp((player.x-4)/6))
- $('pauseTitle').textContent=state==='ready'?'試煉設定':'暫停'
- $('resume').textContent=state==='ready'?'返回':'繼續'
+ $('pauseTitle').textContent=t(state==='ready'?'setup':'paused')
+ $('resume').textContent=t(state==='ready'?'back':'resume')
  show('reset',state!=='ready');ui.showModal()
 }
 function resume(){
@@ -94,37 +161,59 @@ function select(n){
  renderNeeded=true
 }
 spellButtons.forEach((o,i)=>o.onclick=()=>select(i))
-function ask(){
+function questionText(){
+ $('qnum').textContent=t('question',{i:run.done+1,n:run.problems.length})
+}
+function updateTime(force=false){
+ const n=Math.ceil(timer.remaining)
+ if(force||lastSecond!==n){
+  $('seconds').textContent=t('seconds',{s:n})
+  $('quiz').classList.toggle('urgent',n<=3)
+  if(!force&&n<=3&&n>0)cue('tick')
+  lastSecond=n
+ }
+ $('timebar').firstElementChild.style.transform='scaleX('+(timer.remaining/secondsPerTry)+')'
+}
+function receiveHit(reason){
+ hitText=reason;update();damage=0
+ capture()
+ stateTo(run.hp?'strike':'bite')
+ $('castName').textContent=t(reason)
+ cue('attack')
+}
+function ask(retry=false){
  stateTo('quiz')
+ if(!retry)hitText=''
+ timer=new QuestionTimer()
+ updateTime(true)
  let q=run.active
- $('qnum').textContent='第 '+(run.done+1)+' 題 ／ 共 '+run.problems.length+' 題'
+ questionText()
  $('problem').textContent=q.a+' × '+q.b+' = ?'
- $('feedback').textContent='';$('answers').replaceChildren()
+ $('feedback').textContent=hitText?t(hitText):'';$('answers').replaceChildren()
  for(let v of q.choices){
   const b=document.createElement('button');b.textContent=v
+  if(q.wrong.has(v)){b.disabled=true;b.className='miss'}
   b.onclick=()=>{
     if(state!=='quiz'||paused||orient.matches||damage>.25||q!==run.active)return
     unlock()
     const good=run.submit(v)
     if(good===undefined)return
+    if(!good){receiveHit('wrong');return}
     update()
-    if(!good){
-     damage=1;cue('hurt');b.disabled=true;b.className='miss'
-     $('feedback').textContent=run.hp?'生命 −25　再試一次':'生命歸零'
-     if(run.hp===0)finish(false)
-     return
-    }
-    target.copy(enemy.p.position);stateTo('cast');$('castName').textContent=names[spell];clock=.001;transition=0;cue('seal',spell)
+    target.copy(enemy.p.position);stateTo('cast');$('castName').textContent=t('spell'+spell);clock=.001;transition=0;cue('seal',spell)
   }
   $('answers').append(b)
  }
 }
 function finish(win){
  stateTo(win?'win':'lost');auto=false
- $('endPlace').textContent=win?'地下鐵避難所':'澀谷・中心街'
- $('outcome').textContent=win?'安全抵達':'結界破碎'
- $('report').textContent='答對 '+run.done+' / '+run.problems.length+' 題　答錯 '+run.errors+' 次'
- if(win)cue('win')
+ resultText(win)
+ if(win){$('location').textContent=t('aboard');cue('win')}
+}
+function resultText(win){
+ $('endPlace').textContent=win?t('aboard'):t('street')
+ $('outcome').textContent=t(win?'win':'lost')
+ $('report').textContent=t('report',{d:run.done,n:run.problems.length,e:run.errors,a:run.timeouts})
 }
 function nextMob(){
  clock=0;enemy.p.visible=false
@@ -144,20 +233,17 @@ function focus(x,z,p,dt,speed=7){
  const goal=atan(player.x-x,player.z-z),f=1-Math.exp(-speed*dt)
  yaw+=angleDiff(yaw,goal)*f;pitch=lerp(pitch,p,f)
 }
-function stage(){return player.x>=10.45?2:player.x>=5?1:0}
+function stage(){return routeStage(player.x)}
 function routeInfo(){
  const s=stage()
  if(prevStage!==s){
-  $('objective').textContent=['結界已解開　進入綠色商店','穿過店內走道','沿樓梯下到避難所'][s]
-  $('location').textContent=['澀谷・中心街','綠川商店','地下鐵入口'][s]
+  $('objective').textContent=t(['enter','aisle','down','follow','arrive'][s])
+  $('location').textContent=[t('street'),t('shop'),t('subway'),t('arcade'),t('platform')][s]
   prevStage=s
  }
- $('guide').textContent=auto?'停止帶路':'自動前往'
+ $('guide').textContent=t(auto?'stop':'guide')
 }
-function waypoint(){
- if(player.x<3.8&&Math.abs(player.z-doorZ)>.45)return {x:3.45,z:doorZ}
- return {x:player.x<5.2?6.1:18.7,z:doorZ}
-}
+function waypoint(){return destination(player.x,player.z)}
 $('guide').onclick=()=>{auto=!auto;routeInfo();cue('tap')}
 function move(dt){
  const oldx=player.x,oldz=player.z
@@ -168,19 +254,20 @@ function move(dt){
  if((fx||fy||turn||drag)&&auto){auto=false;routeInfo()}
  yaw+=turn*dt*2.4
  if((auto||forced)&&!turn){
-   const dest=waypoint(),p=player.x>9.55&&player.x<15.9?-.401:-.08
+   const dest=waypoint(),depth=player.x-doorX
+   const p=-.08-.39*smooth((depth-landing+1.6)/2)*(1-smooth((depth-bottom+1.15)/1.8))
    focus(dest.x,dest.z,p,dt,auto?6:4)
    if(auto){
     const error=angleDiff(yaw,atan(player.x-dest.x,player.z-dest.z))
     fy=clamp(1-Math.abs(error)*1.08)
    }
  }
- const speed=(state==='escape'?3.12:2.18)*dt/Math.max(1,Math.hypot(fx,fy))
+ const speed=(state==='escape'?(auto&&player.x>4?2.61:3.12):2.18)*dt/Math.max(1,Math.hypot(fx,fy))
  let x=player.x+(fx*cos(yaw)-fy*sin(yaw))*speed,z=player.z-(fy*cos(yaw)+fx*sin(yaw))*speed
  const available=run.unlocked&&open>.92
  if(oldx<=3.72){
   z=clamp(z,-21,13);x=clamp(x,-3.72,available&&Math.abs(z-doorZ)<.92?4.99:3.72)
- }else if(x>3.72)z=clamp(z,doorZ-.88,doorZ+.88)
+ }else if(x>3.72)z=clamp(z,doorZ-corridorWidth(x),doorZ+corridorWidth(x))
  if(state==='hunt')for(const {p} of mobs)if(p.visible&&Math.hypot(x-p.position.x,z-p.position.z)<1.95){x=oldx;z=oldz}
  player.set(x,1.55+floorAt(x),z)
  const l=Math.hypot(x-oldx,z-oldz)
@@ -190,8 +277,11 @@ function move(dt){
  }
  bob=lerp(bob,moving?sin(step):0,clamp(dt*10))
  if(state==='escape'){
-  if(stage()!==prevStage)routeInfo()
-  if(x>=17.75){yaw=-PI/2;pitch=-.03;$('location').textContent='地下鐵避難所';finish(true)}
+  if(stage()!==prevStage){
+    if(stage()>prevStage&&stage()>0)cue(['','shop','stairs','station','gate'][stage()])
+    routeInfo()
+  }
+  if(x>=finishX){auto=false;capture();stateTo('boarding');cue('trainOpen')}
  }
 }
 function chase(dt){
@@ -218,9 +308,39 @@ function chase(dt){
   stateTo('attack');cue('attack')
  }
 }
-function advance(dt){
+function boardTrain(dt){
+ trainTime=age
+ const {walk,look,x,lift}=boarding(age),straight=smooth(age/.88)
+ const stride=walk*19.83
+ const pace=sin(stride)*sin(walk*PI)
+ player.x=lerp(from.x,x,straight)
+ player.z=doorZ+(from.z-doorZ)*(1-straight)-look*.42+pace*.023
+ yaw=fromYaw+angleDiff(fromYaw,-PI/2)*straight+look*(PI/2-.039)
+ pitch=lerp(fromPitch,-.045,straight)-.235*sin(walk*PI)+.023*pace-.043*look
+ player.y=1.55+floorAt(x)+.092*lift+.043*Math.abs(pace)+.071*sin(lift*PI)
+ bob=pace
+ if(Math.floor(stride/PI)>Math.floor(boarding(age-dt).walk*19.83/PI))cue('step')
+ if(age>=5.04&&age-dt<5.04)cue('trainClose')
+ if(age>=6.56&&age-dt<6.56)cue('depart')
+ if(age>=finalTime)finish(true)
+}
+function advance(dt,realDt){
  elapsed+=dt;age+=dt;transition=Math.max(0,transition-dt)
  damage=Math.max(0,damage-dt*1.59)
+ if(state==='boarding')boardTrain(dt)
+ if(state==='quiz'){
+   const expired=timer.advance(realDt)
+   updateTime()
+   if(expired){run.timeout();receiveHit('timeout')}
+ }
+ if(state==='strike'){
+  if(age>=.36&&age-dt<.36){damage=1;cue('hurt')}
+  if(age>=1.14)ask(true)
+ }
+ if(state==='bite'){
+  if(age>=.82&&age-dt<.82){cue('bite');damage=1}
+  if(age>=2.18)finish(false)
+ }
  if(state==='hunt'||state==='escape')move(dt)
  if(state==='hunt')chase(dt)
  if(state==='attack'||state==='quiz'){
@@ -229,9 +349,9 @@ function advance(dt){
   if(state==='attack'&&age>=.62)ask()
  }
  if(state==='cast'){
-   clock=age
-   if(clock>=.91&&age-dt<.91)cue('launch',spell)
-   if(clock>=1.31&&age-dt<1.31)cue('hit',spell)
+   clock=age*.85
+   if(clock>=.91&&clock-dt*.85<.91)cue('launch',spell)
+   if(clock>=1.31&&clock-dt*.85<1.31)cue('hit',spell)
    if(clock>=2.36)nextMob()
  }
  if(state==='escape')open+=dt*1.25
@@ -239,31 +359,53 @@ function advance(dt){
 }
 function draw(){
  const s=state,go=s==='hunt'||s==='escape',idle=s==='ready',cast=s==='cast',wait=s==='quiz'
- const shake=damage*.034+(cast&&clock>1.31?.025*clamp(1-(clock-1.31)*2.83):0)
+ const shake=damage*.034+(cast&&clock>1.31?.013*clamp(1-(clock-1.31)*2.83):0)
+ if(s==='story'){
+  const progress=smooth(age/5)
+  if(chapter===0){player.set(-.75+progress*.63,1.55,1.4-progress*1.31);yaw=.05-progress*.104;pitch=-.109+progress*.031}
+  if(chapter===1){player.set(.35+progress*.74,1.55,-4.75-progress*.62);yaw=atan(player.x-5.33,player.z-doorZ);pitch=.11-progress*.09}
+  if(chapter===2){player.set(.1-progress*.1,1.55,.71-progress*.71);yaw=-.045+progress*.045;pitch=-.12+progress*.034}
+ }
  if(idle)yaw=0
- const stable=idle||wait||s==='hunt'&&!moving&&!drag||cast
+ const stable=idle||s==='story'&&age>=5||wait||s==='hunt'&&!moving&&!drag||cast
  const tap=go?Math.abs(bob):0
- player.y=1.55+floorAt(player.x)+(stable?0:.009*sin(elapsed*1.9))+tap*.048
+ if(s!=='bite'&&s!=='boarding'&&s!=='win')player.y=1.55+floorAt(player.x)+(stable?0:.009*sin(elapsed*1.9))+tap*.048
+ if(s==='bite')player.copy(from)
  cam.rotation.set(pitch+shake*sin(elapsed*53),yaw+shake*sin(elapsed*41),-.009*bob*(go?1:0)+damage*.044,'YXZ')
  for(const m of mobs){
   if(!m.p.visible)continue
   const r=m.p.position
   m.p.rotation.y=atan(player.x-r.x,player.z-r.z)
-  let attack=m===enemy?(s==='attack'?smooth(age/.61):wait?.85+.072*sin(elapsed*3):cast?.9-clamp(clock*.72):0):0
-  m.pose(elapsed,idle?.19:go?.92:.094,attack,m===enemy&&cast?clamp((clock-1.32)/.82):0)
+  let attack=m===enemy?(s==='attack'?smooth(age/.61):s==='strike'||s==='bite'?1:wait?.75+.072*sin(elapsed*3):cast?.9-clamp(clock*.72):0):0
+  m.pose(elapsed,idle?.19:go?.92:.094,attack,m===enemy&&cast?clamp((clock-1.32)/.82):0,
+    m===enemy&&s==='strike'?age:0,m===enemy&&s==='bite'?age:0,(run.errors+run.timeouts)%2)
  }
- environment(elapsed,open,player.x)
- hands(elapsed,spell,clock,go?bob:0,(s==='win'||s==='lost'?2.35:s==='escape'?.42:wait?.55:0)+sin(transition/.34*PI)*.49,damage)
+ const exterior=player.x<6.3||player.x<doorX+landing+1&&sin(yaw)>-.83
+ if(s==='bite'){
+  const approach=smooth(age/.79),snap=smooth((age-.73)/.22)
+  const mouth=enemy.mouth(),distance=.35-.195*snap
+  const eye=mouth.clone().add(new Vector3(sin(yaw)*distance,.043-.089*snap,cos(yaw)*distance))
+  player.lerp(eye,approach)
+  cam.rotation.set(lerp(pitch,-.043,approach)+.096*snap,yaw,-.153*approach+.098*snap,'YXZ')
+ }
+ evacuate(age,s==='story'&&chapter===0)
+ environment(elapsed,open,player.x,exterior,trainTime)
+ hands(elapsed,spell,clock,go||s==='boarding'?bob:0,(s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0)+sin(transition/.34*PI)*.49,damage)
  const flash=ritual(clock,spell,target)
- paint(elapsed,flash,flashColors[spell],damage,player.x>=6.3,stable&&!shake)
+ paint(elapsed,flash,flashColors[spell],damage,!exterior,stable&&!shake)
  layers(elapsed,clock,spell,player.x<5.32,target)
  if(s==='escape'){
   let d=player.x<4.5?{x:5.31,z:doorZ}:waypoint(),{x,y,k}=project(d.x,1.27+floorAt(d.x)+.08*sin(elapsed*3),d.z)
-  if(k>0&&Math.abs(x-dims.w/2)<dims.w*.48){
+  if(k>0&&k<dims.h*1.7&&Math.abs(x-dims.w/2)<dims.w*.48){
     ctx.save();ctx.translate(x,y);ctx.scale(dims.h/800,dims.h/800);ctx.rotate(PI*.25)
     ctx.strokeStyle='#d5fff0';ctx.lineWidth=2.5;ctx.shadowBlur=13;ctx.shadowColor='#27ffa9';ctx.strokeRect(-11,-11,22,22);ctx.fillStyle='#75ffb3';ctx.fillRect(-5,-5,10,10);ctx.restore()
   }
  }
+ if(s==='bite'){
+  ctx.fillStyle='rgba(0,0,0,'+smooth((age-.87)/.94)+')'
+  ctx.fillRect(0,0,dims.w,dims.h)
+ }
+ present()
 }
 function release(){
  pad=drag=null;moveX=moveY=0;keys.clear();knob.style.transform=''
@@ -276,16 +418,20 @@ function resizeScene(){
 window.addEventListener('resize',resizeScene)
 orient.addEventListener('change',resizeScene)
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){release();audioState(true,0);if(['hunt','quiz','cast','attack','escape'].includes(state))pause()}
+ if(document.hidden){release();audioState(true,0);if(!languageMenu.open&&['story','hunt','quiz','cast','attack','escape','boarding','bite','strike'].includes(state))pause()}
  last=performance.now()
 })
 document.addEventListener('keydown',e=>{
  if(e.target===total){if(e.key==='Enter'){e.preventDefault();total.blur();start()}return}
- if(orient.matches||paused||e.ctrlKey||e.metaKey||e.altKey)return
+ if(orient.matches||paused||languageMenu.open||e.ctrlKey||e.metaKey||e.altKey)return
  let k=e.key.toLowerCase()
  if(k==='escape'||k==='p'){pause();return}
+ if(state==='story'){
+  if(!e.repeat&&(k==='enter'||k===' ')&&e.target.tagName!=='BUTTON'){e.preventDefault();turnPage(chapter+1)}
+  return
+ }
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
-  e.preventDefault();if(state==='ready')start();keys.add(k)
+  e.preventDefault();if(state==='ready'){start();return}keys.add(k)
  }
  if('123'.includes(k)&&k.length===1)select(Number(k)-1)
  if(state==='quiz'&&'zxcv'.includes(k)&&!e.repeat)$('answers').children['zxcv'.indexOf(k)]?.click()
@@ -314,18 +460,18 @@ stick.onpointermove=e=>{if(e.pointerId===pad)setPad(e)}
 stick.onlostpointercapture=()=>{pad=null;moveX=moveY=0;knob.style.transform=''}
 let last=performance.now(),cost=0,frames=0
 function frame(now){
- const dt=clamp((now-last)/1000,0,.115);last=now
- if(!orient.matches&&!document.hidden&&(!paused||renderNeeded)){
-  if(!paused)advance(dt)
+ const realDt=Math.max(0,(now-last)/1000),dt=Math.min(realDt,.115);last=now
+ if(!orient.matches&&!document.hidden&&!languageMenu.open&&(!paused||renderNeeded)){
+  if(!paused)advance(dt,realDt)
   const before=performance.now()
   if(!['win','lost'].includes(state)||renderNeeded||damage>0){draw();renderNeeded=false}
   const ms=performance.now()-before
   if(ms>1){
    cost+=ms;frames++
-   if(frames>=10){
+   if(frames>=24&&!['win','lost'].includes(state)){
      const limit=state==='ready'?54:36,avg=cost/frames
      if(avg>limit+7&&dims.scale>.55)resize(Math.max(.55,dims.scale*Math.sqrt(limit/avg)))
-     else if(avg<limit*.53&&dims.scale<.99)resize(Math.min(1,dims.scale*1.13))
+     else if(avg<limit*.48&&dims.scale<.99&&state!=='escape'&&!moving&&!drag)resize(Math.min(1,dims.scale*1.13))
      frames=cost=0
    }
   }
