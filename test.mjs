@@ -319,3 +319,30 @@ test('a skipped voice never plays after slow decoding, and pause keeps the offse
  sound.say('shop');sound.say(null);pending.shop();await tick()
  assert.equal(starts.length,2)
 })
+
+import {fingers} from './docs/hand-bones.js'
+test('six painted poses have independent closed hand skins, valid UV sources and digit weights',()=>{
+ const data=readFileSync('docs/hand-mesh.bin')
+ let pos=0
+ function word(){const n=data.readInt16LE(pos);pos+=2;return n}
+ const poses=['seal','right','clasp','release','cupL','cupR']
+ assert.deepEqual(fingers.map(d=>d.length),[2,2,0,5,5,5])
+ for(const [k,pose] of poses.entries()){
+   const png=readFileSync('art-src/mudra/'+pose+'.png')
+   const w=png.readUInt32BE(16),h=png.readUInt32BE(20)
+   assert.equal(w,k?887:911)
+   assert.equal(h,k?1774:1727)
+   const n=word(),faces=word(),lo=word(),hi=word()
+   assert(n>2000&&n*2+957<65536&&faces>n&&hi>lo)
+   const digits=new Set()
+   for(let j=0;j<n;j++){
+     const x=word(),y=word(),front=word(),back=word(),bone=word(),part=word(),weight=word()
+     assert(x>=0&&x<w&&y>=0&&y<h&&front>=back,pose)
+     assert(bone>=-1&&bone<fingers[k].length&&part>=0&&part<=3000&&weight>=0&&weight<=1000)
+     if(weight>600)digits.add(bone)
+   }
+   assert.equal(digits.size,fingers[k].length)
+   for(let i=0;i<3*faces;i++){const v=word();assert(v>=0&&v<n)}
+ }
+ assert.equal(pos,data.length)
+})

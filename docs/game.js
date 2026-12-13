@@ -1,12 +1,12 @@
-import {evacuate} from './crowd.js?v=6'
-import {t,localize} from './locale.js?v=6'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=6'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=6'
-import {environment} from './city.js?v=6'
-import {hands,zombie} from './actors.js?v=6'
-import {ritual,layers,flashColors} from './ritual.js?v=6'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=6'
-import {clampTotal,Run,QuestionTimer,secondsPerTry} from './rules.js?v=6'
+import {evacuate} from './crowd.js?v=7'
+import {t,localize} from './locale.js?v=7'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=7'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=7'
+import {environment} from './city.js?v=7'
+import {hands,zombie} from './actors.js?v=7'
+import {ritual,layers,flashColors} from './ritual.js?v=7'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=7'
+import {clampTotal,Run,QuestionTimer,secondsPerTry} from './rules.js?v=7'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -243,7 +243,7 @@ $('teaser').onclick=()=>{
  cinema.showModal()
  audioState(true,1)
  film.muted=levels.mute
- if(!film.getAttribute('src')||film.error)film.src='./film/blackout.mp4?v=6'
+ if(!film.getAttribute('src')||film.error)film.src='./film/blackout.mp4?v=7'
  film.currentTime=0;movieSubtitles()
  film.play().catch(movieSubtitles)
 }

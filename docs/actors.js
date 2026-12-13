@@ -1,6 +1,5 @@
-import {finger,forearm,folded} from './fingers.js?v=6'
-import {zombieArm} from './claws.js?v=6'
-import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=6'
+import {zombieArm} from './claws.js?v=7'
+import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=7'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow
 // the character atlas, with UVs projected onto the curved surface.
@@ -111,104 +110,64 @@ export function zombie(type){
 }
 // The first-person rig uses a separate camera, so walking into a storefront
 // cannot push the player's fingers through the wall.
-const wrist=[342,594],L=group(view),R=group(view),B=group(view)
-function leftHand(parent){
- const palm=group(parent)
- const back=volume(palm,wrist,[[334,385,487],[348,373,493],[365,352,496],[386,336,500],[409,312,501],[433,299,500],[456,293,504],[490,294,502],[520,288,489],[555,282,458],[579,270,434],[603,262,414],[644,250,397]],hand,.42,-4,.38)
- // The far thumb crosses the two curled fingers and is drawn in front
- // of the palm. Keep the contact region under the knuckle while curling.
- const fist=group(palm)
- folded(fist,wrist,[[493,400,1,3,120],[489,392,7,19,137],[472,379,11,29,149],[442,368,12,31,163],[416,365,10,29,180],[394,372,1,21,191],[366,399,-16,7,197]])
- folded(fist,wrist,[[508,436,4,3,122],[509,422,10,16,136],[497,407,12,26,148],[471,398,17,31,161],[439,396,16,30,176],[415,395,5,24,192],[390,408,-14,10,198]])
- folded(fist,wrist,[[465,428,36,2,62],[471,429,40,15,69],[483,433,42,23,83],[503,445,41,29,101],[521,460,35,32,133],[525,477,25,34,155],[516,503,9,37,177],[486,531,-2,33,189],[455,541,-7,21,193],[433,540,-14,2,204]])
- const joints=[finger(palm,0),finger(palm,1)]
- const sleeve=forearm(parent)
- // Thumb and folded knuckles tighten against the palm during release.
- const skin=back.vertices.slice()
- const weights=[]
- for(let i=0;i<skin.length;i+=6){
-  const u=skin[i+3]*1536,v=skin[i+4]*1024
-  const y=smooth((v-346)/52)*smooth((562-v)/79)
-  const thumb=y*smooth((u-448)/77),fold=y*smooth((408-u)/90)
-  if(thumb+fold>0)weights.push([i,thumb,fold])
- }
- function clench(pressure){
-  fist.position.set(-pressure*.015,pressure*.012,pressure*.009)
-  for(const [i,a,b] of weights){
-   back.vertices[i]=skin[i]+pressure*(-.019*a+.009*b)
-   back.vertices[i+1]=skin[i+1]+pressure*(.02*a-.009*b)
-   back.vertices[i+2]=skin[i+2]+pressure*(.011*a+.007*b)
-  }
- }
- return {palm,joints,sleeve,clench}
-}
-const left=leftHand(L),right=leftHand(B)
-const rw=[1195,747]
-const grip=group(R),gripSleeve=forearm(R,true)
-volume(grip,rw,[[528,1090,1150],[547,1078,1191],[570,1064,1229],[614,1061,1246],[673,1033,1260],[706,1069,1267],[756,1108,1287],[798,1120,1300]],hand,.41,-3)
-const paper=group(grip,-.144,.143,.044)
-const cardV=[],cardI=[]
-for(let j=0;j<=18;j++){
- const d=j/18
- for(let k=0;k<2;k++){
-   const u=932+192*k-83*d,v=10+k*24+d*597
-   cardV.push((u-1051)*.001,(604-v)*.001,.012*Math.sin(PI*d),u/1536-550/4096,v/1024*2731/2732,1.05)
- }
- let i=j*2;if(i>0)cardI.push(i-2,i-1,i,i,i-1,i+1)
-}
-const card=mesh(paper,cardV,cardI,hand,0xffffff,1)
-light(paper,-.064,.318,.04,.49,.92,0xff950c,.22)
-folded(grip,rw,[[1058,563,-46,4,121],[1062,552,-27,17,148],[1079,543,-10,22,172],[1097,539,0,27,191],[1112,538,4,30,201],[1129,539,6,31,229],[1155,548,4,27,245],[1185,579,-9,11,269]],true)
-for(let j=0;j<3;j++){
- const d=j*28
- folded(grip,rw,[[987+d*.36,605+d,-15,4,78],[1000+d*.36,608+d,-8,16,119],[1018+d*.36,613+d,3,21,144],[1035+d*.36,615+d,5,22,163],[1068+d*.36,610+d,0,17,192],[1080+d*.36,604+d,-9,6,198]])
-}
-folded(grip,rw,[[998,551,58,2,58],[1006,552,62,16,65],[1016,558,66,26,80],[1032,572,69,29,99],[1048,590,67,28,132],[1060,605,63,30,154],[1074,619,58,32,187],[1083,631,48,32,201],[1096,651,40,32,230],[1109,668,31,34,247],[1128,689,9,29,260],[1140,701,-1,8,264]],true)
+import {readRig} from './fingers.js?v=7'
+import {poseAt} from './poses.js'
+const mount=[group(view),group(view)]
+const rigs=[0,1,1,1,0,1].map((side,k)=>readRig(mount[side],k))
 const shine=[light(view,-.3,0,-.77,.36,.58,0xffba42,.2),light(view,.3,0,-.77,.36,.58,0xffba42,.2)]
 const palette=[0xffaa25,0x49bcff,0xff4015]
-import {poseAt} from './poses.js'
 export const tips=[{},{}]
-const rigLight=[L,R,B].map(p=>{
- const parts=[];p.traverse(m=>{if(m.tex===hand)parts.push(m)})
- return parts
-})
 export function hands(t,spell,clock,bob,lower,hurt,swap=0){
- const a=dims.aspect,h=clamp(a/1.32,.66,1.12),spread=Math.min(.362*a,.76)
+ const a=dims.aspect,h=clamp(a/1.32,.66,1.12),spread=Math.min(.382*a,.865)
  const join=smooth(clock/.72)*(1-smooth((clock-.97)/.43)),thrust=smooth((clock-.91)/.24)*(1-smooth((clock-1.41)/.57))
- R.visible=spell===0;B.visible=!R.visible
+ const loose=clock>=.998&&clock<1.86
+ const recall=smooth((clock-1.61)/.25)*(1-smooth((clock-1.86)/.46))
+ const sunk=lower<.6?lower*.081:.0486+(lower-.6)*.294
+ for(const rig of rigs)rig.root.visible=false
  for(let i=0;i<2;i++){
-  const side=i?1:-1,p=i?(spell?B:R):L,k=(i?1.3:0)
+  const side=i?1:-1,p=mount[i],k=i?1.3:0
+  const slot=spell===2?4+i:!spell&&i?(loose?3:2):i
+  const rig=rigs[slot]
+  rig.root.visible=true
   const home=[side*spread+.014*bob+side*.004*Math.sin(t*1.6+k),
-   (i&&!spell?-.368:-.314)+.0075*Math.sin(t*1.92+k)+Math.abs(bob)*.012-lower*.235-hurt*.09-swap*(i?.708:.092),
-   i?-1.06:-1.04,side*(-.055+.018*Math.sin(t*1.24+k)-swap*.15),side*.035,0,.035]
-  const [x,y,z,roll,twist,bend,curl]=poseAt(spell,i,clock,home)
-  const scale=(i&&!spell?.562:.627)*h
-  p.position.set(x,y,z)
-  p.scale.set(p===B?-scale:scale,scale,scale)
-  p.rotation.set(bend*.26,twist*.65,roll*.63,'ZXY')
-  const rig=i?right:left
-  const palm=p===R?grip:rig.palm
-  palm.rotation.set(bend*.74,(p===B?-1:1)*twist*.35,(p===B?-1:1)*roll*.37,'ZXY')
-  const sleeve=p===R?gripSleeve:rig.sleeve
-  sleeve.rotation.x=.007*Math.sin(t*2+k)+.018*thrust
-  sleeve.position.y=.003*bob-.004*join
-  if(p!==R)rig.clench(.062+.032*Math.sin(t*2.7+k)+curl*.8+thrust*.2)
-  if(p!==R)rig.joints.forEach((digit,j)=>{
-   const flex=-.058-curl*(j?1.08:.925)-.021*Math.sin(t*2.7+k+j*.49)
-   digit.bend(flex,(j?-1:1)*(.011+(.036+.058*spell)*thrust+.044*curl))
-  })
+   (i&&!spell?-.342:-.304)+.0075*Math.sin(t*1.92+k)+Math.abs(bob)*.012-sunk-hurt*.09-swap*.69,
+   i?-1.06:-1.04,side*(-.024+.018*Math.sin(t*1.24+k)-swap*.15),side*.035,0,.035]
+  let [x,y,z,roll,twist,bend,curl]=poseAt(spell,i,clock,home)
+  const scale=(i&&!spell?.572:.625)*h
+  if(!spell&&i){
+    y-=recall*.665
+    x+=.135*thrust
+  }
+  if(spell===1){
+    const align=smooth((clock-.59)/.25)*(1-smooth((clock-.94)/.19))
+    roll+=side*.215*align
+    y+=i*.014*align
+  }
+  if(spell===2){
+    // Each painted hand already curls around the centre of the flame.
+    const gather=smooth(clock/.32)*(1-smooth((clock-1.22)/.51))
+    roll*=1-.38*gather
+    x+=side*.044*gather
+    y-=.025*gather
+  }
+  p.position.set(x,y,z);p.scale.setScalar(scale)
+  p.rotation.set(bend*.38,twist*.68,roll*.69,'ZXY')
+  rig.root.rotation.set(bend*.62,twist*.32,roll*.31,'ZXY')
+  rig.pose(.025+.016*Math.sin(t*2.7+k)+curl*.89+(slot===3?.34*(1-thrust):0),t,thrust)
+  rig.shape.gain=1.01+join*.08+thrust*.1
   const l=shine[i];l.color=palette[spell];l.position.set(x*.77-side*.049,y*.74+.136,-.72)
-  l.opacity=(spell?.059:.011)+join*.13+thrust*.108
-  for(const part of rigLight[i?(spell?2:1):0])part.gain=1+join*.035+thrust*.079
+  l.opacity=(spell?.034:.008)+join*.095+thrust*.095
+  // Project depth along the wrist's sightline on wide screens. This keeps
+  // the radial edge of a bent finger from stretching into a streak.
+  p.matrixAutoUpdate=false;p.updateMatrix()
+  const m=p.matrix.elements
+  for(let j=0;j<12;j+=4){
+    m[j]+=m[j+2]*x/z
+    m[j+1]+=m[j+2]*y/z
+  }
   p.updateMatrixWorld(true)
-  const tip=p===R?paper:rig.joints[0].tip
-  const v=tip.matrixWorld.elements,dist=p===R?.52:0,depth=-v[14]-dist*v[6]
-  tips[i].x=dims.w/2+dims.h*(v[12]+dist*v[4])/depth
-  tips[i].y=dims.h*(.5-(v[13]+dist*v[5])/depth)
+  const v=rig.tip.applyMatrix4(rig.root.matrixWorld)
+  tips[i].x=dims.w/2-dims.h*v.x/v.z
+  tips[i].y=dims.h*(.5+v.y/v.z)
  }
- paper.rotation.z=.032*Math.sin(t*2)-.073*join
- paper.rotation.x=.07*Math.sin(t*2.1)-.14*join
- paper.scale.setScalar(1-smooth((clock-.91)/.16)+smooth((clock-1.87)/.39))
- paper.visible=paper.scale.x>.001
- for(let j=0;j<19;j++)for(let k=0;k<2;k++)card.vertices[(2*j+k)*6+2]=.012*Math.sin(PI*j/18)+(.017+.027*thrust)*Math.sin(t*(2.5+join*5)+j*.24+k*.5)*(1-j/18)
 }

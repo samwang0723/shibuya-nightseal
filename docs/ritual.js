@@ -1,4 +1,4 @@
-import {ctx as c,dims,PI,art,rnd,smooth,lerp,clamp,main,view,hand,group,xy,light,mesh,flat,tex,canvas,Vector3,project,cam} from './engine.js?v=6'
+import {ctx as c,dims,PI,art,rnd,smooth,lerp,clamp,main,view,hand,group,xy,light,mesh,flat,tex,canvas,Vector3,project,cam} from './engine.js?v=7'
 const TAU=2*PI,palette=[0xffb52e,0x46baff,0xff4010],tones=['#ffab20','#56bfff','#ff460d']
 export const flashColors=[[255,166,44],[107,181,255],[255,63,7]]
 const glyph=canvas(768,768,(x,w)=>{
@@ -26,12 +26,12 @@ const magic=tex(glyph)
 const root=group(),circle=xy(root,0,0,0,2,2,magic,0xffffff,0,undefined,4),ground=flat(root,0,0,0,2,2,magic,0xffffff,4),hitGlow=light(root,0,0,0,3.9,3.9,0xffba32,1)
 const seal=xy(view,0,.004,-.62,.37,.37,magic,0xffffff,0,undefined,4)
 const cards=Array.from({length:9},()=>{
- const p=mesh(root,[-.09,.27,0,933/1536,10/1024,1,.09,.27,0,1125/1536,34/1024,1,.09,-.27,0,1054/1536,532/1024,1,-.09,-.27,0,865/1536,508/1024,1],[0,1,2,0,2,3],hand,0xffef97,1)
+ const p=mesh(root,[-.09,.27,0,1987/4096,36/2732,1,.09,.27,0,2268/4096,60/2732,1,.09,-.27,0,2208/4096,782/2732,1,-.09,-.27,0,1926/4096,757/2732,1],[0,1,2,0,2,3],hand,0xffef97,1)
  light(p,0,0,.04,.62,.99,0xffae11,.62)
  return p
 })
-import {makeFire} from './flame.js?v=6'
-import {trails} from './trails.js?v=6'
+import {makeFire} from './flame.js?v=7'
+import {trails} from './trails.js?v=7'
 const fire=makeFire(root)
 let origin=new Vector3(),dest=new Vector3()
 export function ritual(clock,spell,target){
