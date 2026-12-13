@@ -1,0 +1,162 @@
+import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims} from './engine.js'
+const unit=.001
+// Each anatomical segment is lofted along its centerline. The rings follow
+// the character atlas, with UVs projected onto the curved surface.
+function volume(parent,origin,rows,t,thick=1,zOffset=0,shade=.32){
+ const v=[],idx=[],n=20
+ for(let j=0;j<rows.length;j++){
+   const [y,left,right,z=0]=rows[j],r=(right-left)/2,c=left+r
+   for(let k=0;k<=n;k++){
+    const th=k/n*2*PI-PI/2,xx=c+Math.sin(th)*r,front=Math.cos(th)
+    const f=(1-shade*(1-front)*.65)*(1-.67*clamp((y-1024)/400))
+    let su=xx,sv=y
+    if(y>1024){
+      const rightSleeve=origin[0]>800
+      su=(rightSleeve?1338:196)+Math.sin(th)*(rightSleeve?158:174)
+      sv=1023-118*(1-Math.cos((y-1024)*.009))*.5
+    }
+    v.push((xx-origin[0])*unit,(origin[1]-y)*unit,(z+zOffset+r*front*thick)*unit,su/1536,sv/1024,f)
+    if(k&&j){let a=j*(n+1)+k;idx.push(a,a-1,a-n-1,a-1,a-n-2,a-n-1)}
+   }
+ }
+ return mesh(parent,v,idx,t,0xffffff,1)
+}
+function joint(parent,old,x,y,z=0){return group(parent,(x-old[0])*unit,(old[1]-y)*unit,z*unit)}
+const defs=[
+ {x:273,head:[274,89],eyes:[[-16,4],[25,1]],torso:[[130,236,323],[157,208,357],[192,159,389],[293,169,382],[390,185,379],[459,155,389],[536,145,399],[552,149,398]],face:[[9,256,290],[25,223,314],[46,207,335],[84,206,336],[115,221,328],[155,246,309],[179,262,301]],arms:[[[178,145,191],[219,127,186],[314,91,158],[354,76,147],[436,52,118],[496,41,88],[540,36,104],[606,34,95]],[[169,361,394],[230,365,423],[330,381,441],[369,391,455],[452,414,483],[497,448,486],[548,423,489],[610,434,490]]],legs:[[[466,164,277],[571,140,263],[707,123,224],[762,109,212],[888,91,196],[950,82,168],[1006,73,144],[1018,71,126]],[[442,287,385],[571,280,406],[707,306,397],[765,326,426],[877,333,441],[949,354,430],[997,367,474],[1015,387,474]]]},
+ {x:771,head:[775,102],eyes:[[-17,2],[23,-4]],torso:[[169,694,849],[207,663,887],[283,680,868],[350,684,871],[474,650,894],[528,658,890],[547,664,886]],face:[[12,753,789],[39,717,829],[95,702,849],[139,692,853],[177,697,854],[213,713,846],[242,726,822],[271,746,797]],arms:[[[185,665,701],[244,634,695],[338,613,666],[382,596,653],[466,568,632],[507,562,599],[548,553,613],[614,549,597]],[[192,850,884],[246,858,915],[337,874,932],[405,890,967],[478,917,982],[514,943,984],[570,923,988],[616,938,977]]],legs:[[[495,671,768],[578,661,761],[690,644,725],[743,626,711],[893,610,667],[950,611,660],[989,582,658],[1015,584,654]],[[487,781,878],[571,782,895],[682,812,890],[747,834,900],[882,866,925],[951,876,929],[993,866,949],[1017,891,944]]]},
+ {x:1271,head:[1276,85],eyes:[[-20,2],[23,-1]],torso:[[134,1238,1312],[177,1172,1363],[229,1154,1390],[357,1183,1367],[407,1166,1387],[490,1155,1394],[547,1143,1405]],face:[[8,1264,1298],[22,1244,1316],[45,1229,1327],[83,1218,1338],[124,1231,1322],[162,1246,1308],[186,1261,1296]],arms:[[[183,1163,1203],[229,1129,1201],[320,1109,1158],[381,1080,1130],[463,1059,1099],[508,1052,1108],[557,1051,1117],[594,1060,1106]],[[178,1341,1371],[221,1333,1401],[312,1372,1428],[381,1405,1459],[470,1450,1486],[520,1437,1498],[572,1448,1497],[586,1468,1497]]],legs:[[[447,1167,1266],[562,1141,1265],[686,1122,1227],[764,1106,1227],[864,1076,1200],[948,1094,1169],[991,1065,1166],[1016,1067,1161]],[[454,1274,1392],[583,1284,1402],[706,1305,1415],[752,1314,1426],[859,1349,1453],[950,1375,1442],[994,1368,1475],[1014,1370,1478]]]}
+]
+const shadow=tex(canvas(128,128,(c)=>{
+ let g=c.createRadialGradient(64,64,1,64,64,64);g.addColorStop(0,'#01060aff');g.addColorStop(.4,'#010305c7');g.addColorStop(1,'#01020700');c.fillStyle=g;c.fillRect(0,0,128,128)
+}))
+const center=r=>[(r[1]+r[2])*.5,r[0]]
+export function zombie(type){
+ const d=defs[type],p=group(),bones=group(p),root=[d.x,490],spine=group(bones,0,.53,0),body=group(spine)
+ const size=type===1?1.76:1.91
+ bones.scale.setScalar(size)
+ volume(body,root,d.torso,skin,.59)
+ const head=joint(body,root,...d.head,33);volume(head,d.head,d.face,skin,type===1?.81:1.02,12)
+ const eyes=[]
+ for(let [x,y] of d.eyes){
+  const e=light(head,x*.001,-y*.001,.086,.054,.041,0xff1e0a,.86)
+  let pupil=light(head,x*.001,-y*.001,.087,.015,.011,0xffbb84,1.5);eyes.push(e)
+ }
+ const arms=[],legs=[]
+ for(const rows of d.arms){
+   const a=center(rows[0]),b=center(rows[3])
+   const arm=joint(body,root,...a),elbow=joint(arm,a,...b)
+   volume(arm,a,rows.slice(0,4).concat([[rows[3][0]+20,rows[3][1]+3,rows[3][2]-3]]),skin,.91,0,.57)
+   volume(elbow,b,rows.slice(3),skin,.78,0,.46)
+   arms.push([arm,elbow])
+ }
+ for(const rows of d.legs){
+   const a=center(rows[0]),b=center(rows[2])
+   const thigh=joint(spine,root,...a),shin=joint(thigh,a,...b)
+   volume(thigh,a,rows.slice(0,3),skin,1)
+   volume(shin,b,rows.slice(2).map((q,i)=>[...q,i>=4?43:0]),skin,.9)
+   legs.push([thigh,shin])
+ }
+ const sh=flat(p,0,.016,0,1.9,.94,shadow,0x020508,8);sh.noReflect=true;sh.opacity=.92
+ const all=[];bones.traverse(o=>{if(o.tex===skin)all.push(o)})
+ function pose(t,walk=0,strike=0,dead=0){
+  let f=t*(3.6+type*.47)+type*2.3,s=Math.sin(f),a=clamp(strike),fall=smooth(dead)
+  spine.rotation.z=.043*s+.025*Math.sin(t*1.2)
+  spine.position.y=.524+walk*.026*Math.cos(f*2)+Math.sin(2*t)*.005
+  body.rotation.set(.068+.085*walk+.24*a-fall*.57,.12*s,.015*Math.cos(t*4))
+  head.rotation.set(-.04+.12*Math.sin(f+.2)-.21*a,.14*Math.sin(f*.53),.11*Math.sin(t*2.7)+[.17,-.23,-.093][type])
+  for(let i=0;i<2;i++){
+    const k=i?1:-1,u=k*s,[arm,elbow]=arms[i],[thigh,shin]=legs[i]
+    arm.rotation.set(-.27-.26*walk*u-.18*Math.sin(f*.65+i)-a*(i?1.17:1.43),-k*.28*a,k*(-.11+.076*Math.cos(f+i)-a*.2+.35*fall))
+    elbow.rotation.x=-.14-.24*Math.max(0,u)-.11*a
+    thigh.rotation.x=u*walk*.46
+    shin.rotation.x=Math.max(0,Math.cos(f)*k)*walk*.53
+    eyes[i].opacity=.92+.22*Math.sin(t*5)
+  }
+  bones.position.set(0,fall*-.33,-fall*1.6);bones.rotation.x=-fall*1.29
+  bones.scale.setScalar(size*(1-smooth((dead-.5)*2)))
+  sh.opacity=.92*(1-fall)
+  for(const m of all){m.gain=.82+.18*a+.38*fall;m.color=fall>.15?0xff915e:0xd4e6eb}
+ }
+ return {p,pose,type}
+}
+// The first-person rig uses a separate camera, so walking into a storefront
+// cannot push the player's fingers through the wall.
+const wrist=[342,594],L=group(view),R=group(view),B=group(view)
+function forearm(side){
+ const rows=[]
+ for(let i=1;i<=24;i++){
+   const t=i/24,y=1024+92*i,w=(side===1?173:196)+63*t+Math.sin(i*1.42)*8
+   const x=(side===1?1338:196)+side*(y-1024)*.42
+   rows.push([y,x-w,x+w,Math.min(.32*(y-1024),260)])
+ }
+ return rows
+}
+function leftHand(parent){
+ const sleeve=group(parent),palm=group(parent)
+ volume(sleeve,wrist,[[545,304,400],[578,253,433],[634,221,420],[687,173,400],[737,161,395],[804,124,387],[873,67,352],[950,8,368],[1024,0,392],...forearm(-1)],hand,.43,0,.47)
+ volume(palm,wrist,[[317,391,505],[351,367,501],[379,344,523],[413,307,540],[454,302,551],[497,295,545],[556,283,489],[595,272,443],[633,278,400]],hand,.42,-4,.38)
+ const joints=[]
+ for(let rows of [
+   [[103,449,463],[111,437,475],[135,427,480],[198,418,468],[241,399,455],[314,388,438],[348,369,439],[400,346,420]],
+   [[125,483,501],[140,466,510],[171,472,516],[221,464,512],[263,449,511],[316,440,503],[361,432,499],[397,412,487]]]){
+   const mid=center(rows[4]),a=center(rows[6]),bone=joint(palm,wrist,...a,12),tip=joint(bone,a,...mid)
+   volume(bone,a,rows.slice(4),hand,.96);volume(tip,mid,rows.slice(0,5),hand,.95)
+   joints.push([bone,tip])
+ }
+ return {palm,joints}
+}
+const left=leftHand(L),right=leftHand(B)
+const rw=[1195,747]
+volume(R,rw,[[711,1151,1250],[748,1103,1298],[816,1143,1363],[860,1168,1421],[928,1150,1457],[1024,1165,1510],...forearm(1)],hand,.42)
+const grip=group(R)
+volume(grip,rw,[[506,1095,1118],[534,1055,1181],[553,1000,1212],[581,998,1234],[620,1020,1242],[657,995,1253],[706,1035,1258],[760,1087,1277],[800,1128,1262]],hand,.41,-3)
+const paper=group(grip,-.144,.143,.044)
+const cardV=[],cardI=[]
+for(let j=0;j<=18;j++){
+ const d=j/18
+ for(let k=0;k<2;k++){
+   const u=932+192*k-83*d,v=10+k*24+d*597
+   cardV.push((u-1051)*.001,(604-v)*.001,.012*Math.sin(PI*d),u/1536,v/1024,1.05)
+ }
+ let i=j*2;if(i>0)cardI.push(i-2,i-1,i,i,i-1,i+1)
+}
+const card=mesh(paper,cardV,cardI,hand,0xffffff,1)
+light(paper,-.064,.318,.04,.49,.92,0xff950c,.22)
+volume(grip,rw,[[544,1014,1031],[552,1001,1046],[582,997,1067],[631,1032,1106],[668,1067,1131],[685,1102,1132]],hand,.4,55)
+const shine=[light(view,-.3,0,-.77,.36,.58,0xffba42,.2),light(view,.3,0,-.77,.36,.58,0xffba42,.2)]
+const palette=[0xffaa25,0x49bcff,0xff4015]
+export function hands(t,spell,clock,bob,lower,hurt){
+ const a=dims.aspect,h=clamp(a/1.32,.66,1.12),spread=Math.min(.362*a,.76)
+ const active=clock>0,join=smooth(clock/.49)*(1-smooth((clock-.86)/.34)),thrust=smooth((clock-.83)/.38)*(1-smooth((clock-1.68)/.62))
+ const pull=Math.sin(PI*clamp(clock/.49))
+ for(let i=0;i<2;i++){
+  const side=i?1:-1,p=i?(spell?B:R):L,k=(i?1.3:0)
+  R.visible=spell===0;B.visible=!R.visible
+  let x=side*(spread-join*(spread-.065)-thrust*(spread-(spell===1?.31:.215)))+.014*bob+side*.004*Math.sin(t*1.6+k)
+  let y=(i&&!spell?-.368:-.314)+.0075*Math.sin(t*1.92+k)+Math.abs(bob)*.012-lower*.235-hurt*.09
+  y=lerp(y,spell===1?-.127:spell===2?-.167:-.158,join)+thrust*(spell===1?.18:.08)-.07*pull
+  let rz=side*(-.055+.018*Math.sin(t*1.24+k)+pull*.58)
+  if(spell===0)rz+=join*(i?.65:-.2)+thrust*(i?-.36:.04)
+  if(spell===1)rz+=side*(join*.66-thrust*.51)
+  if(spell===2)rz+=side*(join*(i?1.09:.94)+thrust*.18)
+  const scale=(i&&!spell?.562:.627)*h*(1-.21*thrust)
+  p.position.set(x,y,-1.04+(i?-.02:0)+.08*join)
+  p.scale.set(p===B?-scale:scale,scale,scale)
+  p.rotation.set(-.11*thrust+pull*.14,side*(.035+.24*join-.18*thrust),rz,'ZXY')
+  const rig=i?right:left
+  rig.palm.rotation.set(-.09*join-.24*thrust,side*join*.21,.06*join)
+  rig.joints.forEach(([bone,tip],j)=>{
+    bone.rotation.x=-.06-pull*.43+.086*thrust;tip.rotation.x=-.08-.58*pull-.14*join
+    bone.rotation.z=(j?-.013:.01)+(j?-1:1)*.073*thrust
+  })
+  const l=shine[i];l.color=palette[spell];l.position.set(x*.8-side*.05,y*.74+.139,-.72)
+  l.opacity=(spell?.16:.025)+join*.49+thrust*.25
+ }
+ grip.rotation.z=-.16*pull+.14*join
+ paper.rotation.z=.038*Math.sin(t*2)+pull*.27
+ paper.rotation.x=.07*Math.sin(t*2.1)-.25*join
+ paper.visible=!active||clock<.97||clock>1.99
+ paper.scale.setScalar(clock>1.99?smooth((clock-1.99)/.33):1)
+ for(let j=0;j<19;j++)for(let k=0;k<2;k++)card.vertices[(2*j+k)*6+2]=.012*Math.sin(PI*j/18)+.017*Math.sin(t*2.5+j*.24+k*.5)*(1-j/18)
+}
