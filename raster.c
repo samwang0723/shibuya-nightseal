@@ -144,7 +144,14 @@ static void tri(V a,V b,V c,Tex *tx,int flags,float R,float G,float Bc,float opa
       if(iz<=zbuf[idx]||iz<=0)continue;
       float depth=1/iz,u=iu*depth,v=iv*depth;
       U col=0xffffffff;
-      if(mw){
+      if(flags&32){
+        // Soft light pools have a transparent border and smooth gradients.
+        // Skip the LOD derivative calculation for these radial sprites.
+        float s=u-.5f,t=v-.5f;
+        if(s*s+t*t>.25f)continue;
+        col=fetch(tx->m[0],u,v);
+        if((col>>24)*opacity<.75f)continue;
+      }else if(mw){
         int lod=0;float dist=1;
         if(tx->last){
           dist=max((absf(ux-u*zx)+absf(uy-u*zy))*mw,(absf(vx-v*zx)+absf(vy-v*zy))*mh)*depth;
@@ -158,7 +165,7 @@ static void tri(V a,V b,V c,Tex *tx,int flags,float R,float G,float Bc,float opa
         buf[idx]=water(x,y,col,depth);zbuf[idx]=iz;continue;
       }
       float light=il*depth;
-      float fog=min(.88f,(depth*depth*haze)/(1.f+depth*depth*haze));
+      float fog=(flags&16)?0:min(.88f,(depth*depth*haze)/(1.f+depth*depth*haze));
       float br=light*(1-fog);
       float rr=red(col)*br*R,gg=green(col)*br*G,bb=blue(col)*br*Bc;
       if(flags&4){

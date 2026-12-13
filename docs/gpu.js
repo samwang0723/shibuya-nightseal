@@ -39,7 +39,7 @@ void main(){
    color=vec4(base*vec3(.68,1.,1.25)+shine*light,1.);
    return;
  }
- float m=min(.88,1.-1./(1.+d*d*fog));
+ float m=(flags & 16)!=0?0.:min(.88,1.-1./(1.+d*d*fog));
  vec3 c=sampleColor.rgb*vTint.rgb;
  vec3 haze=((flags & 4)!=0)?vec3(0.):vec3(.094,.263,.33);
  color=vec4(mix(c,haze,m),sampleColor.a*vTint.a);
@@ -113,7 +113,8 @@ export function createGPU(){
   return out
  }
  const world=program(cameraVS,cameraFS),lights=program(postVS,bloomFS),finish=program(postVS,finishFS)
- const textures=[],animated=[]
+ const textures=[],baseLevels=[],animated=[]
+ const anisotropyLevel=anisotropy?Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1
  const bind=(slot,texture)=>{gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(tex2,texture)}
  function createTexture(){
   const t=gl.createTexture();bind(0,t)
@@ -129,8 +130,35 @@ export function createGPU(){
   const packed=bytes instanceof Uint16Array
   gl.texImage2D(tex2,0,packed?gl.RGB5_A1:gl.RGBA8,w,h,0,gl.RGBA,packed?gl.UNSIGNED_SHORT_5_5_5_1:gl.UNSIGNED_BYTE,bytes)
   if(live){animated.push([n,w,h,bytes]);return}
+  baseLevels[n]=textures[n]
+  finishTexture()
+ }
+ function finishTexture(){
   gl.generateMipmap(tex2);gl.texParameteri(tex2,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
-  if(anisotropy)gl.texParameterf(tex2,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  if(anisotropy)gl.texParameterf(tex2,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,anisotropyLevel)
+ }
+ function demote(n){
+  if(textures[n]!==baseLevels[n])gl.deleteTexture(textures[n])
+  textures[n]=baseLevels[n]
+ }
+ async function promote(n,w,h,bytes,valid){
+  const next=createTexture()
+  let done=false
+  try{
+   gl.texStorage2D(tex2,1+Math.floor(Math.log2(Math.max(w,h))),gl.RGB5_A1,w,h)
+   // At most 2 MiB of pixel transfers per frame. Rebind because the game
+   // uses the same texture unit while this upload is suspended.
+   for(let y=0;y<h;y+=256){
+    await new Promise(r=>requestAnimationFrame(r))
+    if(!valid()||gl.isContextLost())return false
+    const rows=Math.min(256,h-y)
+    bind(0,next)
+    gl.texSubImage2D(tex2,0,0,y,w,rows,gl.RGBA,gl.UNSIGNED_SHORT_5_5_5_1,bytes.subarray(y*w,(y+rows)*w))
+   }
+   finishTexture()
+   textures[n]=next;done=true
+   return true
+  }finally{if(!done)gl.deleteTexture(next)}
  }
  upload(0,1,1,new Uint8Array([255,255,255,255]))
  function target(depth=true){
@@ -235,5 +263,5 @@ export function createGPU(){
   gl.drawArrays(gl.TRIANGLES,0,3)
   ctx.drawImage(canvas,0,0)
  }
- return {begin,push,draw,post,upload}
+ return {begin,push,draw,post,upload,promote,demote}
 }

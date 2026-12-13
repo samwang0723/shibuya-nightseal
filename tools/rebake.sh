@@ -14,7 +14,7 @@ for file in art-src/*.webp; do
   convert "$file" -depth 8 "$work/$name.ppm"
 done
 cd "$work"
-for name in mudra creatures claw evacuees store distance aisle arcade surfaces train depot car spells; do
+for name in mudra creatures claw evacuees store distance aisle arcade surfaces train depot car spells sky vinyl; do
   size=$(identify -format "%wx%h" "$root/docs/art/$name.webp")
   ./bake "$name" > rendered.ppm
   convert rendered.ppm -quality 93 -define webp:method=4 "$dest/4k/$name.webp"

@@ -1,4 +1,4 @@
-import {hand,mesh,group,PI,lerp,smooth} from './engine.js?v=4'
+import {hand,mesh,group,PI,lerp,smooth} from './engine.js?v=5'
 const TAU=2*PI
 // Profile sampled along the proximal, middle and distal phalanges. Each
 // successive ring advances down the curved centreline, so knuckles stay

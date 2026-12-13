@@ -1,5 +1,5 @@
-@font-face{font-family:Iansui;src:url("fonts/Iansui.woff2?v=4") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"WenKai Extra";src:url("fonts/WenKai-extra.woff2?v=4") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Iansui;src:url("fonts/Iansui.woff2?v=5") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"WenKai Extra";src:url("fonts/WenKai-extra.woff2?v=5") format("woff2");font-weight:400;font-display:swap}
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{color-scheme:dark;--gold:#e2bf84;--cream:#fff2d0;--line:#bd925c;--pad:clamp(21px,3.9vh,50px);--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--disc:clamp(54px,8.5vh,82px);--base:max(4vh,env(safe-area-inset-bottom));--serif:Iansui,"WenKai Extra",serif}
 body{margin:0;background:#030709;color:var(--cream);font:16px/1.5 var(--serif);font-weight:bold;overflow:hidden;position:fixed;inset:0}
@@ -41,7 +41,7 @@ button:disabled{opacity:.47;cursor:auto}
 #spells:before,#spells:after{content:"";margin-top:calc(var(--disc)*.5);width:5.2vw}
 .spell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:clamp(14px,1.85vh,19px);color:#f4ebdb;letter-spacing:.13em;text-shadow:1px 2px 2px black,0 0 9px #000,0 0 4px #000;white-space:nowrap}
 .disc{position:relative;border-radius:50%;padding:4px;border:1px solid #d4b27d;width:var(--disc);height:var(--disc);background:linear-gradient(135deg,#ad925c,#19140f 35%,#59462b 71%,#090d12);box-shadow:0 0 0 2px #101012,0 2px 12px 3px #000a;transition:.18s}
-.disc i{height:100%;display:block;border-radius:50%;background:#090604 url(art/4k/spells.webp?v=4) 0% center/300% 100%;box-shadow:inset 0 0 7px 1px #000,0 0 0 1px #0d0a09}
+.disc i{height:100%;display:block;border-radius:50%;background:#090604 url(art/4k/spells.webp?v=5) 0% center/300% 100%;box-shadow:inset 0 0 7px 1px #000,0 0 0 1px #0d0a09}
 .spell:nth-child(2) i{background-position:50%}.spell:nth-child(3) i{background-position:100%}
 .spell.on{color:#ffda85}
 .on .disc{border-color:#fff3bc;box-shadow:0 0 0 2px #6c410c,0 0 0 3.5px #ffda78,0 0 20px 4px #ff940580;background:#efc576;transform:scale(1.07)}
@@ -88,7 +88,7 @@ h2{font-size:30px;letter-spacing:.17em;margin:7px 0 15px}
 #result{bottom:10%;min-width:min(430px,82vw);padding:24px 30px}
 #report{font:16px/1.7 var(--serif);color:#efdbc2;margin-bottom:20px}
 body:is([data-mode=quiz],[data-mode=cast],[data-mode=win],[data-mode=lost]) :is(#hints,#reticle),body:is([data-mode=win],[data-mode=lost],[data-mode=escape],[data-mode=cast]) #spells{display:none}
-#loading,#portrait{z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#060d15cc,#070708ee),url(art/4k/distance.webp?v=4) center/cover;text-align:center}
+#loading,#portrait{z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#060d15cc,#070708ee),url(art/4k/distance.webp?v=5) center/cover;text-align:center}
 #loading div{font-size:52px}#loading span{color:var(--gold);font-size:15px}
 #portrait{display:none;z-index:5}#portrait h2{font-size:25px;margin:26px 0 9px}
 #portrait p{color:#e9d6b5;font:15px var(--serif)}

@@ -26,7 +26,9 @@
 
 - 點右上齒輪可選自動、1080p、1440p 或 4K。16:9 橫向選 4K 時以 3840 × 2160 繪製，其他比例會保留視角，並在設定中顯示實際尺寸。手機預設自動調整，固定 4K 可能增加耗電量與掉幀。
 - 先顯示故事和一般解析度素材。序章期間會載入街景和角色高畫質版本，並預取店內與車站素材。遊戲按場景切換六張高畫質圖集，遠處用縮小的貼圖。下載失敗時仍可用一般版遊玩。
-- 13 張圖集已重畫，最終寬度皆為 4096 像素。原畫寬度為 1254 至 2172 像素。製作時會將構圖放大、把另畫的三張臉對準模型，並用另外繪製的材質在輸出尺寸計算玻璃水滴、織紋、皮膚與石材的細節。每個人物只佔圖集的一部分。路面、燈光、雨和部分標示由程式生成。
+- 支援背景解碼的瀏覽器會在 Web Worker 分批處理貼圖。進入商店、走近樓梯及開始下樓時，依序準備車體、車廂地板及座位。其餘瀏覽器會分段處理。
+- 雨雲環繞街道。車門及車窗能直接看到月台和軌道對面的路線圖。列車開動後，月台與隧道牆會從窗外滑過。
+- 15 張圖集已重畫，最終寬度皆為 4096 像素。原畫寬度為 1254 至 2172 像素。製作時會將構圖放大、把另畫的三張臉對準模型，並用另外繪製的材質在輸出尺寸計算玻璃水滴、織紋、皮膚與石材的細節。每個人物只佔圖集的一部分。路面、燈光、雨和部分標示由程式生成。
 - 玩家雙指會連續彎曲，紅繩跟隨指節。掌心與手腕分開旋轉。三種殭屍的手掌、五指、前臂和肘部各自建模。
 
 ## Local development
@@ -45,7 +47,7 @@ node --test test.mjs
 
 To recompile the renderer, run `sh build-renderer.sh` with Zig 0.12.0-dev.1286+cc394431a on PATH. The site uses local assets and stores the language, rendering profile, sound preferences and the last question count in the browser. No build server or API keys are needed.
 
-The 13 high-detail atlases total about 32 MiB, in addition to the base assets. The art-src directory contains compressed working copies of the newly illustrated layers. To rebuild a set outside the game with a C++17 compiler and ImageMagick, run `sh tools/rebake.sh /tmp/nightseal-textures`. The published set was baked from the lossless paintings. Re-encoding the working copies can change pixels.
+The 15 high-detail atlases total about 34 MiB, in addition to the base assets. The art-src directory contains compressed working copies of the newly illustrated layers. To rebuild a set outside the game with a C++17 compiler and ImageMagick, run `sh tools/rebake.sh /tmp/nightseal-textures`. The published set was baked from the lossless paintings. Re-encoding the working copies can change pixels.
 
 ## Rendering and audio
 

@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=4'
-import {createGPU} from './gpu.js?v=4'
+import {makeSurface,profiles} from './surface.js?v=5'
+import {createGPU} from './gpu.js?v=5'
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -25,21 +25,21 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=4')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=5')).arrayBuffer())
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
 function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)throw Error('scene memory exhausted');return a}
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=4'
+import {stream} from './materials.js?v=5'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
-await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw'].map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=4';await img.decode();art[name]=img
- if(progress)progress.value=++received/13
+await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl'].map(async name=>{
+ const img=new Image();img.src='./art/'+name+'.webp?v=5';await img.decode();art[name]=img
+ if(progress)progress.value=++received/15
 }))
 export function tex(src,mask=false,mips=true){
   const no=nt++,w=src.width,h=src.height
@@ -59,7 +59,7 @@ export function tex(src,mask=false,mips=true){
     new Uint8Array(memory,ptr,a.length).set(a)
     if(!lev){
      const name=Object.keys(art).find(k=>art[k]===src)
-     if(name)entries.set(name,{id:no,w,h,source:new Uint8Array(memory,ptr,a.length),mask})
+     if(name)entries.set(name,{id:no,mask})
     }
     api.texture(no,lev++,ptr,c.width,c.height)
     if(!mips||lev>=10)break
@@ -133,16 +133,44 @@ export function resize(scale=1){
 resize()
 function render(root,inv,pass){
  collect(root,!pass)
+ // Cull static city meshes against their bounding spheres. Avoid touching
+ // dynamic hand and actor vertices, which can deform outside the bind pose.
+ if(root===city){
+  const e=inv.elements,f=dims.f,ax=.5*dims.w/f,ay=.5*dims.h/f
+  const sx=Math.sqrt(1+ax*ax),sy=Math.sqrt(1+ay*ay)
+  for(const q of queues){
+   let n=0
+   for(const o of q){
+    if(o.radius===undefined){
+     const v=o.vertices
+     let r=0
+     for(let i=0;i<v.length;i+=6)r=Math.max(r,v[i]**2+v[i+1]**2+v[i+2]**2)
+     o.radius=Math.sqrt(r)*Math.max(o.scale.x,o.scale.y,o.scale.z)+.02
+    }
+    const m=o.matrixWorld.elements,x=m[12],y=m[13],z=m[14],r=o.radius
+    const d=-(e[2]*x+e[6]*y+e[10]*z+e[14])
+    if(d+r<.057||Math.abs(e[0]*x+e[4]*y+e[8]*z+e[12])>d*ax+r*sx||
+       Math.abs(e[1]*x+e[5]*y+e[9]*z+e[13])>d*ay+r*sy)continue
+    o.depth=d
+    q[n++]=o
+   }
+   q.length=n
+  }
+  if(!gpu)queues[0].sort((a,b)=>a.depth-b.depth)
+ }
  if(gpu)for(const k of [0,3])queues[k].sort((a,b)=>a.tex-b.tex)
  for(const q of queues)for(const o of q){
   mat.multiplyMatrices(inv,o.matrixWorld)
   if(o.billboard){
     let e=mat.elements;e[0]=o.scale.x;e[1]=e[2]=e[4]=e[6]=e[8]=e[9]=0;e[5]=(pass?1:-1)*o.scale.y;e[10]=1
   }
-  matrix.set(mat.elements)
   let c=o.color,g=(o.gain??1)/255
   if(gpu)gpu.push(o,mat.elements,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,o.opacity)
-  else api.draw(o.v,o.n,o.i,o.count,o.tex,o.flags,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,o.opacity)
+  else{
+   matrix.set(mat.elements)
+   const flags=o.tex===glow?o.flags|32:o.flags
+   api.draw(o.v,o.n,o.i,o.count,o.tex,flags,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,o.opacity)
+  }
  }
 }
 export const materials=stream(api,memory,entries,()=>gpu)

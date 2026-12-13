@@ -20,7 +20,7 @@ export function corridorWidth(x){
  return 1.23
 }
 export const span=6.55,threshold=doorX+gate+span
-export const finalTime=7.9
+export const finalTime=10.6
 function ease(t){
  t=Math.max(0,Math.min(1,t))
  return t*t*(3-2*t)
@@ -28,8 +28,10 @@ function ease(t){
 export function boarding(t){
  const open=ease((t-.58)/.99)*(1-ease((t-5.54)/1.05))
  const walk=ease((t-1.05)/4.15)
- const look=ease((t-4.71)/1.94)
+ const look=ease((t-4.75)/2.42)
+ const glance=ease((t-5.84)/1.87)*(1-ease((t-8.14)/1.98))
  const x=finishX+(threshold+1.44-finishX)*walk
  const lift=ease((x-threshold+.31)/.54)
- return {open,x,lift,look,walk}
+ const departure=.59*Math.max(0,Math.min(t,finalTime)-8.11)**2
+ return {open,x,lift,look,walk,glance,departure}
 }

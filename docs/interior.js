@@ -1,13 +1,13 @@
-import {lastTrain} from './car.js?v=4'
-import {art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=4'
-import {strings} from './locale.js?v=4'
-import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js'
+import {lastTrain} from './car.js?v=5'
+import {art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=5'
+import {strings} from './locale.js?v=5'
+import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js?v=5'
 
 const S=PI/2,steel=0x435057,ink=0x19272c
 const aisle=tex(art.aisle),arcade=tex(art.arcade),depot=tex(art.depot),surfaces=tex(art.surfaces)
 const uv=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
 const wet=uv(2,2,763,505),roof=uv(771,3,762,505),wall=uv(3,516,761,506),strip=uv(773,516,758,505)
-const machines=uv(4,2,755,502),lockers=uv(771,1,762,505),relief=uv(3,516,759,505),fuji=uv(772,516,761,506)
+const lockers=uv(771,1,762,505),fuji=uv(772,516,761,506)
 const flyer=(n)=>[(87+n*176)/2172,.551,(241+n*176)/2172,.944]
 const alarm=[.905,.562,.977,.997]
 function shade(o,tl,tr,br,bl){
@@ -171,10 +171,9 @@ export function interiors(city,shop,label){
    panel(wallPanel,6.18*s,1.54,.207,.43,3.09,surfaces,uv(310,516,101,503),0x8b9996)
   }
   if(market){
-   box(wallPanel,-1.08,2.33,.085,7.1,.065,.22,0x4a2818)
-   box(wallPanel,3.61,2.295,.15,4.87,.102,.36,0x183e3d)
-   panel(wallPanel,3.61,2.54,.343,4.87,.454,arcade,[.59,.009,.981,.124])
-   light(wallPanel,3.7,2.02,.32,4.51,2,0x61e9ff,.22)
+   box(wallPanel,-2.66,1.931,.041,7.04,.046,.109,0x4a2818)
+   box(wallPanel,3.61,2.092,.04,4.87,.038,.11,0x183e3d)
+   light(wallPanel,3.7,2.02,.32,4.51,2,0xffdc99,.16)
    for(let x of [-5.47,-2.72,.59]){
     light(wallPanel,x,2.12,.23,2.24,2.74,0xff6915,.38)
     light(wallPanel,x,2.4,.25,2.7,.096,0xff9958,.37)
@@ -196,7 +195,9 @@ export function interiors(city,shop,label){
   if(d>0)panel(station,2.1,1.192,-bottom-.08,.98,1.8,arcade,alarm,0xcfcac4,PI)
  }
  const shelter=litSign(station,2.498,-bottom-3.05,3.16,.514,platformLabels[0],3.1)
- litSign(station,2.51,-gate+.09,3.26,.493,label('渋谷    SHIBUYA','#09262f','#fff2b8'),3.1)
+ const name=label('渋谷    SHIBUYA','#09262f','#fff2b8')
+ litSign(station,2.51,-gate+.09,3.26,.493,name,3.1)
+ xy(station,0,2.51,-gate-.008,3.26,.493,name,0xffffff,PI)
  // Walk through an open ticket gate to the shelter.
  for(let d of [-1,1]){
    const post=group(station,d*2.45,0,-gate)
@@ -204,50 +205,62 @@ export function interiors(city,shop,label){
    panel(post,0,1.55,.382,.77,3.1,surfaces,uv(273,520,154,501))
    panel(post,0,1.45,.394,.62,1.94,arcade,flyer(d>0?1:0))
    panel(post,-d*.391,1.55,0,.74,3.1,surfaces,uv(273,520,154,501),0xa2c4cb,-d*S)
+   panel(post,0,1.55,-.382,.77,3.1,surfaces,uv(273,520,154,501),0xb3c7ca,PI)
+   panel(post,0,1.45,-.394,.62,1.94,arcade,flyer(d>0?2:1),0xffffff,PI)
    for(let i of [0,1]){
     const turnstile=group(station,d*(1.05+i*.85),0,-gate)
     box(turnstile,0,.477,0,.387,.954,1.265,0x566064)
     box(turnstile,0,.96,0,.41,.078,1.286,0x263139)
     panel(turnstile,0,.508,.646,.39,.869,depot,uv(800,3,193,369),0x637d88)
+    panel(turnstile,0,.508,-.646,.39,.869,depot,uv(800,3,193,369),0x728896,PI)
+    box(turnstile,0,.843,-.665,.405,.055,.055,0x983021)
     box(turnstile,0,.843,.665,.405,.055,.055,0x49ffb2)
     light(turnstile,0,.85,.693,.893,.85,0x22ff86,.57)
     horizontal(turnstile,0,1.006,.376,.295,.367,uv(769,522,255,201),0x63dbee)
    }
  }
- const animateTrain=lastTrain(station,surfaces)
+ const platform=group(station)
+ const animateTrain=lastTrain(platform,surfaces,arcade,name)
  for(let i=-3;i<=3;i++){
   const x=i*5.93
-  if(i)panel(station,x,1.899,-gate-span,5.935,3.94,train,[.001,.002,.999,.998])
-  horizontal(station,x,0,-gate-span/2,5.937,span+.02,wet,0xc79a70)
-  horizontal(station,x,3.1,-gate-span/2,5.937,span+.02,roof,0xc89a74)
-  const edge=horizontal(station,x,.016,-gate-span+.83,1.02,5.936,strip,0xffebbf)
+  if(Math.abs(i)>1)panel(platform,x,1.899,-gate-span,5.935,3.94,train,[.001,.002,.999,.998])
+  horizontal(platform,x,0,-gate-span/2,5.937,span+.02,wet,0xc79a70)
+  horizontal(platform,x,3.1,-gate-span/2,5.937,span+.02,roof,0xc89a74)
+  const edge=horizontal(platform,x,.016,-gate-span+.83,1.02,5.936,strip,0xffebbf)
   edge.rotation.z=S
-  box(station,x,.033,-gate-span+.32,5.94,.027,.085,0xe8ba64)
-  light(station,x,2.74,-gate-span+.7,6.9,3.52,0xff882c,.35)
+  box(platform,x,.033,-gate-span+.32,5.94,.027,.085,0xe8ba64)
+  light(platform,x,2.74,-gate-span+.7,6.9,3.52,0xff882c,.35)
   if(i){
    const d=Math.sign(i)
-   panel(station,x-d*.17,1.55,-gate,6.3,3.1,surfaces,wall,0x969d9c,PI)
-   const p=group(station,x-d*1.43,0,-gate-3.32);p.rotation.y=-d*.55
-   box(p,0,1.55,0,1.68,3.12,.74,ink)
-   panel(p,0,1.55,.385,1.66,3.1,surfaces,uv(272,520,313,503))
-   panel(p,0,1.8,.421,1.51,1.12,depot,fuji)
+   panel(platform,x-d*.17,1.55,-gate,6.3,3.1,surfaces,wall,0x969d9c,PI)
+   const p=group(platform,x-d*.94,0,-gate-2.09);p.rotation.y=PI
+   box(p,0,1.55,0,.86,3.12,.74,ink)
+   panel(p,0,1.55,.385,.86,3.1,surfaces,uv(272,520,313,503))
+   panel(p,0,2.18,.421,.75,.66,depot,fuji)
+   panel(p,0,1.55,-.385,.86,3.1,surfaces,uv(272,520,313,503),0xb3c2c6,PI)
+   xy(p,0,1.55,.403,.82,.27,name)
+   for(let dir of [-1,1])panel(p,dir*.437,1.55,0,.74,3.1,surfaces,uv(272,520,313,503),0x98b4b8,dir*S)
   }
  }
- for(let d of [-1,1]){
-   const rack=group(station,2.4*d,0,-gate-3.81)
-   rack.rotation.y=-d*1.17
-   box(rack,0,.983,0,2.78,1.94,.611,ink)
-   panel(rack,0,.977,.32,2.78,1.93,depot,d<0?relief:machines)
-   light(rack,0,1.47,.37,2.75,1.97,d<0?0xff861b:0x8ae4ff,.25)
-   const bank=group(station,d*3.63,0,-gate-1.25);bank.rotation.y=-d*S
-   panel(bank,0,.966,0,2.497,1.924,depot,lockers)
-   shadow(station,2*d,.02,-gate-3.81,2.5,4.8,.86)
+ // Flush wall fixtures leave the platform edge, the gate axis and
+ // the space between the train doors and the columns entirely clear.
+ for(const d of [-1,1]){
+  const machine=d>0,w=machine?1.08:2.65
+  const bank=group(platform,d*6.46,0,-gate-.354)
+  bank.rotation.y=PI
+  box(bank,0,.996,0,w+.06,1.992,.673,ink)
+  panel(bank,0,.986,.343,w,1.934,depot,machine?uv(9,6,367,496):lockers)
+  if(machine)light(bank,0,1.55,.374,1.56,1.72,0xffaf76,.25)
+  shadow(platform,d*6.46,.024,-gate-.67,w+.75,1.78,.87)
+  xy(platform,d*3.81,1.6,-gate-.045,1.61,.415,name,0xffffff,PI)
  }
- litSign(station,2.598,-gate-4.9,2.86,.46,label('渋谷駅    B1','#0a4238','#ffefcf'),3.12)
+ litSign(platform,2.598,-gate-4.9,2.86,.46,label('渋谷駅    B1','#0a4238','#ffefcf'),3.12)
+ xy(platform,0,2.598,-gate-4.995,2.86,.46,name,0xffffff,PI)
  return function update(x,locale,boardingTime){
-  animateTrain(boardingTime)
+  station.position.z=doorZ+animateTrain(boardingTime)
   down.tex=downLabels[locale];shelter.tex=platformLabels[locale]
   station.visible=x>doorX-4
+  platform.visible=x>doorX+.4
   room.visible=x<doorX+gate
   stairs.visible=x>doorX-4&&x<doorX+gate+3.2
  }

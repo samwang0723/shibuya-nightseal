@@ -69,8 +69,8 @@ struct Relief{
   return height[mirror(y)*dim+mirror(x)];
  }
 };
-enum Atlas{mudra,creatures,claw,evacuees,store,distanceMap,aisle,arcade,surfaces,train,depot,car,spells};
-const vector<string> names={"mudra","creatures","claw","evacuees","store","distance","aisle","arcade","surfaces","train","depot","car","spells"};
+enum Atlas{mudra,creatures,claw,evacuees,store,distanceMap,aisle,arcade,surfaces,train,depot,car,spells,sky,vinyl};
+const vector<string> names={"mudra","creatures","claw","evacuees","store","distance","aisle","arcade","surfaces","train","depot","car","spells","sky","vinyl"};
 static Color portrait(const Art& faces,Color c,float x,float y){
  int i=x<500?0:x<1000?1:2;
  constexpr float u[]={278,778,1278},v[]={90,101,85},eyesX[]={398,1105,1817};
@@ -100,18 +100,37 @@ static Layer material(int id,float u,float v,Color base){
         (u>.408f&&u<.60f&&v>.64f))return {Glass,.19f};
    return {Paint,.33f};
   case aisle:return v>.5f?Layer{Glass,.19f}:Layer{Steel,.36f};
-  case arcade:return v<.5f&&u>.58f?Layer{Glass,.24f}:Layer{Paint,.30f};
+  case arcade:return {Paint,.30f};
   case surfaces:
    return u>.5f&&v<.5f?Layer{Paint,.25f}:Layer{Stone,.42f};
-  case train:return v>.41f&&v<.7f?Layer{Glass,.28f}:Layer{Steel,.91f};
+  case train:return {Steel,.56f};
   case car:
-   if(v>.125f&&v<.31f)return {Glass,.31f};
+   if(v>.125f&&v<.31f)return {Steel,.22f};
    if(v>.32f&&v<.45f)return {Weave,.55f};
    return {Steel,.68f};
   case depot:return u>.5f&&v<.5f?Layer{Paint,.61f}:Layer{Steel,.48f};
   case distanceMap:return v>.72f?Layer{Stone,.28f}:Layer{Paint,.2f};
   default:return {Silk,.36f};
  }
+}
+// Periodic, wind-sheared cloud detail with a common zenith for the dome.
+float cloudNoise(float x,float y,int period){
+ int ix=floorf(x),iy=floorf(y);
+ float a=smooth(x-ix),b=smooth(y-iy);
+ auto row=[&](int j){return (1-a)*noise(ix%period,j)+a*noise((ix+1)%period,j);};
+ return row(iy)*(1-b)+row(iy+1)*b;
+}
+Color storm(const Art &base,Color c,float u,float v,float px,float py){
+ float seam=1-smooth(min(u,1-u)*22);
+ if(seam>0)c=mix(c,base.sample(base.w-1-px,py),.5f*seam);
+ float f=0;
+ for(int i=0;i<5;i++){
+  int n=256<<i;
+  float x=u+.012f*v;
+  f+=cloudNoise(x*n,v*n*(.43f-.32f*v*v),n)*(14.f/(i+1));
+ }
+ c=c+Color{.62f,.87f,1.f}*(f*sat(c.luma()/80.f));
+ return mix({5,12,24},c,smooth(v*8));
 }
 int main(int argc,char**argv){
  if(argc!=2)return 1;
@@ -130,7 +149,16 @@ int main(int argc,char**argv){
   float u=(x+.5f)/W,v=(y+.5f)/H,px=u*base.w-.5f,py=v*base.h-.5f;
   Color c=base.sample(px,py);
   if(id==creatures&&py<190)c=portrait(faces,c,px,py);
-  if(id>evacuees||c.g-max(c.r,c.b)<44){
+  if(id==sky)c=storm(base,c,u,v,px,py);
+  else if(id==vinyl){
+   // Embedded chips and fine raised stipple at the final texel pitch.
+   int i=x/4,j=y/4;
+   float dx=x%4-1.5f-noise(i,j)*1.2f,dy=y%4-1.5f-noise(j,i)*1.2f;
+   float chip=noise(i+7,j)>.39f?sat(1.6f-dx*dx-dy*dy):0;
+   float relief=chip*(noise(j+11,i)*62-dy*15)+noise(x,y)*17-noise(x+1,y+1)*7;
+   c=c+Color{relief,relief,relief};
+  }
+  else if(id>evacuees||c.g-max(c.r,c.b)<44){
    auto m=material(id,u,v,c);
    const auto &map=layers[m.id];
    int a=x+(int)(8*sinf(.012f*y)+6*cosf(.022f*x)),b=y+(int)(3*sinf(.025f*x+.003f*y));

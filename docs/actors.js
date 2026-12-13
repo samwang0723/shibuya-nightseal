@@ -1,6 +1,6 @@
-import {finger,bracelet} from './fingers.js?v=4'
-import {zombieArm} from './claws.js?v=4'
-import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=4'
+import {finger,bracelet} from './fingers.js?v=5'
+import {zombieArm} from './claws.js?v=5'
+import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=5'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow
 // the character atlas, with UVs projected onto the curved surface.

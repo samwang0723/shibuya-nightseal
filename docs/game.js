@@ -1,12 +1,12 @@
-import {evacuate} from './crowd.js?v=4'
-import {t,localize} from './locale.js?v=4'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=4'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js'
-import {environment} from './city.js?v=4'
-import {hands,zombie} from './actors.js?v=4'
-import {ritual,layers,flashColors} from './ritual.js?v=4'
-import {unlock,cue,audioState,levels,setMix} from './sound.js?v=4'
-import {clampTotal,Run,QuestionTimer,secondsPerTry} from './rules.js?v=4'
+import {evacuate} from './crowd.js?v=5'
+import {t,localize} from './locale.js?v=5'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=5'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=5'
+import {environment} from './city.js?v=5'
+import {hands,zombie} from './actors.js?v=5'
+import {ritual,layers,flashColors} from './ritual.js?v=5'
+import {unlock,cue,audioState,levels,setMix} from './sound.js?v=5'
+import {clampTotal,Run,QuestionTimer,secondsPerTry} from './rules.js?v=5'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -88,6 +88,7 @@ function storyText(){
  ;[...$('beats').children].forEach((o,i)=>o.classList.toggle('on',i===chapter))
 }
 function battle(){
+ materials.fight()
  pendingBattle=false;shownSpell=spell
  $('story').classList.remove('waiting')
  player.set(0,1.55,0);yaw=0;pitch=-.086;transition=0
@@ -215,6 +216,7 @@ function ask(retry=false){
     if(good===undefined)return
     if(!good){receiveHit('wrong');return}
     update()
+    if(run.unlocked)materials.clear()
     shownSpell=spell;target.copy(enemy.p.position);stateTo('cast');$('castName').textContent=t('spell'+spell);clock=.001;transition=0;cue('seal',spell)
   }
   $('answers').append(b)
@@ -325,18 +327,18 @@ function chase(dt){
 }
 function boardTrain(dt){
  trainTime=age
- const {walk,look,x,lift}=boarding(age),straight=smooth(age/.88)
+ const {walk,look,x,lift,glance}=boarding(age),straight=smooth(age/.88)
  const stride=walk*19.83
  const pace=sin(stride)*sin(walk*PI)
  player.x=lerp(from.x,x,straight)
  player.z=doorZ+(from.z-doorZ)*(1-straight)-look*.42+pace*.023
- yaw=fromYaw+angleDiff(fromYaw,-PI/2)*straight+look*(PI/2-.039)
+ yaw=fromYaw+angleDiff(fromYaw,-PI/2)*straight+look*(PI/2-.039)+glance*1.27
  pitch=lerp(fromPitch,-.045,straight)-.235*sin(walk*PI)+.023*pace-.043*look
  player.y=1.55+floorAt(x)+.092*lift+.043*Math.abs(pace)+.071*sin(lift*PI)
  bob=pace
  if(Math.floor(stride/PI)>Math.floor(boarding(age-dt).walk*19.83/PI))cue('step')
  if(age>=5.04&&age-dt<5.04)cue('trainClose')
- if(age>=6.56&&age-dt<6.56)cue('depart')
+ if(age>=8.11&&age-dt<8.11)cue('depart')
  if(age>=finalTime)finish(true)
 }
 function advance(dt,realDt){
@@ -375,7 +377,7 @@ function advance(dt,realDt){
    if(clock>=1.31&&clock-dt*.85<1.31)cue('hit',spell)
    if(clock>=2.36)nextMob()
  }
- if(state==='escape'){open+=dt*1.25;materials.area(player.x)}
+ if(state==='escape'){open+=dt*1.25;materials.area(player.x,true)}
  audioState(false,clamp((player.x-4)/6))
 }
 function draw(){
@@ -489,10 +491,12 @@ function frame(now){
   const ms=performance.now()-before
   if(ms>1&&quality==='auto'&&!paused){
    cost+=ms;frames++
-   if(frames>=24&&!['win','lost'].includes(state)){
-     const limit=state==='ready'?66:40,avg=cost/frames,min=accelerated()?.84:.72
+   if(frames>=(state==='escape'||state==='boarding'?12:24)&&!['win','lost'].includes(state)){
+     const travel=state==='escape'||state==='boarding'
+     const limit=state==='ready'?66:40,avg=cost/frames
+     const min=accelerated()?(travel?.72:.84):(travel?.4:.72)
      if(avg>limit+7&&dims.scale>min)resize(Math.max(min,dims.scale*Math.sqrt(limit/avg)))
-     else if(avg<limit*.48&&dims.scale<.99&&state!=='escape'&&!moving&&!drag)resize(Math.min(1,dims.scale*1.13))
+     else if(avg<limit*.48&&dims.scale<.99&&!travel&&!moving&&!drag)resize(Math.min(1,dims.scale*1.13))
      frames=cost=0
    }
   }

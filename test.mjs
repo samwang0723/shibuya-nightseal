@@ -122,8 +122,10 @@ test('the escape follows a continuous descent and the train only closes after bo
  assert.deepEqual([...stages],[0,1,2,3,4])
  assert.equal(boarding(0).open,0)
  let prev=finishX
- for(let i=0;i<=790;i++){
-  const {x,open}=boarding(i*.01)
+ for(let i=0;i<=finalTime*100;i++){
+  const {x,open,glance,departure}=boarding(i*.01)
+  if(departure>0)assert.equal(open,0)
+  if(glance>0)assert(x>threshold+1)
   assert(x>=prev)
   if(Math.abs(x-threshold)<.7)assert.equal(open,1)
   prev=x
@@ -198,8 +200,8 @@ test('the full UHD raster survives all passes and writes the last pixel',async()
  assert.equal(output.at(-1)>>>24,255)
  assert.equal(output[0]>>>24,255)
 })
-test('all thirteen full-size atlases have 4096 columns and fit their texture slots',()=>{
- for(const name of ['mudra','creatures','claw','evacuees','distance','store','aisle','arcade','depot','surfaces','train','car','spells']){
+test('all fifteen full-size atlases have 4096 columns and fit their texture slots',()=>{
+ for(const name of ['mudra','creatures','claw','evacuees','distance','store','aisle','arcade','depot','surfaces','train','car','spells','sky','vinyl']){
   const data=readFileSync('docs/art/4k/'+name+'.webp')
   assert.equal(data.toString('ascii',8,12),'WEBP')
   const i=data.indexOf(Buffer.from([0x9d,1,42]))
@@ -208,4 +210,60 @@ test('all thirteen full-size atlases have 4096 columns and fit their texture slo
   const h=data.readUInt16LE(i+5)&16383
   assert(h>=1365&&h<=(name==='claw'?4096:2732),name)
  }
+})
+
+import {packPixels} from './docs/texture-worker.js'
+import {stream} from './docs/materials.js'
+test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
+ const {instance:{exports:r}}=await WebAssembly.instantiate(readFileSync('docs/city.wasm'))
+ const n=4096,src=new Uint8Array(r.memory.buffer,r.stripe(),n*4)
+ for(let i=0;i<src.length;i++)src[i]=(i*113+(i>>5))&255
+ const worker=new Uint16Array(n+5)
+ for(let mask of [0,1]){
+  packPixels(src,worker,5,mask)
+  r.pack(0,5,n,mask)
+  assert.deepEqual(worker.subarray(5),new Uint16Array(r.memory.buffer,r.material(0)+10,n))
+ }
+})
+
+test('staged loading keeps six levels, does no work at the gates, and recovers after a restart',async t=>{
+ const names=['evacuees','mudra','store','creatures','distance','sky','claw','depot','arcade','surfaces','aisle','train','vinyl','car']
+ const entries=new Map(names.map((name,id)=>[name,{id}]))
+ const levels=new Set(),transfers=[]
+ const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
+ t.after(()=>{for(const [key,val] of original)if(val===undefined)delete globalThis[key];else globalThis[key]=val})
+ globalThis.fetch=async url=>({ok:true,blob:async()=>url.split('/').pop().split('.')[0]})
+ globalThis.OffscreenCanvas=class {}
+ globalThis.Worker=class {
+  postMessage({blob}){
+   transfers.push(blob)
+   setImmediate(()=>this.onmessage({data:{w:4096,h:1,pixels:new Uint16Array(4096)}}))
+  }
+ }
+ const device={
+  demote(id){levels.delete(names[id])},
+  async promote(id,w,h,pixels,valid){
+   if(!valid())return false
+   levels.add(names[id])
+   return true
+  }
+ }
+ const s=stream({stripe:()=>0,material:()=>0,linkHD:()=>{}},new ArrayBuffer(2097152),entries,()=>device)
+ async function ready(){
+  for(let i=0;!s.ready&&i<60;i++)await new Promise(r=>setImmediate(r))
+  assert(s.ready)
+  assert.equal(levels.size,6)
+ }
+ s.area(0);await ready()
+ assert(levels.has('sky')&&levels.has('evacuees'))
+ s.fight();await ready()
+ assert(levels.has('claw'))
+ s.clear();await ready()
+ s.area(.1,true);await ready()
+ const before=transfers.length
+ for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready()}
+ assert.deepEqual(transfers.slice(before),['train','vinyl','car'])
+ assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
+ s.area(5,true);s.area(0);await ready()
+ assert.deepEqual(levels,new Set(names.slice(0,6)))
 })

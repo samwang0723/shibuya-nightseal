@@ -1,8 +1,8 @@
-import {languages,language,strings} from './locale.js?v=4'
-import {main,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=4'
+import {languages,language,strings} from './locale.js?v=5'
+import {main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=5'
 const outdoor=group(city),building=group(city),asphalt=group(main),S=PI/2
-import {doorZ,doorX} from './path.js'
-import {interiors} from './interior.js?v=4'
+import {doorZ,doorX} from './path.js?v=5'
+import {interiors} from './interior.js?v=5'
 const mat=0x243842, edge=0x5c7479,steel=0x142631
 const rect=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
 const road=tex(canvas(768,768,(g,w,h)=>{
@@ -56,11 +56,33 @@ for(let i=-5;i<4;i++){
 }
 function skyline(x,z,ry){
  const p=group(outdoor,x,0,z);p.rotation.y=ry
- const o=xy(p,0,6.2,0,48,27,far);o.gain=1.5
- const sky=xy(p,0,45.69,0,48,52,far,0xffffff,0,[0,0,1,.0015])
- sky.gain=1.5;sky.vertices[5]=sky.vertices[11]=.1
+ // Let the distant buildings disappear into the cloud layer, rather
+ // than stretching one row of the skyline to cover the entire upper view.
+ const top=16.1,h=23.4,fade=6.4
+ xy(p,0,top-(h+fade)/2,0,48,h-fade,far,0xffffff,0,[0,fade/h,1,1]).gain=1.5
+ for(let i=0;i<16;i++){
+  const a=i*fade/16,b=(i+1)*fade/16
+  const o=xy(p,0,top-(a+b)/2,0,48,b-a,far,0xffffff,0,[0,a/h,1,b/h],8)
+  o.gain=1.5;o.opacity=smooth((i+.5)/16)
+ }
 }
 skyline(0,-44,0);skyline(0,32,PI)
+// A camera-centred hemisphere. Its lower edge extends below the horizon
+// so the reflected pass can see the same sky between the building tops.
+function stormDome(){
+ const v=[],idx=[],cols=64,rows=18
+ for(let j=0;j<=rows;j++){
+  const t=j/rows,el=Math.max(-.12,S-t*(S+.12))
+  const radius=96*Math.cos(el),y=96*Math.sin(el)
+  for(let i=0;i<=cols;i++){
+   const u=i/cols,a=(u-.5)*2*PI+.16,k=j*(cols+1)+i
+   v.push(radius*Math.sin(a),y,-radius*Math.cos(a),u,Math.min(1,t*1.025),.89)
+   if(j&&i)idx.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1)
+  }
+ }
+ return mesh(outdoor,v,idx,tex(art.sky),0xffffff,16)
+}
+const storm=stormDome()
 const signMap=new Map()
 function sign(parent,x,y,z,dir,text,bg,fg,sz=1){
  const h=sz*text.length*.92,p=group(parent,x,y+h*.5,z),cold=bg.startsWith('#0')||bg.startsWith('#1')
@@ -199,6 +221,10 @@ export function environment(time,open,x,exterior,boardingTime=0){
  doors.forEach((o,i)=>o.position.x=(i?1:-1)*(.6+1.21*s))
  guide.opacity=(.37+Math.sin(time*3)*.12)*s;lock.visible=open<.08
  asphalt.visible=outdoor.visible=exterior
+ if(exterior){
+  storm.position.copy(cam.position)
+  storm.rotation.y=.14*Math.sin(time*.036)
+ }
  indoors(x,locale,boardingTime)
  for(let f of flickers)f.opacity=.28+.05*Math.sin(time*4)
 }
