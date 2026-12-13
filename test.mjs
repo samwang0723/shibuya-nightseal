@@ -592,7 +592,7 @@ test('the swipe crosses the frame on impact and the lens returns from Yuta to hi
 test('Oda is an independent face with valid UVs, indices and two expression channels',()=>{
  const data=readFileSync('docs/oda.bin')
  const n=data.readUInt32LE(0),f=data.readUInt32LE(4)
- assert(n>4000&&f>8000)
+ assert(n>=17495&&f>=34880)
  assert.equal(8+32*n+6*f,data.length)
  let jaw=0,brow=0
  for(let i=0;i<n;i++){
@@ -647,4 +647,46 @@ test('the guide clears the gate and resumes the same trail after resting',()=>{
  const end=partnerFrame({...p,s:ambush,fight:recovered},24)
  const resume=partnerFrame({...p,s:ambush,safe:true,pace:0},24)
  for(const k of ['lane','along','angle','lean','y'])assert(Math.abs(end[k]-resume[k])<.001,k)
+})
+
+import {gaitClock,footPlant,gait,bendLeg,tread,riser,stairs,ground} from './docs/avenue-path.js'
+test('every riser gets a centred, stationary contact with alternating boots',()=>{
+ for(const start of flights){
+  let lastSide=0
+  for(let j=0;j<stairs;j++){
+   const s=start+(j+.5)*tread
+   const side=Math.floor(gaitClock(s))%2?1:-1
+   assert.notEqual(lastSide,side);lastSide=side
+   for(const foot of [footPlant(s-.071,side),footPlant(s+.071,side)]){
+    assert(foot.planted)
+    assert(Math.abs(foot.x-s)<1e-7)
+    assert(Math.abs(foot.y-elevation(start)-(j+1)*riser)<1e-7)
+    assert.equal(foot.toe,0)
+   }
+  }
+ }
+})
+test('both feet stay in reach through transitions and clear the stairs in swing',()=>{
+ for(let s=0;s<endOfWalk;s+=.007){
+  const {feet,height}=gait(s,1)
+  for(const [i,{ahead,ankle,toe}] of feet.entries()){
+   const {x,y}=footPlant(s,i?1:-1)
+   assert(y>=ground(x)-.001)
+   const [hip,knee,foot]=bendLeg(ahead,height-ankle,toe)
+   assert(Math.abs(.436*Math.cos(hip)+.399*Math.cos(hip+knee)-height+ankle)<1e-6)
+   assert(Math.abs(.436*Math.sin(hip)+.399*Math.sin(hip+knee)+ahead)<1e-6)
+   assert(Math.abs(hip+knee+foot-toe)<1e-7)
+  }
+ }
+})
+test('the gait settles on stopping and the arms counter the leading leg',()=>{
+ for(const s of [1,5.98,9,13,21.27,25,36]){
+  const g=gait(s,0)
+  assert.equal(Math.abs(g.beat)+Math.abs(g.sway),0)
+  assert(Math.abs(g.feet[0].ankle-g.feet[1].ankle)<1e-6)
+ }
+ for(let i=0;i<10;i++){
+  const g=gait(top+i*.816,1)
+  assert(g.beat*(g.feet[1].ahead-g.feet[0].ahead)>0)
+ }
 })

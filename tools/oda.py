@@ -111,4 +111,4 @@ with (root/'docs/oda.bin').open('wb') as stream:
         stream.write(pack('<3H',*tri.vertices))
 print('Oda',len(pts),len(geo.loop_triangles))
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'production/02/oda.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'production/02/oda-base.blend'),compress=True)

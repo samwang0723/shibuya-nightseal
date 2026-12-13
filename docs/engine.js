@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=10'
-import {createGPU} from './gpu.js?v=10'
+import {makeSurface,profiles} from './surface.js?v=11'
+import {createGPU} from './gpu.js?v=11'
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -25,20 +25,20 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=10')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=11')).arrayBuffer())
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
 function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)throw Error('scene memory exhausted');return a}
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=10'
+import {stream} from './materials.js?v=11'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
 await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','crimson','portrait','yuta','oda','keyaki'].map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=10';await img.decode();art[name]=img
+ const img=new Image();img.src='./art/'+name+'.webp?v=11';await img.decode();art[name]=img
  if(progress)progress.value=++received/20
 }))
 export function tex(src,mask=false,mips=true){
@@ -71,7 +71,7 @@ export function tex(src,mask=false,mips=true){
 // low level is also available on software devices with a fixed WASM heap.
 export async function letteringTexture(){
  const img=new Image()
- img.src=gpu?'./art/chapter01/wayfinding.webp?v=10':'./art/wayfinding.webp?v=10'
+ img.src=gpu?'./art/chapter01/wayfinding.webp?v=11':'./art/wayfinding.webp?v=11'
  await img.decode()
  const low=canvas(1536,1024,(c,w,h)=>{
   c.imageSmoothingQuality='high'
@@ -104,10 +104,21 @@ export const glow=tex(canvas(128,128,(x,w)=>{
 export function group(root=main,x=0,y=0,z=0){
  const o=new Group();root.add(o);o.position.set(x,y,z);return o
 }
+// Immutable topology is shared across repeated cylinders, quads, grids,
+// and mirrored clothing. Compare actual indices before reusing an offset.
+const topology=new Map()
+function elements(ia){
+ let buf=topology.get(ia.length)
+ if(buf&&buf.every((value,k)=>value===ia[k]))return buf
+ buf=new Uint32Array(memory,alloc(4*ia.length),ia.length)
+ buf.set(ia)
+ if(!topology.has(ia.length))topology.set(ia.length,buf)
+ return buf
+}
 export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){
- const o=group(root),v=alloc(va.length*4),i=alloc(ia.length*4)
+ const o=group(root),v=alloc(va.length*4),indices=elements(ia),i=indices.byteOffset
  o.vertices=new Float32Array(memory,v,va.length);o.vertices.set(va)
- o.indices=new Uint32Array(memory,i,ia.length);o.indices.set(ia)
+ o.indices=indices
  Object.assign(o,{v,i,n:va.length/6,count:ia.length,tex,flags,opacity:1,color})
  return o
 }
@@ -195,7 +206,7 @@ function render(root,inv,pass){
   }
   if(!gpu)queues[0].sort((a,b)=>a.depth-b.depth)
  }
- if(gpu)for(const k of [0,3])queues[k].sort((a,b)=>a.tex-b.tex)
+ if(gpu)for(const k of [0,3])queues[k].sort((a,b)=>a.tex-b.tex||a.flags-b.flags)
  for(const q of queues)for(const o of q){
   mat.multiplyMatrices(inv,o.matrixWorld)
   if(o.billboard){

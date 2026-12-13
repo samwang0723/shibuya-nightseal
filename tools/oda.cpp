@@ -1,67 +1,82 @@
-// Oda's texture sheet. Coordinates in mm, relative to his eye line.
-// Full-size brush functions. No raster artwork is used as an input.
+// Face painted in millimetres. The eyelids sample the skin; only the moving
+// eyeball uses the separate sclera and iris at the bottom of the sheet.
 #include "airbrush.h"
+C cornea(float x,float y,float grain){
+ float r=hypot(x,y),a=atan2(y,x);
+ float fibers=noise(a*68+sin(2*r),r*.88);
+ C c=C{158,144,139}+C{16,-17,-23}*fade(6,14,abs(x))+(grain*.16-36*sq(x/15));
+ C brown=C{23,15,13}+C{83,53,31}*((.35+fibers)*g((r-3.96)/1.46)*fade(3,-2,y));
+ brown=mix(brown,{8,11,14},fade(4.72,5.85,r));
+ c=mix(c,brown,fade(6.04,5.61,r));
+ c=mix(c,{6,7,9},fade(2.64,2.26,r));
+ c=c+C{28,39,52}*g((y-2.02)/1.67)*g(x/5.42);
+ c=c+226*g((x+2.26)/.97)*g((y-1.91)/.31)+194*g((x+1.14)/.32)*g((y-1.76)/.31)+90*g((x-2.98)/.28)*g((y+.6)/.28);
+ return c;
+}
 C skin(float X,float Y,float grain){
- float x=abs(X),y=Y-.009*X;
- float u=noise(X*.75,Y*.65),m=noise(X*.13,Y*.14);
+ float x=abs(X),y=Y;
+ float u=noise(.86*X,Y*.71),m=noise(X*.13,Y*.14)-.5;
  float side= X>0 ? 1 : -1;
- auto b=[&](float a,float b,float w,float h){return g((x-a)/w)*g((y-b)/h);};
- C c=C{155,111,90}+grain+20*b(0,27,45,22)+19*b(0,-22,5,22);
- c=c+C{19,5,1}*b(39,-21,16,11)+C{14,2,3}*b(0,-35,12,6)+C{9,-4,-2}*m;
- c=c+(-24*b(67,-26,14,53)-16*b(11,-23,5,15)-29*b(50,-46,12,17)-34*fade(-92,-117,y));
- c=c+(-36*b(28,4,21,10)-14*b(6,10,6,11)-8*b(26,-9,13,10));
- c=c+C{4,-13,-12}*b(28,-3,17,8)+C{0,5,14}*b(30,-10,11,6);
- float r=x-29,t=r/15;
- float low=-3.7f+.014*r*r+.058*r+.16*side,high=4.63f-.017*r*r+.105*r+.26*side;
- float h=fade(.1,.45,y-low)*fade(0,.49,high-y);
- float rr=hypot(x-29-.44*side,y-.8);
- float theta=atan2(y-.8,x-29-.44*side);
- float iris=noise(theta*65,rr*1.1);
- C eye=C{139,114,108}+(-37*sq(t)-57*g((y-high)/1.8)+grain*.37);
- eye=eye+C{6,-15,-13}*g((r+12)/3);
- eye=mix(eye,C{21,15,14}+C{48,30,12}*(iris*g((rr-3.8)/1.43)*fade(2,-3,y)),fade(5.7,5.1,rr));
- eye=mix(eye,{7,7,8},fade(2.86,2.36,rr));
- eye=eye+C{14,21,32}*g((rr-3)/1.98)*g((y-2)/1.88);
- float f=r+2.33*side;
- eye=eye+(161*g(f/.92)*g((y-2.37)/.44)+142*g((f-1.4)/.44)*g((y-2.18)/.42)+82*g((r-3)/.37)*g((y+.96)/.31));
- c=mix(c,eye,h);
- float w=fade(1.31,.8,abs(t));
- c=c+w*(-56*g((y-high)/.75)-33*g((y-high-2.9)/.66)-20*g((y-low)/.57)+12*g((y-low+.9)/.64)-19*g((y-low+3.5)/.89)+9*g((y-low+4.96)/1.12));
- c=c+105*w*g((y-low+.7)/.27)*pow(u,4);
- for(int i=0;i<3;i++)c=c+(-15*g((y+1.6*i+.34*i*(x-45)-1.1)/.56)*g((x-48)/6));
- float brow=14.7-3.87*exp(-sq((x-12)/8))-.012*sq(x-29)+side*1.33;
+ auto b=[&](float a,float v,float w,float h){return g((x-a)/w)*g((y-v)/h);};
+ float pore=noise(3.8*X,3.7*Y);
+ float sheen=.68*b(8,18,48,22)+1.06*b(0,-31,7,17)+.83*b(36,-17,17,9)+.7*b(4,-77,17,7);
+ C c=C{154,109,85}+C{11,4,-1}*m+grain*.69;
+ c=c+C{24,7,6}*b(40,-24,16,14)+C{20,4,6}*b(0,-35,13,6)+C{12,7,4}*b(5,25,28,22);
+ c=c+(-17*b(62,-31,11,48)-22*b(12,-23,5,18)-29*b(51,-46,14,17)-39*fade(-91,-115,y));
+ c=c+C{25,32,38}*((.27+.53*u+1.24*pow(pore,7))*sheen);
+ c=c+C{6,36,67}*(b(60,-31,9,34)*fade(-12,-30,X));
+ // Soft shadow under the brow bone and vascular colour in the lower lid.
+ c=c+(-45*b(31,5,22,10)-28*b(9,7,7,11)-18*b(26,-7,15,7)-11*b(50,2,10,15));
+ c=c+C{16,-3,-4}*b(26,-1,22,5)+C{-6,1,8}*b(30,-9,16,8);
+ float r=(x-31.2)/15, lid=y-.74*r-.41*side;
+ float high=3.09*(1-r*r),low=-2.72*(1-r*r),w=fade(1.31,.83,abs(r));
+ c=c+w*(-32*g((lid-high-2.58)/.63)-15*g((lid-low)/.61)+19*g((lid-low+1.45)/1.01)-27*g((lid-low+4.5)/.92)+17*g((lid-low+5.6)/1.19));
+ for(int i=0;i<3;i++)c=c+(-24*g((lid+1.54*i+.19*i*(x-46)+.4*m)/.48)*g((x-50)/6));
+ float brow=12.54-3.7*g((x-13)/10)-.016*sq(x-30)+side*1.16;
  float q=y-brow;
- float hair=noise(2.8*x-1.5*y+1.8*u,y*.81);
- c=c+(-23*g(q/6)*fade(5,14,x)*fade(55,39,x));
- c=mix(c,{24,19,20},fade(6,13,x)*fade(55,39,x)*fade(6.1,1.9,abs(q)+2.6*hair)*(.68+.42*hair));
- for(float a:{4.f,8.f})c=c+(-24*g((x-a-.33*(y-17)+.46*m)/.74)*g((y-17)/6));
- for(float a:{25.f,31.f,38.f})c=c+(-14*g((y-a+.0024*sq(x-9)-.6*m)/.57)*g(x/31));
- c=c+(-35*b(0,-40,13,2)-63*b(7,-37,3.6,1.93)+21*b(0,-33,5,3)-18*b(0,-47,3,6));
- float fold=x-13-.482*(-y-40)+.006*sq(y+40);
- c=c+(-19*g(fold/1.82)*g((y+51)/16)+9*g((fold-3)/2.1)*g((y+52)/18));
- float lip=y+65+2.37*sq(x/23)-.76*g((x-5)/4);
- c=mix(c,C{114,62,56}+grain*.75+29*g((lip+3)/1.7),fade(25,14,x)*fade(7,3,abs(lip)+x*.08));
- c=c+fade(26,18,x)*(-79*g(lip/1.1)+12*g((lip+3)/.89)-22*g((lip+11)/2.5));
- float field=fade(-21,-72,y)*fade(68,42,x);
- float beard=field*(.75*fade(39,54,x)+.92*fade(-72,-89,y)+.8*b(13,-55,13,5)+.77*b(26,-69,5,11));
- float whisker=noise(X*4+Y*1.22,Y*1.54);
- c=mix(c,C{31,27,26}+grain*.5,beard*(.22+fade(.64,.99,whisker)));
- float z=X+40+1.5*sin(.18*y);
- c=c+g(z/.57)*g((y+23)/15)*(8+44*u);
- c=c+(-50*g((z+.4)/1.1)*g((y+35)/1.5)+152*g(z/.51)*g((y+35.6)/.49));
+ float strand=noise(3.45*x-(1.14+.046*x)*y+.54*u,y*.64);
+ float taper=fade(6,16,x)*fade(56,42,x);
+ c=c+(-37*g(q/6)*taper);
+ float scar=1-.46*fade(-28,-34,X)*g((X+43+q*.37)/.64);
+ c=mix(c,{21,19,21},taper*fade(6.2,1.9,abs(q)+2.2*strand)*(.69+.39*strand)*scar);
+ for(float a:{3.8f,8.2f})c=c+(-31*g((x-a-.29*(y-16)+.63*m)/.74)*g((y-16)/6));
+ for(float a:{24.f,30.f,36.f})c=c+(-19*g((y-a+.0026*sq(x-11)-1.3*m)/.51)*g(x/31));
+ // Alar wings and the philtrum.
+ c=c+(-31*b(0,-41,15,3)-96*b(8.1,-38.3,3.9,1.74)+27*b(1,-34,5,2)-21*b(0,-48,3,5)-35*b(15,-34,1.4,5));
+ float fold=x-14-.54*(-y-39)+.006*sq(y+40);
+ c=c+(-29*g(fold/1.61)*g((y+53)/14)+12*g((fold-3)/1.91)*g((y+52)/17));
+ float lip=y+65+.74*sq(x/22)-.79*g((x-5)/4)+.64*side;
+ float gap=fade(25.3,16.5,x);
+ c=mix(c,C{116,60,55}+grain*.62+35*g((lip+3)/1.96),gap*fade(6.12,2.63,abs(lip)+x*.077));
+ c=c+gap*(-74*g(lip/.84)+23*g((lip+3)/.63)-27*g((lip+11)/2.5));
+ c=c+(-36*b(23,-66,3,4)-7*b(25,-73,7,6));
+ // Tear trough, lower lid redness and a faint lid crease.
+ c=c+(-21*g((y+10+.42*(x-25))/1.3)*b(19,-6,10,9)+11*b(41,-12,12,2.7));
+ c=c+C{16,-5,-7}*b(24,-5,16,1.7)+C{11,3,1}*b(32,-25,14,12);
+ c=c+(-12*b(16,-39,2,4)-9*b(19,-46,4,8)-18*b(26,-54,2,8));
+ // Fine irregular hair and skin colour break-up at the hairline.
+ c=c+(-fade(32,52,y)*(20+43*noise(x*3,y*.36)));
+
+ float beard=fade(-22,-54,y)*fade(68,49,x)*(.77*fade(30,44,x)+.92*fade(-71,-85,y)+.97*b(11,-55,14,6)+.69*b(26,-69,8,14));
+ float whisker=noise(4.71*X+1.74*side*Y,1.01*Y);
+ c=mix(c,C{24,32,35}+grain*.76,beard*(.335+fade(.59,.82,whisker)*.73));
+ float z=X+40+1.36*sin(.182*y);
+ c=c+g(z/.49)*g((y+22)/14)*(11+57*u);
+ c=c+(-47*g((z+.42)/.96)*g((y+35)/1.5)+161*g(z/.46)*g((y+35.6)/.49));
  return c;
 }
 C paint(int i,int j){
  float a=noise(.31*i,.38*j)-.5,b=noise(.074*i,.063*j)-.5,m=noise(.017*i,.021*j)-.5;
  float grain=13*(rand2(i,j)-.5)+16*a+12*b+8*m;
  float drops=fade(.82,.972,noise(.21*i,.23*j))*fade(-.29,.45,b);
- if(i<2048)return skin((i-1024)*.1,(1170-j)*.1,grain+62*drops);
+ if(i<2048)return skin((i-1024)*.1,(1170-j)*.1,grain+29*drops);
  float p=i+sin(j*.038+4*m)*11;
  float t=sin(.037*p+.008*j)+.37*sin(.05*j+p*.012)+2.22*m;
  float weave=cos(.91*p+1.54*j)*4+sin(2.27*p-1.12*j)*2.2;
+ if(j>2641&&i>2970)return cornea((i-3500)*.061,(2686-j)*.157,grain);
  if(j>1620)return C{31,48,53}+grain*.17;
- C cloth=i<3120?C{29,45,66}:i<3720?C{66,89,127}:C{21,25,31};
- return cloth*(1+.19*t)+weave+grain*.86+107*drops+18*pow(fade(.08,.53,b),3);
+ C cloth=i<3120?C{34,49,66}:i<3720?C{64,78,95}:C{18,23,30};
+ return cloth*(1+.054*t)+weave+grain*.49+33*drops+12*pow(fade(.08,.53,b),3);
 }
 static C image[H][W];
 int main(){

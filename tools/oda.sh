@@ -12,6 +12,7 @@ magick "$d/plate.ppm" -font "$1" -gravity NorthWest \
  -pointsize 95 -annotate +2130+2499 '渋谷' -annotate +3490+2499 '青山一丁目' \
  -stroke '#82579c' -strokewidth 24 -fill '#fdfbf5' -draw 'circle 2312,2138 2312,1984' \
  -stroke none -fill '#25293b' -pointsize 112 -annotate +2208+2062 'Z02' \
- -fill '#f2c675' -pointsize 89 -annotate +2183+2641 'POLICE' "$d/letter.ppm"
+ -fill '#e4e5d9' -draw 'roundrectangle 3700,1644 4072,1836 8,8' -fill '#183c39' -pointsize 54 -annotate +3750+1642 '品川  800' -pointsize 113 -annotate +3734+1693 '12-08' \
+ -fill '#ebedec' -pointsize 89 -annotate +2183+2641 'POLICE' "$d/letter.ppm"
 magick "$d/letter.ppm" -quality 96 docs/art/chapter02/oda.webp
 magick "$d/letter.ppm" -resize '720x480!' -quality 92 docs/art/oda.webp

@@ -5,13 +5,15 @@ precision highp float;
 layout(location=0) in vec3 pos;
 layout(location=1) in vec2 uv;
 layout(location=2) in vec4 tint;
+layout(location=3) in vec3 normal;
+out vec3 surfaceNormal;
 uniform vec3 projection;
 out vec3 eye;
 out vec2 vUV;
 out vec4 vTint;
 void main(){
  gl_Position=vec4(pos.xy*projection.xy,pos.z-2.*projection.z,pos.z);
- eye=pos;
+ eye=pos;surfaceNormal=normal;
  vUV=uv;
  vTint=tint;
 }`
@@ -23,6 +25,7 @@ uniform vec2 resolution;
 uniform float fog;
 uniform int flags;
 in vec3 eye;
+in vec3 surfaceNormal;
 uniform mat3 basis;
 uniform vec3 lamps;
 uniform vec2 aisle;
@@ -33,6 +36,7 @@ out vec4 color;
 void main(){
  vec4 sampleColor=texture(diffuse,vUV);
  if((flags & 1)!=0 && sampleColor.a<.45)discard;
+ if((flags & 8192)!=0 && sampleColor.g<.42)discard;
  float d=1./gl_FragCoord.w;
  if((flags & 2)!=0){
    vec2 coord=gl_FragCoord.xy/resolution;
@@ -48,6 +52,59 @@ void main(){
  }
  float m=(flags & 16)!=0?0.:min(.88,1.-1./(1.+d*d*fog));
  vec3 c=sampleColor.rgb*vTint.rgb;
+ // Character key, soft fill and cool rim. Normals and half vectors
+ // are in camera space. Keep lighting independent of the phone cone.
+ if((flags&7936)!=0){
+  vec3 V=normalize(vec3(-eye.xy,eye.z));
+  vec3 N=surfaceNormal*inversesqrt(max(1e-7,dot(surfaceNormal,surfaceNormal)));
+  if(dot(N,V)<0.)N=-N;
+  vec3 L=normalize(vec3(-.57,.85,.67));
+  vec3 H=normalize(V+L);
+  float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
+  float gloss=clamp(dot(N,H),0.,1.);
+  float key=dot(N,L);
+  if((flags&256)!=0){
+   float fill=smoothstep(-.56,1.,key);
+   float oils=.55+sampleColor.r*.43;
+   c*=mix(vec3(.56,.56,.65),vec3(1.13,1.105,1.09),fill);
+   c+=vec3(.13,.109,.095)*(pow(gloss,36.)*.52+pow(gloss,117.)*.52)*oils;
+   c+=vec3(.12,.2,.29)*rim;
+  }else if((flags&512)!=0){
+   c*=.64+.56*smoothstep(-.56,1.,key);
+   c+=vec3(.089,.117,.145)*(pow(gloss,38.)+.36*pow(gloss,8.));
+   c+=vec3(.104,.174,.217)*rim;
+  }else{
+   // Reflections of the windows, street lamps and skyline on curved panels.
+   vec3 R=reflect(-V,N);
+   float line=sin(R.x*19.+R.z*8.+eye.z*.51)*.5+.5;
+   float shop=smoothstep(.04,.21,R.y)*(1.-smoothstep(.32,.45,R.y));
+   float rail=exp(-abs(R.y-.39)*70.);
+   float sky=smoothstep(.36,.87,R.y);
+   float glass=(flags&2048)!=0?1.:0.;
+   float chrome=(flags&4096)!=0?1.:0.;
+   vec3 env=vec3(.108,.19,.24)*sky+shop*(.27+.7*line)*vec3(.336,.237,.145)
+          +vec3(.44,.62,.78)*rail+vec3(.13,.165,.21)*rim;
+   if(glass>.5 && vUV.y>0.){
+    // Window mullions and wet glass. Raindrops stay attached to the
+    // surface when the camera turns. Fade small details in the distance.
+    float facade=R.x*12.+R.z*6.+R.y*2.1;
+    float seam=smoothstep(.039,.083,abs(fract(facade)-.5));
+    float strip=1.-smoothstep(.014,.045,abs(R.y-.288));
+    float edge=smoothstep(.0,.08,min(min(vUV.x,1.-vUV.x),min(vUV.y,1.-vUV.y)));
+    env=env*(.44+.32*seam)+vec3(.155,.122,.087)*seam*strip;
+    env+=vec3(.052,.082,.099)*smoothstep(.29,.78,R.y)*sin(facade*6.28);
+    env*=.48+.52*edge;
+    vec2 cells=vUV*vec2(151.,58.);
+    vec2 h=fract(floor(cells)*vec2(.1031,.1317));
+    float wet=fract(dot(h,h.yx+31.37)*17.47);
+    vec2 delta=fract(cells)-.2-.6*h;
+    float bead=(1.-smoothstep(.042,.182,length(delta)))*step(.73,wet);
+    env+=vec3(.24,.33,.41)*bead*(1.-smoothstep(7.,14.,d));
+   }
+   c=c*(.53+.4*smoothstep(-.67,.92,key)+.07*max(N.y,0.))
+       +env*(.53+.41*glass+.82*chrome)+vec3(.69,.8,.91)*pow(gloss,127.);
+  }
+ }
  vec3 haze=((flags & 4)!=0)?vec3(0.):vec3(.094,.263,.33);
  c=mix(c,haze,m);
  if(lamps.x>=0.){
@@ -222,11 +279,11 @@ export function createGPU(){
  gl.bindVertexArray(vao)
  gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo)
- for(const [id,size,start] of [[0,3,0],[1,2,12],[2,4,20]]){
-  gl.vertexAttribPointer(id,size,gl.FLOAT,false,36,start)
+ for(const [id,size,start] of [[0,3,0],[1,2,12],[2,4,20],[3,3,36]]){
+  gl.vertexAttribPointer(id,size,gl.FLOAT,false,48,start)
   gl.enableVertexAttribArray(id)
  }
- let verts=new Float32Array(9*65536),indices=new Uint32Array(180000)
+ let verts=new Float32Array(12*65536),indices=new Uint32Array(180000)
  let v=0,j=0,lastTex=-1,lastFlags=-1
  const batches=[]
  function begin(pass,w,h,f,fog,ride=null,m=null){
@@ -257,8 +314,8 @@ export function createGPU(){
   lastTex=lastFlags=-1;v=j=batches.length=0
  }
  function push(o,m,r,g,b){
-  const data=o.vertices,base=v/9
-  if(v+9*o.n>verts.length){const a=new Float32Array((v+9*o.n)*2);a.set(verts);verts=a}
+  const data=o.vertices,base=v/12
+  if(v+12*o.n>verts.length){const a=new Float32Array((v+12*o.n)*2);a.set(verts);verts=a}
   if(j+o.count>indices.length){const a=new Uint32Array((j+o.count)*2);a.set(indices);indices=a}
   if(o.tex!==lastTex||o.flags!==lastFlags){
    lastTex=o.tex;lastFlags=o.flags
@@ -271,6 +328,13 @@ export function createGPU(){
    verts[v++]=-(x*m[2]+y*m[6]+z*m[10]+m[14])
    verts[v++]=data[k+3];verts[v++]=data[k+4]
    verts[v++]=l*r;verts[v++]=l*g;verts[v++]=l*b;verts[v++]=o.opacity
+   const normals=o.normals
+   if(normals){
+    const a=k>>1,nx=normals[a],ny=normals[a+1],nz=normals[a+2]
+    verts[v++]=nx*m[0]+ny*m[4]+nz*m[8]
+    verts[v++]=nx*m[1]+ny*m[5]+nz*m[9]
+    verts[v++]=nx*m[2]+ny*m[6]+nz*m[10]
+   }else v+=3
   }
   for(let i=0;i<o.count;i++)indices[j++]=base+o.indices[i]
  }

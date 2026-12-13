@@ -1,8 +1,8 @@
-import {mesh,lerp} from './engine.js?v=10'
+import {mesh,lerp} from './engine.js?v=11'
 // Only the isolated MPFB wrist and three baked deformations are shipped.
 // Keep the UV fixed and interpolate both position and lighting from rest.
 export async function readMesh(name){
- const result=await fetch('./'+name+'.bin?v=10')
+ const result=await fetch('./'+name+'.bin?v=11')
  if(!result.ok)throw Error('Missing mesh '+name)
  return result.arrayBuffer()
 }

@@ -8,7 +8,8 @@ export const shots=[1.41,2.53,3.37],release=13.43
 export const elevation=s=>flights.reduce((y,d)=>y+height*sat((s-d)/(tread*stairs)),-height*2)
 export const stage=s=>s<flights[0]?'z02':s<12?'upstairs':s<18?'ticket':s<top?'hills':'trees'
 export function walk(p,forward,right,yaw,dt){
- const v=dt*3.19/max(1,Math.hypot(forward,right)),last=p.s
+ const stair=max(...flights.map(d=>ease((p.s+4.36-d)/1.28)*ease((d+stairs*tread-p.s+1)/2.61)))
+ const v=dt*(3.19-1.76*stair)/max(1,Math.hypot(forward,right)),last=p.s
  p.s=max(-.44,min(finish,last+(forward*cos(yaw)+right*sin(yaw))*v))
  if(!p.safe)p.s=min(p.s,ambush)
  const width=p.s>top+1.9?1.35:abs(p.s-14.69)<1.11?.26:p.s>4.6?.842:1.05
@@ -22,7 +23,7 @@ export function streetAction(t){
  const slump=ease((t-5.53)/1.49)*(1-ease((t-10.24)/.83))
  const kick=max(...shots.map(q=>t<q?0:Math.exp(-13*(t-q))))
  const tired=ease((t-3.53)/1.2)*(1-ease((t-11.9)/1.53))
- const turn=ease((t-3.6)/2.79)
+ const turn=ease((t-3.63)/1.46)
  const flash=max(...shots.map(q=>t<q?0:1-ease((t-q)/.122)))
  return {raise,fall,slump,kick,tired,turn,flash}
 }
@@ -33,13 +34,74 @@ export function partnerFrame(p,time){
  const a=streetAction(t)
  const {fall,turn,tired,raise,slump,kick}=a
  const breath=sin(time*2.91+.92*max(0,t)*tired)*(1+.7*tired)
- const run=p.pace*(active?1-ease(t/.48):1)
- const phase=p.distance*4.16,beat=sin(phase)*run
+ const run=min(1,p.pace*2.21)*(active?1-ease(t/.48):1)
  const along=p.s+3.08+(active?.43*ease(t/.44):p.safe?.43:0)
  const x=1.97+.57*sin(p.s*.35+.2)*(1-ease((p.s-8)/5))+.57*ease((p.s-16)/5)-.61*ease((p.s-27)/3)
  const lane=x-1.11*turn+.32*fall-(p.safe&&!active?1.11*(1-ease((p.s-ambush)/6)):0)
  const y=elevation(along),incline=elevation(along+.44)-elevation(along-.44)
  const angle=PI*.5+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-12.04)/1.37)):p.safe?0:.09*cos(p.s*.35))
- const lean=.083+.217*run+.073*raise+.022*breath+.36*tired-.29*fall+.207*slump+.32*sin(PI*fall)
- return {...a,active,t,run,beat,phase,breath,lean,along,lane,y,incline,angle}
+ const lean=.046+.214*run+.073*raise+.022*breath+.29*tired-.57*fall+.31*slump+.43*sin(PI*fall)
+ return {...a,active,t,run,breath,lean,along,lane,y,incline,angle}
+}
+
+// Gait coordinates measure alternating steps. Integer boundaries coincide
+// with the first and last riser. Half-integers sit in the middle of a tread.
+const landing=flights[0]+stairs*tread
+const first=flights[0]/7,middle=(flights[1]-landing)/9
+export function gaitClock(s){
+ if(s<flights[0])return s/first
+ if(s<landing)return 7+(s-flights[0])/tread
+ if(s<flights[1])return 25+(s-landing)/middle
+ if(s<top)return 34+(s-flights[1])/tread
+ return 52+(s-top)/.816
+}
+function anchor(i){
+ if(i<7)return i*first
+ if(i<25)return flights[0]+(i-7)*tread
+ if(i<34)return landing+(i-25)*middle
+ if(i<52)return flights[1]+(i-34)*tread
+ return top+(i-52)*.816
+}
+export function ground(s){
+ if(s>=top)return .042*ease((s-top)/.39)
+ return -height*2+flights.reduce((y,start)=>y+riser*max(0,min(stairs,Math.ceil((s-start)/tread))),0)
+}
+// During stance the world space target remains fixed. Lift the toe first
+// before passing a riser, then extend the shin to meet the next support.
+export function footPlant(s,side,platform=false){
+ const phase=(platform?s/.53:gaitClock(s))-.5-(side>0?1:0)
+ const i=Math.floor((phase+.32)/2)*2
+ const t=phase-i,k=i+.5+(side>0?1:0)
+ const a=platform?k*.53:anchor(k),b=platform?a+1.06:anchor(k+2)
+ const y0=platform?0:ground(a),y1=platform?0:ground(b)
+ const q=sat((t-.32)/1.36),swing=sin(PI*q),lift=y1-y0
+ const x=a+(b-a)*ease(q)
+ const y=y0+lift*ease(q*1.42)+swing*swing*(platform?.118:.193)
+ const toe=swing*(platform?.38:.64)*cos(PI*(q-.17))
+ return {x,y,toe,planted:!q}
+}
+export function gait(s,run,platform=false){
+ const phase=(platform?s/.53:gaitClock(s))*PI
+ const level=platform?0:elevation(s),step=platform?0:ground(s)
+ const feet=[]
+ let height=.871+(.039-.025*cos(2*phase))*run+(step-level)*(1-run)
+ if(!platform&&s>=top)height+=step*run
+ for(const side of [-1,1]){
+  const a=footPlant(s,side,platform)
+  const ahead=(a.x-s)*run+side*.042*(1-run)
+  const toe=a.toe*run
+  const ankle=.074+(step-level)*(1-run)+(a.y-level)*run+.09*max(0,sin(toe))
+  height=min(height,ankle+Math.sqrt(max(0,.833**2-ahead*ahead)))
+  feet.push({ahead,ankle,toe})
+ }
+ // Counter-rotate shoulders and hips. The left arm trails as the
+ // left foot lands. Transfer weight to the loaded side mid-stance.
+ return {height,feet,beat:-cos(phase)*run,sway:-sin(phase)*run,phase}
+}
+export function bendLeg(ahead,drop,toe){
+ const r=max(.039,min(.83497,Math.hypot(ahead,drop)))
+ const a=.436,b=.399
+ const hip=-Math.atan2(ahead,drop)-Math.acos((a*a+r*r-b*b)/(2*a*r))
+ const knee=Math.acos((r*r-a*a-b*b)/(2*a*b))
+ return [hip,knee,toe-hip-knee]
 }

@@ -1,11 +1,12 @@
+import {patrol} from './patrol.js?v=11'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=10'
-import {road,storm} from './city.js?v=10'
-import {surfaces} from './interior.js?v=10'
-import {transferHall} from './arrival.js?v=10'
-import {witness} from './witness.js?v=10'
-import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=10'
+import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=11'
+import {road,storm} from './city.js?v=11'
+import {surfaces} from './interior.js?v=11'
+import {transferHall} from './arrival.js?v=11'
+import {witness} from './witness.js?v=11'
+import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=11'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/2732,c/4096,d/2732]
@@ -165,7 +166,7 @@ function tree(p,x,z,rand){
 function street(root){
  let seed=21041
  const random=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296)
- const street=group(root),trees=[],signals=[]
+ const street=group(root),trees=[]
  // Surface level is y=0, so the real reflected camera follows the road.
  for(let i=-2;i<=6;i++){
   const x=top+5+i*10
@@ -223,19 +224,21 @@ function street(root){
    for(let j=1;j<9;j++)box(front,j*1.16-5.18,(tall+5.342)/2,-.025,.066,tall-5.34,.273,0x5c6269)
    if(i>=0||d<0){
     const curb=z-d*2.385
-    trees.push(tree(street,x-(i===1?-.46:1.14),curb,random))
-    box(street,x-(i===1?-.46:1.14),.194,curb,2.35,.309,.861,0x35484b)
-    box(street,x-(i===1?-.46:1.14),.362,curb,2.411,.048,.962,0x736f63)
+    // Keep the sightline from the stair landing to the first car clear.
+    const centre=x+(d>0&&i%2===0?-3.48:i===1?.46:-1.14)
+    trees.push(tree(street,centre,curb,random))
+    box(street,centre,.194,curb,2.35,.309,.861,0x35484b)
+    box(street,centre,.362,curb,2.411,.048,.962,0x736f63)
     // Low groundcover inside each planter.
-    const hedge=group(street,x-(i===1?-.46:1.14),.366,curb)
+    const hedge=group(street,centre,.366,curb)
     const leaf=[],cells=[]
     for(let k=0;k<205;k++){
      const x=sin(k*32.117)*.966,z=cos(k*13.107)*.303,y=.082+.144*(1+sin(k*8.249)),t=leaf.length/6
-     leaf.push(x,.002,z,0,0,.24,x+.063,y*.56,z+.042,0,0,.62,x+.121*cos(k),y,z+.086*sin(k),0,0,1.59,x-.061,y*.49,z-.031,0,0,.8)
+     leaf.push(x,.002,z,0,0,.24,x+.029+.065*cos(k),y*.56,z+.052*sin(k),0,0,.52,x+.177*cos(k),y,z+.183*sin(k),0,0,1.28,x-.025+.065*cos(k),y*.49,z+.062*sin(k),0,0,.66)
      cells.push(t,t+1,t+2,t+2,t+3,t)
     }
     mesh(hedge,leaf,cells,0,0x33564c)
-    const pole=group(street,x+1.82,0,curb)
+    const pole=group(street,x+(d>0&&i%2===0?4.29:1.82),0,curb)
     rod(pole,[0,0,0],[0,4.91,0],.071,0x324854,10,.041)
     rod(pole,[0,4.91,0],[0,4.94,-d*1.341],.055,0x5d6767)
     box(pole,0,4.874,-d*1.33,.41,.075,.714,0xb9e8ff).gain=1.55
@@ -267,21 +270,8 @@ function street(root){
    if(!h)light(street,x-.241,4.466,z,1.57,1.25,0xff2c1c,.852)
   }
  }
- for(const [x,z,yaw] of [[31,-5,.08],[40,-13,.42],[55,-3,-.16],[69,-9,.36]]){
-  const car=group(street,x,.361,z)
-  car.rotation.y=yaw
-  box(car,0,.225,0,4.71,.69,1.886,0x203244)
-  box(car,0,.33,0,4.68,.338,1.901,0xc4c9c9)
-  box(car,.193,.847,0,2.817,.692,1.714,0x102332)
-  box(car,.193,1.193,0,2.879,.078,1.786,0xaabec3)
-  box(car,0,1.263,0,.41,.131,1.306,0x9b2422)
-  for(const d of [-1,1]){
-   for(const u of [-1,1])rod(car,[u*1.431,.019,d*.788],[u*1.431,.019,d*.994],.36,0x0a131e,14)
-   box(car,-2.352,.256,d*.669,.084,.136,.363,0xe5f6ff)
-   light(car,-2.53,.246,d*.68,1.39,.614,0x92c8ff,.59)
-   signals.push(light(car,-.18,1.391,d*.452,3.47,1.96,0xff331e,.55))
-  }
- }
+ const cars=[[32.6,-4.4,.34],[40,-13,.52],[53,-4,.294],[69,-10,-.3]]
+  .map(([x,z,yaw])=>patrol(street,x,z,yaw))
  for(const d of [-1,1])for(let i=0;i<6;i++){
   const x=d>0?89:4
   xy(street,x,8+.5*i,-28+7*i,7.12,18+1.04*i,paint,0x798a99,-d*U,office)
@@ -290,7 +280,7 @@ function street(root){
   street.visible=s>15
   if(!street.visible)return
   for(const [i,tree] of trees.entries())tree.rotation.z=.017*sin(time*1.69+i)
-  for(const [i,l] of signals.entries())l.opacity=.04+1.63*max(0,cos(time*8.6+PI*i+i*.21))**6
+  for(const update of cars)update(s,time)
  }
 }
 let root,walkway,scene,saved,skyMount

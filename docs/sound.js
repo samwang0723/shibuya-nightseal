@@ -166,7 +166,7 @@ let line=null,voiceBus
 function loadVoice(key){
  if(!voices.has(key)){
   const ctx=ac
-  voices.set(key,fetch('./voice/'+key+'.mp3?v=10').then(r=>{
+  voices.set(key,fetch('./voice/'+key+'.mp3?v=11').then(r=>{
    if(!r.ok)throw Error(key)
    return r.arrayBuffer()
   }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{voices.delete(key);return null}))

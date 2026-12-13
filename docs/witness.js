@@ -1,11 +1,11 @@
 // The red coat and the passenger share the train's world transform.
 // The cloth, hair, fingers and jaw move in local space, independently of
 // the camera. Distances in metres. Positive Z points down the aisle to car 3.
-import {PI,group,mesh,crimson as textile,portrait,rod,box,light,flat,glow,smooth,lerp} from './engine.js?v=10'
-import {pendulum} from './pendulum.js?v=10'
-import {threshold,doorZ,drop} from './path.js?v=10'
-import {womanAt} from './crossing.js?v=10'
-import {makeYuta} from './yuta.js?v=10'
+import {PI,group,mesh,crimson as textile,portrait,rod,box,light,flat,glow,smooth,lerp} from './engine.js?v=11'
+import {pendulum} from './pendulum.js?v=11'
+import {threshold,doorZ,drop} from './path.js?v=11'
+import {womanAt} from './crossing.js?v=11'
+import {makeYuta} from './yuta.js?v=11'
 const {sin,cos,pow,abs,max}=Math
 const iron=0x938f8e
 const site=group(undefined,threshold+1.54,.097-drop,doorZ-womanAt)
@@ -14,7 +14,7 @@ function shadow(parent,x,z,w,h){
  o.opacity=.94
  return o
 }
-import {seats} from './arrival.js?v=10'
+import {seats} from './arrival.js?v=11'
 const yuta=makeYuta(site,shadow)
 const root=group(site),hips=group(root),back=group(hips),head=group(back,0,.647,.043)
 const castShadow=shadow(root,0,.018,1.42,1.75)
@@ -84,7 +84,7 @@ for(const side of [-1,1]){
 // Second layer of cloth on the belt end swings with the change in momentum.
 const belt=group(back,-.094,.147,.118)
 panels(belt,[[0,.029,.009],[-.1,.026,.012,.041],[-.24,.027,.01,.05],[-.338,.027,.007,.079]],.78,twill,.02)
-import {markedHand,readMesh} from './grasp.js?v=10'
+import {markedHand,readMesh} from './grasp.js?v=11'
 const bytes=await readMesh('red-face')
 const arms=[]
 for(const sign of [-1,1]){

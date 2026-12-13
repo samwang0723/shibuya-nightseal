@@ -1,17 +1,17 @@
-import {witness} from './witness.js?v=10'
-import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=10'
-import {evacuate} from './crowd.js?v=10'
-import {t,localize} from './locale.js?v=10'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=10'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=10'
-import {environment} from './city.js?v=10'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=10'
-import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=10'
-import {phone} from './phone.js?v=10'
-import {hands,zombie} from './actors.js?v=10'
-import {ritual,layers,flashColors} from './ritual.js?v=10'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=10'
-import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=10'
+import {witness} from './witness.js?v=11'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=11'
+import {evacuate} from './crowd.js?v=11'
+import {t,localize} from './locale.js?v=11'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=11'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=11'
+import {environment} from './city.js?v=11'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=11'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=11'
+import {phone} from './phone.js?v=11'
+import {hands,zombie} from './actors.js?v=11'
+import {ritual,layers,flashColors} from './ritual.js?v=11'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=11'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=11'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -78,10 +78,10 @@ function update(){
  $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=run.done
 }
 function reset(){
- if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=10')}
+ if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=11')}
  duelMode(false);trainRun=null;caption()
  cue('railsOff')
- if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=10')}
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=11')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -545,8 +545,8 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=10'
-import {stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=10'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=11'
+import {gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=11'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'
@@ -585,13 +585,13 @@ function avenueTick(dt){
   if(!drag&&(!lookY||auto))pitch+=(-.149+slope*.857+.14*smooth((p.s-22)/2.7)-pitch)*Math.min(1,dt*6.8)
   if(auto){
    // On leaving A2, glance across the crossing, then toward the storefronts.
-   const glance=.32*smooth((p.s-23)/4)*(1-smooth((p.s-27)/4))-.27*smooth((p.s-37)/4)*(1-smooth((p.s-42)/4))
+   const glance=.71*smooth((p.s-23)/4)*(1-smooth((p.s-27)/4))-.27*smooth((p.s-37)/4)*(1-smooth((p.s-42)/4))
    yaw-=atan(sin(yaw-glance),cos(yaw-glance))*Math.min(1,dt*6)
    dy=cos(yaw)+p.x*sin(yaw);dx=sin(yaw)-p.x*cos(yaw)
   }
   const old=p.distance,s=p.s,encounter=strideAlong(p,dy,dx,yaw,dt)
   p.pace=lerp(p.pace,clamp((p.distance-old)/Math.max(.00001,dt*3.1)),Math.min(1,dt*10))
-  if(Math.floor(old/.754)<Math.floor(p.distance/.754))cue('step')
+  if(Math.floor(gaitClock(s))!==Math.floor(gaitClock(p.s)))cue('step')
   if(p.s>=14.51&&s<14.51)cue('gate')
   if(encounter){
    p.fight=0;stateTo('cover');caption('standBack',3.24,'hide');cue('groan')
@@ -618,10 +618,11 @@ function avenueTick(dt){
 }
 function avenueDraw(){
  const p=route,walking=p.fight<0?p.pace:0
- const bump=.026*walking*Math.sin(p.distance*8.32)
+ const beat=PI*gaitClock(p.s)
+ const bump=.026*walking*Math.sin(beat*2)
  player.set(2.01+p.x,1.565+elevation(p.s)+bump,-p.s)
  const act=onAvenue(p,elapsed,mobs)
- cam.rotation.set(pitch+.012*act.kick,yaw,.009*walking*sin(p.distance*4.16),'YXZ')
+ cam.rotation.set(pitch+.012*act.kick,yaw,.009*walking*sin(beat),'YXZ')
  paint(elapsed,act.flash*.58,[255,188,104],0,p.s<top-.12,false,null)
  layers(elapsed,0,0,p.s>top+.08,target)
  present()
