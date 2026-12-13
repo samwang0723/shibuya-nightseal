@@ -4,14 +4,21 @@
 
 末班車開走了。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
-這是第一人稱 3D 乘法生存遊戲。點擊地球圖示，可選繁體中文、簡體中文、日本語或 English。手機請橫放，直向會顯示轉向提示。三幕序章可逐幕閱讀或直接跳過。
+這是第一人稱 3D 乘法生存遊戲。點擊地球圖示，可選繁體中文、簡體中文、日本語或 English。手機請橫放，直向會顯示轉向提示。四幕序章可逐幕閱讀或直接跳過。
+
+## 第一章更新與第二章設計
+
+- 覺光的留言、逃難警告、避難所廣播、師父的口訣與登車後的對話配有日語合成語音和四語字幕。第一章原有的戰鬥和登車路線維持不變。
+- [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](production/proof/fire4k.jpg) 為 3840 × 2160 引擎畫面。新手部與衣料由 [材質程式](tools/ink.cpp) 直接生成到 4096 × 2732 圖集。圖集中沿用上一版的紙符。每隻手只佔圖集的一部分。
+- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。第二章目前有預演，還不能遊玩。構圖稿未達原生 4K，與遊戲檔分開。
+- 新素材規格見 [AGENTS.md](AGENTS.md)。從根目錄執行 `sh tools/ink.sh` 可重製手部圖集。執行 `python3 tools/check-art.py` 以 ImageMagick 及 ffprobe 檢查新正式母版。尺寸檢查無法判斷原稿是否曾經放大。
 
 ## 玩法
 
 - 每局選 1 到 81 題，同一局不重抽相同算式。兩個因數皆為 2 到 10。
 - 殭屍撲近時會出現四個答案，每次作答限時 10 秒。選好鎮魂符、天雷或業火，再選答案。答對自動結印，擊退一隻殭屍。
 - 答錯或逾時，殭屍會揮爪並扣 25 點生命。攻擊結束後原題重新計時，已選過的錯誤選項保持停用。生命歸零會播放咬擊特寫。
-- 全部答對才會開門。可自行走到月台，或按「自動前往」。移動或轉向即可接手。穿過商店，下樓沿地下街黃色導盲磚走到閘門。抵達月台後會自動登車，本章以「待續」結束。
+- 全部答對才會開門。可自行走到月台，或按「自動前往」。移動或轉向即可接手。穿過商店，下樓沿地下街黃色導盲磚走到閘門。抵達月台後會自動登車，聽見兩下敲擊後，本章以「待續」結束。點「第二章預告」才會載入 9.5 秒的 4K 過場預演。
 - 含突然靠近的殭屍、閃光與音效。右上角可靜音或調整音樂與音效。
 
 | 動作 | 桌面 | 手機橫放 |
@@ -28,7 +35,7 @@
 - 先顯示故事和一般解析度素材。序章期間會載入街景和角色高畫質版本，並預取店內與車站素材。遊戲按場景切換六張高畫質圖集，遠處用縮小的貼圖。下載失敗時仍可用一般版遊玩。
 - 支援背景解碼的瀏覽器會在 Web Worker 分批處理貼圖。進入商店、走近樓梯及開始下樓時，依序準備車體、車廂地板及座位。其餘瀏覽器會分段處理。
 - 雨雲環繞街道。車門及車窗能直接看到月台和軌道對面的路線圖。列車開動後，月台與隧道牆會從窗外滑過。
-- 15 張圖集已重畫，最終寬度皆為 4096 像素。原畫寬度為 1254 至 2172 像素。製作時會將構圖放大、把另畫的三張臉對準模型，並用另外繪製的材質在輸出尺寸計算玻璃水滴、織紋、皮膚與石材的細節。每個人物只佔圖集的一部分。路面、燈光、雨和部分標示由程式生成。
+- 第一章舊版的 15 張圖集已重畫，最終寬度皆為 4096 像素。原畫寬度為 1254 至 2172 像素。製作時會將構圖放大、把另畫的三張臉對準模型，並用另外繪製的材質在輸出尺寸計算玻璃水滴、織紋、皮膚與石材的細節。每個人物只佔圖集的一部分。路面、燈光、雨和部分標示由程式生成。
 - 玩家雙指會連續彎曲，紅繩跟隨指節。掌心與手腕分開旋轉。三種殭屍的手掌、五指、前臂和肘部各自建模。
 
 ## Local development
@@ -47,7 +54,7 @@ node --test test.mjs
 
 To recompile the renderer, run `sh build-renderer.sh` with Zig 0.12.0-dev.1286+cc394431a on PATH. The site uses local assets and stores the language, rendering profile, sound preferences and the last question count in the browser. No build server or API keys are needed.
 
-The 15 high-detail atlases total about 34 MiB, in addition to the base assets. The art-src directory contains compressed working copies of the newly illustrated layers. To rebuild a set outside the game with a C++17 compiler and ImageMagick, run `sh tools/rebake.sh /tmp/nightseal-textures`. The published set was baked from the lossless paintings. Re-encoding the working copies can change pixels.
+The 15 high-detail atlases total about 36 MiB, in addition to the base assets. The art-src directory contains compressed working copies of the newly illustrated layers. To rebuild a set outside the game with a C++17 compiler and ImageMagick, run `sh tools/rebake.sh /tmp/nightseal-textures`. The published set was baked from the lossless paintings. Re-encoding the working copies can change pixels.
 
 ## Rendering and audio
 
