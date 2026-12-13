@@ -1,6 +1,6 @@
 # 第二章　停電車廂
 
-[進入停電車廂](https://samwang0723.github.io/shibuya-nightseal/?v=10&chapter=2)　｜　[角色與場景設定集](../nightseal-design.pdf)
+[進入停電車廂](https://samwang0723.github.io/shibuya-nightseal/?v=11&chapter=2)　｜　[角色與場景設定集](../nightseal-design.pdf)
 
 第一章通關後，點「第二章・停電車廂」接續原車廂。直接開啟上方連結也可以從列車行進時開始。手電筒亮起後，穿過兩道隔門，在一號車迎戰紅衣女子。
 
@@ -91,7 +91,8 @@
 - [紅衣女子臉部](red-face.blend) 由 [建模程式](../../tools/red-face.py) 建立，匯出網格、UV 及兩組表情。角色身體與衣服以 [遊戲內關節與曲面](../../docs/witness.js) 製作。
 - [伸指、勾指與抓握](crimson-hand.blend) 使用 [MPFB 2.0.18](https://github.com/makehumancommunity/mpfb2/tree/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613) 的 [CC0 核心人體與變形資料](https://static.makehumancommunity.org/mpfb/faq/use_in_closed_source.html)。預設骨架每手 15 節指骨。以左手為基準烘焙三個形狀，保留 1,669 點、3,316 三角面，左右手獨立驅動。遊戲只載入裁出的手部資料，沒有打包外掛、全身模型或服裝素材。
 - [優太的男性頭部與手指](yuta.blend)從同一套 MPFB 的另一個人體獨立建立。臉部 4,352 點，左掌 1,691 點。先在食指三節關節上烘焙抬起動作，再由[角色程式](../../docs/yuta.js)組裝眼瞼、頭髮、連帽衫、褲鞋和腕繩。敲地時只有食指抬起。胸腹另有呼吸動作。
-- [小田的頭部](oda.blend)來自獨立調整的男性人體，4,388 點、8,720 個三角面，含下顎與眉眼兩組表情。[遊戲模型](../../docs/oda.js)再加上眼球、帽徽、通訊器、腰包、衣褶和關節。起身、跑步、喘息和坐倒由遊戲驅動。
+- [小田的頭部](oda.blend)來自獨立調整的男性人體，17,495 點、34,880 個三角面，含下顎與眉眼兩組表情。[遊戲模型](../../docs/oda.js)依說話和視線驅動上下眼瞼、虹膜與唇縫。制服另外建立立領、領帶、帽徽、肩章、袖章、通訊器、腰包與鞋底。
+- [小田的基礎網格](oda-base.blend)保留 MPFB 原始輪廓。可從下方最後一行單獨重建臉部，重新雕出眉骨、眼窩、顴骨、唇線和頸部，再輸出含表情的 Blender 檔和遊戲網格。
 - 重製使用 Blender 4.3.2。啟用 MPFB 後從專案根目錄執行以下指令。建模程式都會清空所在 Blender 行程的場景，請用獨立批次行程執行。
 
 ```sh
@@ -99,6 +100,7 @@ blender -b --factory-startup --python-exit-code 1 --python tools/red-face.py
 blender -b --python-exit-code 1 --python tools/mpfb-hand.py
 blender -b --python-exit-code 1 --python tools/yuta.py
 blender -b --python-exit-code 1 --python tools/oda.py
+blender -b production/02/oda-base.blend --python-exit-code 1 --python tools/sculpt-oda.py
 ```
 
 ### 美術母版
