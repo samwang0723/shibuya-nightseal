@@ -1,6 +1,6 @@
-import {finger,bracelet} from './fingers.js?v=5'
-import {zombieArm} from './claws.js?v=5'
-import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=5'
+import {finger,forearm,folded} from './fingers.js?v=6'
+import {zombieArm} from './claws.js?v=6'
+import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=6'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow
 // the character atlas, with UVs projected onto the curved surface.
@@ -112,21 +112,17 @@ export function zombie(type){
 // The first-person rig uses a separate camera, so walking into a storefront
 // cannot push the player's fingers through the wall.
 const wrist=[342,594],L=group(view),R=group(view),B=group(view)
-function forearm(side){
- const rows=[]
- for(let i=1;i<=24;i++){
-   const t=i/24,y=1024+92*i,w=(side===1?173:196)+63*t+Math.sin(i*1.42)*8
-   const x=(side===1?1338:196)+side*(y-1024)*.42
-   rows.push([y,x-w,x+w,Math.min(.32*(y-1024),260)])
- }
- return rows
-}
 function leftHand(parent){
- const sleeve=group(parent),palm=group(parent)
- volume(sleeve,wrist,[[545,304,400],[578,253,433],[634,221,420],[687,173,400],[737,161,395],[804,124,387],[873,67,352],[950,8,368],[1024,0,392],...forearm(-1)],hand,.43,0,.47)
- const back=volume(palm,wrist,[[317,391,505],[351,367,501],[379,344,523],[413,307,540],[454,302,551],[497,295,545],[556,283,489],[595,272,443],[633,278,400]],hand,.42,-4,.38)
+ const palm=group(parent)
+ const back=volume(palm,wrist,[[334,385,487],[348,373,493],[365,352,496],[386,336,500],[409,312,501],[433,299,500],[456,293,504],[490,294,502],[520,288,489],[555,282,458],[579,270,434],[603,262,414],[644,250,397]],hand,.42,-4,.38)
+ // The far thumb crosses the two curled fingers and is drawn in front
+ // of the palm. Keep the contact region under the knuckle while curling.
+ const fist=group(palm)
+ folded(fist,wrist,[[493,400,1,3,120],[489,392,7,19,137],[472,379,11,29,149],[442,368,12,31,163],[416,365,10,29,180],[394,372,1,21,191],[366,399,-16,7,197]])
+ folded(fist,wrist,[[508,436,4,3,122],[509,422,10,16,136],[497,407,12,26,148],[471,398,17,31,161],[439,396,16,30,176],[415,395,5,24,192],[390,408,-14,10,198]])
+ folded(fist,wrist,[[465,428,36,2,62],[471,429,40,15,69],[483,433,42,23,83],[503,445,41,29,101],[521,460,35,32,133],[525,477,25,34,155],[516,503,9,37,177],[486,531,-2,33,189],[455,541,-7,21,193],[433,540,-14,2,204]])
  const joints=[finger(palm,0),finger(palm,1)]
- const beads=bracelet(sleeve)
+ const sleeve=forearm(parent)
  // Thumb and folded knuckles tighten against the palm during release.
  const skin=back.vertices.slice()
  const weights=[]
@@ -137,32 +133,37 @@ function leftHand(parent){
   if(thumb+fold>0)weights.push([i,thumb,fold])
  }
  function clench(pressure){
+  fist.position.set(-pressure*.015,pressure*.012,pressure*.009)
   for(const [i,a,b] of weights){
    back.vertices[i]=skin[i]+pressure*(-.019*a+.009*b)
    back.vertices[i+1]=skin[i+1]+pressure*(.02*a-.009*b)
    back.vertices[i+2]=skin[i+2]+pressure*(.011*a+.007*b)
   }
  }
- return {palm,joints,beads,clench}
+ return {palm,joints,sleeve,clench}
 }
 const left=leftHand(L),right=leftHand(B)
 const rw=[1195,747]
-volume(R,rw,[[711,1151,1250],[748,1103,1298],[816,1143,1363],[860,1168,1421],[928,1150,1457],[1024,1165,1510],...forearm(1)],hand,.42)
-const grip=group(R),gripBeads=bracelet(R,true)
-volume(grip,rw,[[506,1095,1118],[534,1055,1181],[553,1000,1212],[581,998,1234],[620,1020,1242],[657,995,1253],[706,1035,1258],[760,1087,1277],[800,1128,1262]],hand,.41,-3)
+const grip=group(R),gripSleeve=forearm(R,true)
+volume(grip,rw,[[528,1090,1150],[547,1078,1191],[570,1064,1229],[614,1061,1246],[673,1033,1260],[706,1069,1267],[756,1108,1287],[798,1120,1300]],hand,.41,-3)
 const paper=group(grip,-.144,.143,.044)
 const cardV=[],cardI=[]
 for(let j=0;j<=18;j++){
  const d=j/18
  for(let k=0;k<2;k++){
    const u=932+192*k-83*d,v=10+k*24+d*597
-   cardV.push((u-1051)*.001,(604-v)*.001,.012*Math.sin(PI*d),u/1536,v/1024,1.05)
+   cardV.push((u-1051)*.001,(604-v)*.001,.012*Math.sin(PI*d),u/1536-550/4096,v/1024*2731/2732,1.05)
  }
  let i=j*2;if(i>0)cardI.push(i-2,i-1,i,i,i-1,i+1)
 }
 const card=mesh(paper,cardV,cardI,hand,0xffffff,1)
 light(paper,-.064,.318,.04,.49,.92,0xff950c,.22)
-volume(grip,rw,[[544,1014,1031],[552,1001,1046],[582,997,1067],[631,1032,1106],[668,1067,1131],[685,1102,1132]],hand,.4,55)
+folded(grip,rw,[[1058,563,-46,4,121],[1062,552,-27,17,148],[1079,543,-10,22,172],[1097,539,0,27,191],[1112,538,4,30,201],[1129,539,6,31,229],[1155,548,4,27,245],[1185,579,-9,11,269]],true)
+for(let j=0;j<3;j++){
+ const d=j*28
+ folded(grip,rw,[[987+d*.36,605+d,-15,4,78],[1000+d*.36,608+d,-8,16,119],[1018+d*.36,613+d,3,21,144],[1035+d*.36,615+d,5,22,163],[1068+d*.36,610+d,0,17,192],[1080+d*.36,604+d,-9,6,198]])
+}
+folded(grip,rw,[[998,551,58,2,58],[1006,552,62,16,65],[1016,558,66,26,80],[1032,572,69,29,99],[1048,590,67,28,132],[1060,605,63,30,154],[1074,619,58,32,187],[1083,631,48,32,201],[1096,651,40,32,230],[1109,668,31,34,247],[1128,689,9,29,260],[1140,701,-1,8,264]],true)
 const shine=[light(view,-.3,0,-.77,.36,.58,0xffba42,.2),light(view,.3,0,-.77,.36,.58,0xffba42,.2)]
 const palette=[0xffaa25,0x49bcff,0xff4015]
 import {poseAt} from './poses.js'
@@ -188,9 +189,9 @@ export function hands(t,spell,clock,bob,lower,hurt,swap=0){
   const rig=i?right:left
   const palm=p===R?grip:rig.palm
   palm.rotation.set(bend*.74,(p===B?-1:1)*twist*.35,(p===B?-1:1)*roll*.37,'ZXY')
-  const beads=p===R?gripBeads:rig.beads
-  beads.rotation.x=.037*Math.sin(t*2+k)+.079*thrust
-  beads.position.y=.003*bob-.004*join
+  const sleeve=p===R?gripSleeve:rig.sleeve
+  sleeve.rotation.x=.007*Math.sin(t*2+k)+.018*thrust
+  sleeve.position.y=.003*bob-.004*join
   if(p!==R)rig.clench(.062+.032*Math.sin(t*2.7+k)+curl*.8+thrust*.2)
   if(p!==R)rig.joints.forEach((digit,j)=>{
    const flex=-.058-curl*(j?1.08:.925)-.021*Math.sin(t*2.7+k+j*.49)

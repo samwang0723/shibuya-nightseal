@@ -5,8 +5,8 @@ export function setMix(){
  if(!ac)return
  const t=ac.currentTime
  mix.gain.setTargetAtTime(levels.mute?0:paused?.2:.83,t,.055)
- bgm.gain.setTargetAtTime(levels.music,t,.05)
- sfx.gain.setTargetAtTime(levels.effects,t,.05)
+ bgm.gain.setTargetAtTime(levels.music*(line?.source ? .38 : 1),t,.08)
+ sfx.gain.setTargetAtTime(levels.effects*(line?.source ? .6 : 1),t,.05)
  wind.gain.setTargetAtTime(.155*(1-inside)+.01,t,.4)
  rumble.gain.setTargetAtTime(.21+inside*.24,t,.5)
 }
@@ -21,7 +21,7 @@ export function unlock(){
  if(!(window.AudioContext||window.webkitAudioContext))return
  ac=new (window.AudioContext||window.webkitAudioContext)()
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-15;comp.ratio.value=5;comp.connect(ac.destination)
- mix=gain(comp);bgm=gain(mix);sfx=gain(mix)
+ mix=gain(comp);voiceBus=gain(mix,1.48);bgm=gain(mix);sfx=gain(mix)
  noise=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate)
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -67,11 +67,13 @@ function score(){
  }
 }
 export function audioState(pause,x){
- if(paused!==pause||Math.abs(x-inside)>.04){paused=pause;inside=x;setMix()}
+ if(paused!==pause||Math.abs(x-inside)>.04){paused=pause;inside=x;if(paused)holdVoice();else playVoice();setMix()}
 }
 export function cue(name,n=0){
  if(!ac)return
  switch(name){
+ case 'knock':
+  for(const d of [0,.264]){tone(226,.43,.12,d,'sine',113);hiss(830,190,.54,.082,d)}break
  case 'tap':tone(612,.09,.16);hiss(3100,1200,.09,.1);break
  case 'runner':hiss(175,83,.39*n,.26);hiss(3300,1200,.18*n,.21,.029);hiss(1000,415,.09*n,.33,.1);break
  case 'trail':
@@ -114,4 +116,48 @@ export function cue(name,n=0){
  case 'door':chime(660);chime(523,.41);hiss(1500,412,.25,1.38,.33,1.75,.34);break
  case 'win':[261,329,392,523,659,784].forEach((f,i)=>chime(f,i*.25,.95));break
  }
+}
+
+// One spoken line at a time. Pause keeps the playhead. A pending decode
+// belongs to its line and cannot start after skip, retry or reset.
+const voices=new Map()
+let line=null,voiceBus
+function loadVoice(key){
+ if(!voices.has(key)){
+  const ctx=ac
+  voices.set(key,fetch('./voice/'+key+'.mp3?v=6').then(r=>{
+   if(!r.ok)throw Error(key)
+   return r.arrayBuffer()
+  }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{voices.delete(key);return null}))
+ }
+ return voices.get(key)
+}
+export function prepareSpeech(keys){
+ if(ac)for(const key of keys)loadVoice(key)
+}
+function holdVoice(){
+ if(!line?.source)return
+ const src=line.source
+ line.offset+=Math.max(0,ac.currentTime-line.at)
+ line.source=null;src.onended=null;src.stop()
+}
+function playVoice(){
+ if(!line?.buffer||line.source||paused)return
+ if(line.offset>=line.buffer.duration){line=null;return}
+ const utterance=line,src=ac.createBufferSource()
+ src.buffer=line.buffer;src.connect(voiceBus)
+ src.onended=()=>{if(line===utterance&&line.source===src){line=null;setMix()}}
+ line.at=ac.currentTime;line.source=src;src.start(line.at,line.offset)
+ setMix()
+}
+export function say(key){
+ if(!ac)return
+ holdVoice();line=null
+ if(!key){setMix();return}
+ const request=line={offset:0,source:null}
+ loadVoice(key).then(buffer=>{
+  if(line!==request)return
+  if(!buffer){line=null;setMix();return}
+  request.buffer=buffer;playVoice()
+ })
 }

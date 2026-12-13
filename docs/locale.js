@@ -74,26 +74,38 @@ export const strings={
  skip:['跳過序章','跳过序章','序章をスキップ','Skip intro'],
  next:['繼續','继续','次へ','Continue'],
  fight:['結印迎戰','结印迎战','印を結ぶ','Face the dead'],
+ 'scene-1':['覺光的留言','觉光的留言','覚光からの留守電','A message from Kakukō'],
+ 'story-1':['「鈴響了。去澀谷。就算有人叫你，也別答話。」十二年了。這是覺光第一次打來。','“铃响了。去涩谷。就算有人叫你，也别答话。”十二年了。这是觉光第一次打来。','「鈴が鳴った。渋谷へ向かえ。呼ばれても、返事はするな。」覚光からの電話は、十二年ぶりだった。','“The bell rang. Go to Shibuya. If someone calls out, don’t answer.” Kakukō hasn’t called in twelve years.'],
+ preview:['第二章預告','第二章预告','第二章の予告','Chapter 2 preview'],
+ blackout:['第二章　停電車廂','第二章　停电车厢','第二章　停電した車内','Chapter 2   Blackout'],
+ stopping:['「列車緊急停車，請各位……」','“列车紧急停车，请各位……”','「ただいま、緊急停止のため……」','“Due to an emergency stop…”'],
+ ahead:['「在前面那節車廂。」','“在前面那节车厢。”','「前の車両だ。」','“In the next car.”'],
+ movieError:['無法播放預告。請稍後再試。','无法播放预告。请稍后再试。','予告を再生できません。','Unable to play the preview. Please try again.'],
+ breath:['「他還有呼吸。」','“他还有呼吸。”','「まだ、息がある。」','“Still breathing.”'],
+ departed:['「今天的末班車已經駛離。」','“今天的末班车已经驶离。”','「本日の最終電車は、すでに発車いたしました。」','“The last train has already departed.”'],
+ strange:['那這班車……是來接誰的？','那这班车……是来接谁的？','じゃあ、この電車は……誰を迎えに来たんだ？','Then who is this train here to pick up?'],
+ knock:['喀、喀。','咔、咔。','トン、トン。','Tap, tap.'],
+ seven:['「哥哥……七乘八是多少？」','“哥哥……七乘八是多少？”','「お兄ちゃん……七かける八は、いくつ？」','“Hey, big brother… what’s seven times eight?”'],
  scene0:['末班車之後','末班车之后','終電のあと','After the last train'],
  scene1:['最後的廣播','最后的广播','最後の放送','The last broadcast'],
  scene2:['師父的九九訣','师父的九九诀','師匠の九九の術','The ninefold spell'],
  story0:[
- '末班車開走了。人群從你身邊跑過。最後一個人已經跑遠，前方卻還有踩水聲。',
- '末班车开走了。人群从你身边跑过。最后一个人已经跑远，前方却还有踩水声。',
- '終電のあと。人々が君の脇を走り抜ける。最後の一人が去っても、前から水を踏む音がする。',
- 'The last train is gone. People rush past you through the rain. The street is empty now. Footsteps still splash up ahead.'
+ '「快逃！牠們就在後面！」人群從你身邊跑過。最後一個人已經跑遠，前方卻還有踩水聲。',
+ '“快逃！它们就在后面！”人群从你身边跑过。最后一个人已经跑远，前方却还有踩水声。',
+ '「逃げて！ 後ろ、来てる！」人々が君の脇を走り抜ける。最後の一人が去っても、前から水を踏む音がする。',
+ '“Run! They’re right behind us!” People rush past you through the rain. The street is empty now. Footsteps still splash up ahead.'
  ],
  story1:[
  '「這裡是地下鐵避難所。看見綠色招牌了嗎？從店裡下樓，快！」廣播斷了。店門上，一道紅色封印亮了起來。',
  '“这里是地铁避难所。看见绿色招牌了吗？从店里下楼，快！”广播断了。店门上，一道红色封印亮了起来。',
- '「こちらは地下鉄避難所。緑の看板が見えるか？　店の奥の階段を下りろ、急げ！」放送が途切れ、店の扉に赤い封印が浮かぶ。',
+ '「こちらは地下鉄避難所。緑の看板が目印です。店の奥の階段を下りてください。急いで！」放送が途切れ、店の扉に赤い封印が浮かぶ。',
  '“This is the subway shelter. See the green sign? Take the stairs inside the shop. Hurry!” The speaker cuts out. A red seal glows on the door.'
  ],
  story2:[
- '殭屍逼近，掌心浮出一道乘法。你想起師父的話：「算對了，雙手就會結印。」擊退最後一隻殭屍，店門就會開。',
- '僵尸逼近，掌心浮出一道乘法。你想起师父的话：“算对了，双手就会结印。”击退最后一只僵尸，店门就会开。',
- 'ゾンビが迫り、手のひらに掛け算の式が浮かぶ。師匠の言葉を思い出した。「答えが合えば、手がひとりでに印を結ぶ」。最後の一体を倒せば、扉が開く。',
- 'A multiplication problem appears on your palm. Your teacher’s words come back to you. “Get it right and your hands will form the seal.” Defeat the last zombie to open the door.'
+ '殭屍逼近，掌心浮出一道乘法。你想起師父的話：「別出聲。算對了，雙手就會結印。」擊退最後一隻殭屍，店門就會開。',
+ '僵尸逼近，掌心浮出一道乘法。你想起师父的话：“别出声。算对了，双手就会结印。”击退最后一只僵尸，店门就会开。',
+ 'ゾンビが迫り、手のひらに掛け算の式が浮かぶ。師匠の言葉を思い出した。「声には出すな。答えが合えば、手がひとりでに印を結ぶ」。最後の一体を倒せば、扉が開く。',
+ 'A multiplication problem appears on your palm. Your teacher’s words come back to you. “Stay silent. Get it right and your hands will form the seal.” Defeat the last zombie to open the door.'
  ]
 }
 export const initialLanguage=()=>{

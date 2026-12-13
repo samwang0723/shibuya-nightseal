@@ -267,3 +267,55 @@ test('staged loading keeps six levels, does no work at the gates, and recovers a
  s.area(5,true);s.area(0);await ready()
  assert.deepEqual(levels,new Set(names.slice(0,6)))
 })
+
+test('the message, transit story and preview have four subtitle tracks',()=>{
+ for (const key of ['story-1','story0','story1','story2','breath','departed','strange','knock','seven','preview','stopping','ahead','blackout','movieError']){
+   assert.equal(strings[key].length,languages.length)
+   assert(strings[key].every(s=>s.trim().length>0))
+ }
+ const html=readFileSync('docs/index.html','utf8')
+ const movie=html.match(/<video\b[^>]+>/)[0]
+ assert.match(movie,/preload="none"/)
+ assert.doesNotMatch(movie,/\bsrc=/)
+ for (const key of ['bell','run','shop','master','close','last','strange','ghost','stop','light','son','reply','wait','hurt','arrive','police']){
+   assert(readFileSync('docs/voice/'+key+'.mp3').byteLength>5000,key)
+ }
+})
+test('a skipped voice never plays after slow decoding, and pause keeps the offset',async t=>{
+ const orig=[globalThis.window,globalThis.fetch]
+ t.after(()=>{if(orig[0]===undefined)delete globalThis.window;else globalThis.window=orig[0];globalThis.fetch=orig[1]})
+ const starts=[],pending={}
+ const param={setTargetAtTime(){},value:0}
+ const node=()=>({gain:param,frequency:param,Q:param,connect(){},start(){}})
+ class Audio {
+  state='running'; currentTime=0; sampleRate=8
+  createDynamicsCompressor(){return {threshold:{},ratio:{},connect(){}}}
+  createGain(){return node()}
+  createBiquadFilter(){return node()}
+  createBuffer(){return {getChannelData:()=>new Float32Array(8)}}
+  createBufferSource(){return {...node(),start(t,offset){if(this.buffer.id)starts.push([this.buffer.id,offset])},stop(){}}}
+  decodeAudioData(id){return {id,duration:4}}
+  resume(){return Promise.resolve()}
+ }
+ const ctx=new Audio()
+ globalThis.window={AudioContext:class{constructor(){return ctx}}}
+ globalThis.fetch=url=>new Promise(done=>{
+   const id=url.split('/').pop().split('.')[0]
+   pending[id]=()=>done({ok:true,arrayBuffer:async()=>id})
+ })
+ const sound=await import('./docs/sound.js?test')
+ t.mock.method(globalThis,'setInterval',()=>0)
+ ctx.state='suspended'
+ sound.unlock()
+ ctx.state='running'
+ const tick=()=>new Promise(r=>setImmediate(r))
+ sound.say('bell');sound.say('run')
+ pending.bell();await tick()
+ assert.deepEqual(starts,[])
+ pending.run();await tick()
+ ctx.currentTime=.75;sound.audioState(true,0)
+ ctx.currentTime=5;sound.audioState(false,0)
+ assert.deepEqual(starts,[['run',0],['run',.75]])
+ sound.say('shop');sound.say(null);pending.shop();await tick()
+ assert.equal(starts.length,2)
+})
