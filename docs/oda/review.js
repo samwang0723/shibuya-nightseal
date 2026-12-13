@@ -1,6 +1,27 @@
 // Small read-only inspector for our baked, non-interleaved, untextured GLB.
 const el=id=>document.getElementById(id)
 const canvas=el('stage'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true,preserveDrawingBuffer:true})
+let photos=location.hash==='#photos',fallback=false
+function showStill(){
+ const shot=el('edge').getAttribute('aria-pressed')==='true'?'Edges':['Full','Uniform','Portrait'][+document.querySelector('[data-mode][aria-pressed=true]').dataset.mode]
+ el('still').hidden=!photos
+ canvas.hidden=photos
+ el('photo').setAttribute('aria-pressed',String(photos))
+ el('photo').textContent=photos&&!fallback?'立體':'實拍'
+ if(photos)el('still').src='./stills/'+shot+'.jpg'
+ el('status').hidden=photos||fallback||el('count').textContent.includes('三角面')
+}
+el('photo').onclick=()=>{photos=!photos;showStill()}
+for(const btn of document.querySelectorAll('nav button:not(#photo)')){
+ btn.addEventListener('click',()=>{
+  if(fallback){
+   if(btn===el('edge'))btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed')!=='true'))
+   else for(const x of document.querySelectorAll('[data-mode]'))x.setAttribute('aria-pressed',String(x===btn))
+  }
+  queueMicrotask(()=>requestAnimationFrame(showStill))
+ })
+}
+showStill()
 async function boot(){
  if(!gl)throw Error('WebGL 2')
  const response=await fetch('./oda-clay.glb')
@@ -112,4 +133,9 @@ async function boot(){
  el('edge').onclick=()=>{edges=!edges;el('edge').setAttribute('aria-pressed',String(edges));draw()}
  new ResizeObserver(draw).observe(canvas);draw()
 }
-boot().catch(e=>{console.error(e);el('status').textContent='無法開啟立體預覽，請使用下方下載按鈕。'})
+boot().catch(()=>{
+ fallback=photos=true
+ el('photo').hidden=true
+ el('count').textContent='4K 實拍'
+ showStill()
+})
