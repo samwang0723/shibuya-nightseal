@@ -1,19 +1,25 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=9)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=10)
 
 末班車開走了。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
 這是第一人稱 3D 乘法生存遊戲。點擊地球圖示，可選繁體中文、簡體中文、日本語或 English。手機請橫放，直向會顯示轉向提示。四幕序章可逐幕閱讀或直接跳過。
 
+## 第三章開場　表參道
+
+[直接進入表參道](https://samwang0723.github.io/shibuya-nightseal/?v=10&chapter=3)　｜　[路線與四句日語試音](production/03/README.md)
+
+第二章結尾，列車停靠表參道。[小田](production/proof/oda4k.jpg)在長椅旁照顧[紗月和優太](production/proof/rest4k.jpg)。點第三章，跟著他走過[閘門](production/proof/gates4k.jpg)，從 A2 出口走到[雨中的櫸樹大道](production/proof/keyaki4k.jpg)。用方向鍵或搖桿移動，也可以按自動前往。遇襲時鏡頭短暫跟隨小田，等他重新站起來就能繼續走。這一版到商場外為止。
+
 ## 第一章結印與第二章停電車廂
 
 - 覺光的留言、逃難警告、避難所廣播、師父的口訣與登車後的對話配有日語合成語音和四語字幕。第一章原有的戰鬥和登車路線維持不變。
 - [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[放符](production/proof/release4k.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](production/proof/fire4k.jpg) 為 3840 × 2160 引擎畫面。[六張手型原畫](art-src/mudra/) 依原始像素排入 4096 × 2732 貼圖。左劍指 911 × 1727，其餘五張各 887 × 1774。這些原畫都沒有達到單張 4K，沒有進行放大。
-- 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。兩式依構圖研究建立指節與掌形，逐指收放，沿用第一章的手部和衣袖材質。構圖稿不參與遊戲渲染。
+- 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。天雷沿用第一章手部材質。業火依新參考重做掌形和指間空隙，用專屬的指腹、指甲與紅線貼圖，護腕與反摺袖沿用第一章。構圖稿不參與遊戲渲染。
 - 手機橫向的日文答題畫面採 888 × 378 視窗、3 倍像素密度模擬。查看 [持符](production/proof/phone-ja.jpg)、[劍指](production/proof/phone-ja-bolt.jpg) 和 [聚火](production/proof/phone-ja-fire.jpg)。
 - 同一局答對三題時的日文橫屏畫面　[鎮魂符](production/proof/phone-cast-seal.jpg)　[天雷](production/proof/phone-cast-bolt.jpg)　[業火](production/proof/phone-cast-fire.jpg)
-- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。[直接進入第二章](https://samwang0723.github.io/shibuya-nightseal/?v=9&chapter=2) 穿過兩道車門，進入一號車。查看 [回頭](production/proof/turn4k.jpg)、[撲擊](production/proof/rush4k.jpg) 和 [迎戰](production/proof/guard4k.jpg)。構圖稿未達原生 4K，與遊戲檔分開。
+- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。[直接進入第二章](https://samwang0723.github.io/shibuya-nightseal/?v=10&chapter=2) 穿過兩道車門，進入一號車。查看 [回頭](production/proof/turn4k.jpg)、[撲擊](production/proof/rush4k.jpg) 和 [迎戰](production/proof/guard4k.jpg)。構圖稿未達原生 4K，與遊戲檔分開。
 - 新素材規格見 [AGENTS.md](AGENTS.md)。從根目錄執行 `sh tools/ink.sh` 可重製手部圖集。執行 `python3 tools/hand-model.py` 可依手繪輪廓、指節位置及掌厚重建六組立體網格與手機握姿，需 Blender、ImageMagick、NumPy、SciPy。執行 `python3 tools/check-art.py` 以 ImageMagick 及 ffprobe 檢查新正式母版。尺寸檢查無法判斷原稿是否曾經放大。
 
 ## 玩法
@@ -43,12 +49,14 @@
 
 ## 第二章角色製作
 
-紅衣女子的臉有張口和皺眉兩組變形。手部以 MPFB 的骨架烘焙伸指、勾指、抓握三個姿勢。頭髮、腰帶和衣襬使用分步彈簧運算。可編輯的 Blender 檔、母版來源與重製指令見 [製作說明](production/02/README.md)。[人體模型選材紀錄](production/02/sourcing.md) 說明不同授權和用途。
+隔門後傳出母親的呼喚。「優太，別回話！」穿紅衣的紗月正要拉住弟弟，自己的手卻先動了起來。[黑爪](production/proof/claw4k.jpg)擦過手機光束。解開十道封印，才聽見她說出那個聲音的主人三年前就死了。[優太](production/proof/yuta4k.jpg)沒有出聲。他用[兩下敲擊](production/proof/tap4k.jpg)回答。表參道的月台上，小田接到兩名生還者。
+
+[紗月的表情](production/concepts/satsuki-faces.png)、[服裝](production/concepts/satsuki-coat.png)與[優太造型](production/concepts/yuta.png)是研究稿。遊戲另有兩份原生 4096 × 2732 材質，分別用於紗月的臉和業火掌形、優太的臉與衣物。紗月的臉有張口和皺眉兩組變形。手部以 MPFB 的骨架烘焙伸指、勾指、抓握三個姿勢。頭髮、腰帶和衣襬使用分步彈簧運算。可編輯的 Blender 檔、母版來源與重製指令見 [製作說明](production/02/README.md)。[人體模型選材紀錄](production/02/sourcing.md) 說明不同授權和用途。
 
 ## 畫質
 
 - 點右上齒輪可選自動、1080p、1440p 或 4K。16:9 橫向選 4K 時以 3840 × 2160 繪製，其他比例會保留視角，並在設定中顯示實際尺寸。手機預設自動調整，固定 4K 可能增加耗電量與掉幀。
-- 先顯示故事和一般解析度素材。序章期間會載入街景和角色高畫質版本，並預取店內與車站素材。遊戲按場景切換六張高畫質圖集，遠處用縮小的貼圖。下載失敗時仍可用一般版遊玩。
+- 先顯示故事和一般解析度素材。序章期間會載入街景和角色高畫質版本，並預取店內與車站素材。遊戲通常保留六張高畫質圖集。第二章使用 WebGL 時保留第七張給優太，遠處用縮小的貼圖。下載失敗時仍可用一般版遊玩。
 - 支援背景解碼的瀏覽器會在 Web Worker 分批處理貼圖。進入商店、走近樓梯及開始下樓時，依序準備車體、車廂地板及座位。其餘瀏覽器會分段處理。
 - 雨雲環繞街道。車門及車窗能直接看到月台和軌道對面的路線圖。列車開動後，月台與隧道牆會從窗外滑過。
 - 第一章舊版的 15 張圖集已重畫，最終寬度皆為 4096 像素。原畫寬度為 1254 至 2172 像素。製作時會將構圖放大、把另畫的三張臉對準模型，並用另外繪製的材質在輸出尺寸計算玻璃水滴、織紋、皮膚與石材的細節。每個人物只佔圖集的一部分。路面、燈光、雨和部分標示由程式生成。

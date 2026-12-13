@@ -227,7 +227,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading keeps six levels, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','creatures','distance','sky','claw','depot','arcade','surfaces','aisle','train','vinyl','car','crimson']
+ const names=['evacuees','mudra','store','creatures','distance','sky','claw','depot','arcade','surfaces','aisle','train','vinyl','car','crimson','portrait','yuta','oda','keyaki']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -249,29 +249,31 @@ test('staged loading keeps six levels, does no work at the gates, and recovers a
   }
  }
  const s=stream({stripe:()=>0,material:()=>0,linkHD:()=>{}},new ArrayBuffer(2097152),entries,()=>device)
- async function ready(){
+ async function ready(total=6){
   for(let i=0;!s.ready&&i<60;i++)await new Promise(r=>setImmediate(r))
   assert(s.ready)
-  assert.equal(levels.size,6)
+  assert.equal(levels.size,total)
  }
  s.area(0);await ready()
  assert(levels.has('sky')&&levels.has('evacuees'))
  s.fight();await ready()
- assert(levels.has('claw'))
+ assert(levels.has('claw')&&levels.has('portrait'))
  s.clear();await ready()
  s.area(.1,true);await ready()
  const before=transfers.length
  for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready()}
  assert.deepEqual(transfers.slice(before),['train','vinyl','car'])
  assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
- s.onTrain();await ready()
- assert.deepEqual(levels,new Set(['vinyl','mudra','evacuees','car','surfaces','crimson']))
+ s.onTrain();await ready(7)
+ assert.deepEqual(levels,new Set(['vinyl','mudra','portrait','car','yuta','crimson','surfaces']))
+ s.arrive();await ready(7);assert(levels.has('oda')&&!levels.has('mudra'))
+ s.avenue();await ready(7);assert(levels.has('keyaki')&&levels.has('oda'))
  s.area(5,true);s.area(0);await ready()
  assert.deepEqual(levels,new Set(names.slice(0,6)))
 })
 
 test('the message, transit story and preview have four subtitle tracks',()=>{
- for (const key of ['story-1','story0','story1','story2','breath','departed','strange','knock','seven','preview','stopping','ahead','blackout','sweep']){
+ for (const key of ['story-1','story0','story1','story2','breath','departed','strange','knock','seven','preview','stopping','ahead','blackout','sweep','third','z02','upstairs','ticket','hills','trees','takeA2','followOda','keepGoing','entrust','standBack','exhausted','carryOn','nextPart','sitHere','yourTurn']){
    assert.equal(strings[key].length,languages.length)
    assert(strings[key].every(s=>s.trim().length>0))
  }
@@ -280,7 +282,7 @@ test('the message, transit story and preview have four subtitle tracks',()=>{
  assert.match(html,/id="enterTrain"/)
  assert.match(html,/id="leaveTrain"/)
  assert.doesNotMatch(readFileSync('docs/game.js','utf8'),/movie|[.]mp4|cinema/)
- for (const key of ['bell','run','shop','master','close','last','strange','ghost','stop','light','son','reply','wait','hurt','arrive','police']){
+ for (const key of ['bell','run','shop','master','close','last','strange','ghost','stop','light','son','reply','wait','hurt','arrive','police','me','rescue','brother','departed','knuckles','protect','sister','rest','check','follow','hide','knees','keepup']){
    assert(readFileSync('docs/voice/'+key+'.mp3').byteLength>5000,key)
  }
 })
@@ -388,7 +390,7 @@ test('the phone grip has no talisman geometry or out-of-range faces',()=>{
 
 import {redTrial,sealSeconds,editAnswer} from './docs/rules.js'
 import {aisle,doors,canOpen,openNext,moveInTrain,doorFraction,carNumber,womanAt} from './docs/crossing.js'
-import {encounter,guardTime,clearTime} from './docs/encounter.js'
+import {encounter,motionTime,guardTime,clearTime} from './docs/encounter.js'
 import {pendulum} from './docs/pendulum.js'
 import {sealPhase} from './docs/poses.js'
 test('doors require proximity and travel, not just an input, in either frame-rate range',()=>{
@@ -451,7 +453,16 @@ test('the head leads the torso, then the player retreats before raising both han
  assert(guard.s<contact.s&&guard.stow===1&&guard.lift===0)
  assert(pose('strike',.4).z>guard.z+1.5)
  assert(pose('cast',1.7,1.45,8).recoil>.92)
- assert(pose('relief',clearTime,0,10).speed===1)
+ assert.equal(pose('relief',10,0,10).speed,1)
+ assert.equal(pose('relief',clearTime,0,10).speed,0)
+ assert(pose('relief',16,0,10).look>.99)
+ assert(pose('relief',19,0,10).look===0)
+ assert(Math.abs(motionTime(3.5)-motionTime(2.5)-.08)<1e-5)
+ for(const distance of [3.04,3.14,3.24]){
+  const p=encounter('ambush',3.58,3.58,0,0,{x:.3,s:womanAt-distance})
+  assert(Math.abs(womanAt-p.s-p.z-.582)<.002)
+  assert(p.lift>3)
+ }
  for(let i=0;i<400;i++){
   const p=pose('ambush',i/100)
   assert(womanAt-p.s-p.z>.56)
@@ -483,7 +494,7 @@ test('Blender face has bounded UVs, two distinct expressions and valid triangle 
   const offset=8+i*48
   const x=Array.from({length:12},(_,k)=>b.readFloatLE(offset+k*4))
   assert(x.every(Number.isFinite))
-  assert(x[3]>.79&&x[3]<.89&&x[4]>0&&x[4]<.2)
+  assert(x[3]>.21&&x[3]<.79&&x[4]>0&&x[4]<1)
   for(let j=0;j<2;j++)strength[j]+=Math.abs(x[7+j*3])
  }
  assert(strength.every(v=>v>.1))
@@ -540,4 +551,100 @@ test('three Blender bodies have independent bite poses, bounded sleeve UVs and c
   for(let i=0;i<faces*3;i++,offset+=2)assert(file.readUInt16LE(offset)<n)
  }
  assert.equal(offset,file.length)
+})
+
+test('Yuta has a separate static face and an articulated index with fixed wrist vertices',()=>{
+ const buf=readFileSync('docs/yuta.bin')
+ let k=0
+ for(const hand of [false,true]){
+  const count=buf.readUInt32LE(k),faces=buf.readUInt32LE(k+4)
+  k+=8
+  assert(count>(hand?1300:3500)&&faces>(hand?2800:7000))
+  let raised=0,still=0
+  for(let i=0;i<count;i++,k+=36){
+   const a=Array.from({length:9},(_,j)=>buf.readFloatLE(k+4*j))
+   assert(a.every(Number.isFinite))
+   assert(a[3]>(hand?.75:0)&&a[3]<(hand?1:.5)&&a[4]>0&&a[4]<1)
+   if(hand)assert(a[2]+.012>0&&a[2]+a[8]+.012>0)
+   if(a[8]>.025)raised++
+   if(!a[6]&&!a[7]&&!a[8])still++
+  }
+  assert(hand?raised>20&&still>count/2:still===count)
+  for(let i=0;i<faces*3;i++,k+=2)assert(buf.readUInt16LE(k)<count)
+ }
+ assert.equal(k,buf.length)
+})
+
+test('the swipe crosses the frame on impact and the lens returns from Yuta to his sister',()=>{
+ const pose=(s,t)=>encounter(s,t,t,0,s==='relief'?10:0,{x:0,s:womanAt-3.15})
+ const wind=pose('strike',.21),hit=pose('strike',.39),recover=pose('strike',1.14)
+ assert(wind.cut===0&&hit.cut>.4&&hit.lunge>.99&&recover.lunge===0)
+ const face=pose('relief',13.5),hand=pose('relief',16),sister=pose('relief',19)
+ assert(face.s>hand.s&&hand.s>sister.s)
+ assert(face.yaw>hand.yaw&&hand.pitch<sister.pitch)
+ for(let i=0;i<clearTime*100-1;i++){
+  const p=pose('relief',i/100),q=pose('relief',(i+1)/100)
+  if(!!p.seated!==!!q.seated){assert(p.fade>.99&&q.fade>.99);continue}
+  for(const name of ['x','y','s','yaw','pitch'])assert(Math.abs(p[name]-q[name])<.033,name)
+ }
+})
+
+test('Oda is an independent face with valid UVs, indices and two expression channels',()=>{
+ const data=readFileSync('docs/oda.bin')
+ const n=data.readUInt32LE(0),f=data.readUInt32LE(4)
+ assert(n>4000&&f>8000)
+ assert.equal(8+32*n+6*f,data.length)
+ let jaw=0,brow=0
+ for(let i=0;i<n;i++){
+  const a=Array.from({length:8},(_,j)=>data.readFloatLE(8+32*i+j*4))
+  assert(a.every(Number.isFinite))
+  assert(a[3]>0&&a[3]<.5&&a[4]>0&&a[4]<1)
+  jaw+=a[6];brow+=a[7]
+ }
+ assert(jaw>1&&brow>1)
+ for(let i=0;i<f*3;i++)assert(data.readUInt16LE(8+32*n+2*i)<n)
+})
+test('the train reaches its mark and comes to a halt before anyone boards',()=>{
+ const pose=t=>encounter('relief',t,t,0,10,{x:0,s:womanAt-3})
+ for(let t=17.2;t<26;t+=.02){
+  const p=pose(t)
+  assert(p.platform&&p.remaining>=0)
+  if(p.open>0)assert(p.speed<1e-5&&p.remaining<1e-4)
+ }
+ assert(Math.abs(pose(18).remaining-12.216)<.001&&pose(23).open===1&&pose(27).seated)
+})
+import {flights,top,ambush,elevation,walk as ascend,partnerFrame,release as recovered,shots,finish as endOfWalk} from './docs/avenue-path.js'
+test('the two flights lead from the platform through the gates and out, with a single encounter',()=>{
+ const p={x:0,s:0,pace:1,distance:0,safe:false}
+ assert.equal(elevation(0),2*elevation(14))
+ assert.equal(elevation(top),0)
+ for(const d of flights)assert(elevation(d+.5)>elevation(d))
+ for(let i=0;i<800;i++){
+  const old=elevation(p.s)
+  const active=ascend(p,1,0,0,.05)
+  assert(elevation(p.s)>=old&&elevation(p.s)-old<.09)
+  if(active){assert.equal(p.s,ambush);break}
+ }
+ assert.equal(p.s,ambush)
+ p.safe=true
+ for(let i=0;i<250;i++)assert(!ascend(p,1,0,0,.05))
+ assert.equal(p.s,endOfWalk)
+})
+test('Oda breathes, runs, responds, sits, then gets back up',()=>{
+ const pose=t=>partnerFrame({s:32.75,distance:20,pace:1,age:1,fight:t},t)
+ for(const q of shots)assert(pose(q).flash>.98&&pose(q).raise>.985)
+ assert(pose(7).fall>.99&&pose(8).slump>.99&&pose(8).tired>.99)
+ assert.notEqual(pose(9).breath,pose(8).breath)
+ assert(pose(-1).run===1&&pose(recovered).fall===0&&pose(recovered).slump===0)
+})
+test('the guide clears the gate and resumes the same trail after resting',()=>{
+ const p={s:0,distance:0,pace:1,fight:-1,safe:false}
+ for(let s=0;s<ambush;s+=.02){
+  const pos=partnerFrame({...p,s},s/3.19)
+  if(Math.abs(pos.along-14.69)<1.1)assert(Math.abs(pos.lane-2)<.26)
+  assert.equal(pos.y,elevation(pos.along))
+ }
+ const end=partnerFrame({...p,s:ambush,fight:recovered},24)
+ const resume=partnerFrame({...p,s:ambush,safe:true,pace:0},24)
+ for(const k of ['lane','along','angle','lean','y'])assert(Math.abs(end[k]-resume[k])<.001,k)
 })

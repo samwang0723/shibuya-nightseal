@@ -73,6 +73,11 @@ export function audioState(pause,x){
 export function cue(name,n=0){
  if(!ac)return
  switch(name){
+ case 'cover':
+  hiss(2600,220,.84,.178);hiss(1140,220,.51,.39,.052)
+  tone(134,.323,.251,0,'triangle',34);hiss(1241,390,.233,.29,.17);break
+ case 'thud':tone(90,.31,.396,.02,'sine',33);hiss(392,88,.22,.426);break
+ case 'gate':tone(1110,.138,.13);tone(1480,.087,.125,.118);break
  case 'rails':
   rolling=true;setMix();break
  case 'railsOff':
@@ -87,6 +92,11 @@ export function cue(name,n=0){
   hiss(1280,134,.52,.68,.05,1.7,.16);tone(132,.26,.58,.13,'triangle',29)
   for(const f of [357,375,708,1440])tone(f,.052,.94,.08,'sawtooth',.41*f,.21)
   break
+ case 'pulse':
+  for(const d of [0,.99]){
+   tone(85,.33,.32,d,'sine',36);tone(64,.23,.21,d+.19,'sine',32)
+  }
+  hiss(3100,268,.136,1.76,.08,1.8,.36);break
  case 'chill':
   for(const f of [147,152,444,792,892])tone(f,.052,2.17,.52,'sine',f*1.171,.36)
   hiss(431,5200,.116,1.38,0,1.77,.89);break
@@ -156,7 +166,7 @@ let line=null,voiceBus
 function loadVoice(key){
  if(!voices.has(key)){
   const ctx=ac
-  voices.set(key,fetch('./voice/'+key+'.mp3?v=9').then(r=>{
+  voices.set(key,fetch('./voice/'+key+'.mp3?v=10').then(r=>{
    if(!r.ok)throw Error(key)
    return r.arrayBuffer()
   }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{voices.delete(key);return null}))

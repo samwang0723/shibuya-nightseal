@@ -1,15 +1,22 @@
-// Preload compressed files while the prologue plays. Only six full-size
-// material levels are resident. Other areas use their ordinary mip chains.
+// Six packed WASM levels. During the train ride, WebGL keeps its
+// existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','creatures','distance','sky']
-const battle=['claw',...street.slice(1)]
+const battle=['claw','mudra','store','creatures','portrait','sky']
 const cleared=['depot','mudra','store','creatures','distance','arcade']
 const shop=['depot','mudra','store','aisle','surfaces','arcade']
 const entrance=['depot','mudra','train','aisle','surfaces','arcade']
 const landing=['vinyl',...entrance.slice(1)]
 const platform=['vinyl','mudra','train','car','surfaces','arcade']
 // The exterior train atlas is no longer needed once inside the tunnel.
-// Use the freed HD slot for the passenger and the woman in car 1.
-const inTrain=['vinyl','mudra','evacuees','car','surfaces','crimson']
+// Keep both faces resident in car 1. On software, move the tunnel to its standard mip.
+const inTrain=['vinyl','mudra','portrait','car','yuta','crimson']
+const gpuTrain=[...inTrain.slice(0,4),'surfaces','crimson','yuta']
+// After the tenth seal the hands leave the screen. Recycle the
+// same slot for Oda before the platform comes into view.
+const landingCast=names=>names.map(name=>name==='mudra'?'oda':name)
+const arrival=landingCast(inTrain),gpuArrival=landingCast(gpuTrain)
+const avenue=['keyaki','oda','creatures','sky','surfaces','crimson']
+const gpuAvenue=[...avenue,'car']
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function fetchArt(name){
@@ -17,7 +24,7 @@ function fetchArt(name){
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),45000)
   try{
-   const r=await fetch('./art/'+(name==='crimson'?'chapter02/':'4k/')+name+'.webp?v=9',{signal:controller.signal})
+   const r=await fetch('./art/'+(name==='keyaki'?'chapter03/':name==='crimson'||name==='portrait'||name==='yuta'||name==='oda'?'chapter02/':'4k/')+name+'.webp?v=10',{signal:controller.signal})
    if(!r.ok)throw Error(name+' unavailable')
    return await r.blob()
   }finally{clearTimeout(timeout)}
@@ -27,7 +34,7 @@ function fetchArt(name){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=9',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=10',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight)=>{
   if(!worker)return null
@@ -70,7 +77,9 @@ export function stream(api,memory,entries,gpu){
   if(target[slot]!==name)return
   const bitmap=packed?null:await decode(blob)
   const w=packed?.w??bitmap.width,h=packed?.h??bitmap.height
-  const device=gpu(),valid=()=>target[slot]===name&&gpu()===device
+  const device=gpu()
+  if(!device&&slot>=6){bitmap?.close?.();return}
+  const valid=()=>target[slot]===name&&gpu()===device
   try{
    if(w!==4096||h>maxHeight||!valid())return
    const prior=entries.get(residents[slot])
@@ -131,8 +140,13 @@ export function stream(api,memory,entries,gpu){
  }
  function select(selected){
   if(selected===target)return
+  if(selected.length===6&&residents[6]){
+   gpu()?.demote(entries.get(residents[6]).id)
+   residents.length=6
+  }
   target=selected
-  waiting=(target===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]).filter(i=>target[i]!==residents[i])
+  const order=selected.length===7?[3,4,5,0,2,1,6]:target===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
+  waiting=order.filter(i=>target[i]!==residents[i])
   pending=waiting.length;ready=false
   for(let name of selected)fetchArt(name)
   work()
@@ -148,6 +162,6 @@ export function stream(api,memory,entries,gpu){
  function prefetch(){
   for(let name of new Set([...battle,...shop,...platform]))fetchArt(name)
  }
- return {area,prefetch,onTrain:()=>select(inTrain),fight:()=>select(battle),clear:()=>select(cleared),
-  get revision(){return batch},get ready(){return ready},get loaded(){return 6-pending}}
+ return {area,avenue:()=>select(gpu()?gpuAvenue:avenue),prefetch,onTrain:()=>{fetchArt('oda');select(gpu()?gpuTrain:inTrain)},arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(battle),clear:()=>select(cleared),
+  get revision(){return batch},get ready(){return ready},get loaded(){return target.length-pending}}
 }

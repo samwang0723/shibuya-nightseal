@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=9'
-import {createGPU} from './gpu.js?v=9'
+import {makeSurface,profiles} from './surface.js?v=10'
+import {createGPU} from './gpu.js?v=10'
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -25,21 +25,21 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=9')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=10')).arrayBuffer())
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
 function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)throw Error('scene memory exhausted');return a}
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=9'
+import {stream} from './materials.js?v=10'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
-await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','crimson'].map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=9';await img.decode();art[name]=img
- if(progress)progress.value=++received/16
+await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','crimson','portrait','yuta','oda','keyaki'].map(async name=>{
+ const img=new Image();img.src='./art/'+name+'.webp?v=10';await img.decode();art[name]=img
+ if(progress)progress.value=++received/20
 }))
 export function tex(src,mask=false,mips=true){
   const no=nt++,w=src.width,h=src.height
@@ -71,7 +71,7 @@ export function tex(src,mask=false,mips=true){
 // low level is also available on software devices with a fixed WASM heap.
 export async function letteringTexture(){
  const img=new Image()
- img.src=gpu?'./art/chapter01/wayfinding.webp?v=9':'./art/wayfinding.webp?v=9'
+ img.src=gpu?'./art/chapter01/wayfinding.webp?v=10':'./art/wayfinding.webp?v=10'
  await img.decode()
  const low=canvas(1536,1024,(c,w,h)=>{
   c.imageSmoothingQuality='high'
@@ -95,6 +95,7 @@ export async function letteringTexture(){
  return id
 }
 export const skin=tex(art.creatures,true),hand=tex(art.mudra,true),store=tex(art.store),far=tex(art.distance),train=tex(art.train)
+export const portrait=tex(art.portrait),crimson=tex(art.crimson)
 export const glow=tex(canvas(128,128,(x,w)=>{
  const g=x.createRadialGradient(64,64,0,64,64,64)
  for(const [u,a] of [[0,1],[.09,.79],[.23,.4],[.44,.15],[.72,.046],[1,0]])g.addColorStop(u,'rgba(255,255,255,'+a+')')

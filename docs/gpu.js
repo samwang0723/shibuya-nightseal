@@ -71,7 +71,13 @@ void main(){
     vec3 red=lamps.y*pool*vec3(1.08,.069,.057);
     vec3 base=vec3(.014,.021,.033)+lamps.x*(vec3(.82,.91,1.05)+torch.z*vec3(.19,.39,.5));
     vec3 cold=vec3(.87,1.13,1.42)*spill;
-    c=c*(base+red+cold)+cold*.036+red*.015;
+    if((flags&128)!=0){
+     // A white bounce from the phone, a thin emergency rim and a soft
+     // ceiling on specular light. Keep the iris legible at arm's length.
+     vec3 fill=vec3(.59,.61,.71)+lamps.x*.22+min(spill,.85)*vec3(.15,.20,.25);
+     float edge=smoothstep(.09,.42,abs(eye.x)/d);
+     c*=fill+red*(.14+.44*edge);
+    }else c=c*(base+red+cold)+cold*.036+red*.015;
    }
  }
  color=vec4(c,sampleColor.a*vTint.a);

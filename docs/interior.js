@@ -1,10 +1,10 @@
-import {lastTrain} from './car.js?v=9'
-import {reletter,art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=9'
-import {strings} from './locale.js?v=9'
-import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js?v=9'
+import {lastTrain} from './car.js?v=10'
+import {reletter,art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=10'
+import {strings} from './locale.js?v=10'
+import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js?v=10'
 
 const S=PI/2,steel=0x435057,ink=0x19272c
-const aisle=tex(art.aisle),arcade=tex(art.arcade),depot=tex(art.depot),surfaces=tex(art.surfaces)
+export const aisle=tex(art.aisle),arcade=tex(art.arcade),depot=tex(art.depot),surfaces=tex(art.surfaces)
 const uv=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
 const wet=uv(2,2,763,505),roof=uv(771,3,762,505),wall=uv(3,516,761,506),strip=uv(773,516,758,505)
 const lockers=uv(771,1,762,505),fuji=uv(772,516,761,506)

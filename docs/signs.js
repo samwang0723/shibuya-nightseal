@@ -2,8 +2,8 @@
 // Coordinates in the left half of the drawing; the right skeleton is mirrored.
 // Each digit has its own MCP, PIP and DIP with independent flex and spread.
 // Reuse the skin, nail, thread and cuff UVs of the first chapter.
-import {view,group,hand,mesh,clamp,lerp,smooth,PI,dims} from './engine.js?v=9'
-import {sealPhase} from './poses.js?v=9'
+import {view,group,hand,mesh,clamp,lerp,smooth,PI,dims} from './engine.js?v=10'
+import {sealPhase} from './poses.js?v=10'
 const {sin,cos,hypot}=Math
 const thunder=[
  // little, ring, middle, hooked index and opposing thumb
@@ -13,17 +13,7 @@ const thunder=[
  [[326,318,0,65],[427,196,57,58],[499,237,101,47],[472,324,120,36]],
  [[278,593,14,96],[346,492,65,87],[465,451,123,60],[592,443,139,45]]
 ]
-const tiger=[
- [[494,487,-25,48],[566,370,-60,52],[562,457,-29,43],[523,503,15,41]],
- [[470,441,-10,56],[550,301,-64,54],[588,393,-18,48],[551,459,23,43]],
- [[523,410,-20,64],[561,239,-39,59],[577,128,-31,48],[599,46,-18,42]],
- [[458,438,-11,63],[415,279,27,55],[459,161,38,49],[523,83,17,35]],
- [[477,647,21,91],[510,581,67,78],[553,473,114,57],[569,376,117,54]]
-]
-const palms=[
- [[255,734,0,101],[260,677,0,117],[298,578,-11,143],[340,470,-24,153],[354,372,-38,118],[396,279,-34,115],[426,228,-37,94],[444,177,-34,24]],
- [[495,834,0,113],[495,780,0,119],[493,667,0,136],[502,551,-9,141],[497,440,-22,134],[498,372,-25,81],[499,358,-28,16]]
-]
+const palmPath=[[255,734,0,101],[260,677,0,117],[298,578,-11,143],[340,470,-24,153],[354,372,-38,118],[396,279,-34,115],[426,228,-37,94],[444,177,-34,24]]
 // The last three values are uv centre, radius and row in the right cuff.
 const fabric=[
  [0,0,112,480,130,1018],[-15,73,127,509,140,1085],
@@ -82,7 +72,7 @@ function rig(side){
      prev=q
    }
  }
- function finger(id,points,flex,fan,fire){
+ function finger(id,points,flex,fan){
    const path=points.map(p=>p.slice())
    // Rotate the child links around each knuckle, preserving segment lengths.
    for(let j=2;j>=0;j--){
@@ -93,7 +83,7 @@ function rig(side){
        q[0]=p[0]+cs*x-sn*y;q[1]=p[1]+b*h-d*z;q[2]=p[2]+d*h+b*z
      }
    }
-   const nail=id===4||id===3
+
    let prev=path[0]
    for(let j=0;j<=36;j++){
      const t=j/12,q=line(path,t),next=line(path,Math.min(3,t+.065)),u=j/36
@@ -107,19 +97,14 @@ function rig(side){
      q[2]-=(pad?63:51)*(1-emerge)
      q[3]*=Math.max(.001,tip)*(.98+.036*fold)*(.12+.88*Math.sqrt(emerge))
      let y=lerp(492,274,u),x=383+(y-351)*.106
-     if(id===3||id===2&&fire){
-       y=lerp(418,18,u)
-       if(!nail&&u>.761)y=lerp(110,182,(u-.761)/.239)
-       x=357+.084*y
-     }
      if(id===4){
        y=lerp(211,13,u**1.78)
        x=357+.084*y
      }
      // Inside of a folded finger shows a pad instead of a second nail.
-     if(!fire&&id===3){y=lerp(418,32,u);x=357+.084*y}
+     if(id===3){y=lerp(418,32,u);x=357+.084*y}
      const uv=[960+x,32*tip,12+y]
-     const occlusion=id<2?.56:id===2&&!fire?.84:id===3?.94:1
+     const occlusion=id<2?.56:id===2?.84:id===3?.94:1
      row(bones[id],j,q,next[0]-prev[0],next[1]-prev[1],q[3]*.93,uv,
         occlusion*(.845+.1*u-.22*smooth((.28-u)/.28))*(1-.065*Math.max(0,fold)**8))
      prev=q
@@ -127,33 +112,33 @@ function rig(side){
  }
  return function update(spell,t,tip){
    const phase=sealPhase(t,side>0?1:0)
-   parent.visible=spell>0&&phase.palm
+   parent.visible=spell===1&&phase.palm
    if(!parent.visible)return
-   const fire=spell===2,set=fire?tiger:thunder,idx=fire?1:0
+   const set=thunder
    const {dip}=phase
    const seal=smooth((t-(side<0?.276:.393))/(side<0?.38:.279)),split=smooth((t-.943)/.29)
    const apart=1-seal+split,lock=1-apart
    const snap=smooth((t-.871)/.12)*(1-smooth((t-.99)/.15))
-   magnify=(fire?.000474:.000508)*(1+.044*snap)
-   wx=fire?495:265;wy=fire?790:682
-   const x=side*((625-wx)*magnify+apart*(fire?.231:.162)+.124*dip)
-   const y=(fire?-.192:-.138)-(fire?.681:.721)*dip+.028*snap-.082*split+.005*sin(t*19)*apart
+   magnify=.000508*(1+.044*snap)
+   wx=265;wy=682
+   const x=side*((625-wx)*magnify+apart*.162+.124*dip)
+   const y=-.138-.721*dip+.028*snap-.082*split+.005*sin(t*19)*apart
    const z=-1.012-.161*split+.031*snap
    parent.position.set(x,y,z)
-   parent.rotation.set(-.15*split,side*(.24*apart+.26*dip),side*(apart*(fire?-.33:.32)+.11*split),'ZXY')
+   parent.rotation.set(-.15*split,side*(.24*apart+.26*dip),side*(apart*.32+.11*split),'ZXY')
    // Perspective along each wrist's sightline keeps opposing joints aligned.
    parent.matrixAutoUpdate=false;parent.updateMatrix()
    const m=parent.matrix.elements
    for(let j=0;j<12;j+=4){m[j]+=m[j+2]*x/z;m[j+1]+=m[j+2]*y/z}
-   loft(palm,palms[idx],30,(_,u)=>[1880+411+side*5-33*u,42,12+1082-148*u],.746,u=>.91-.34*u)
+   loft(palm,palmPath,30,(_,u)=>[1880+411+side*5-33*u,42,12+1082-148*u],.746,u=>.91-.34*u)
    const sleeve=fabric.map(([a,b,r,...uv])=>[wx+a,wy+b,4,r,...uv])
    loft(cuff,sleeve,(sleeve.length-1)*2,q=>[960+q[4],q[5],12+q[6]],.75,u=>1-.57*smooth((u-.4)/.52))
    for(let j=0;j<5;j++){
     const curl=(1-smooth((t-.331-.029*j)/.206))*.76+split*.66
-    finger(j,set[j],curl*(fire?.65:.46),apart*[.14,.03,-.092,-.128,.147][j],fire)
+    finger(j,set[j],curl*.46,apart*[.14,.03,-.092,-.128,.147][j])
    }
    // Track the actual nail after wrist roll and finger flex, including depth.
-   const off=bones[fire?2:4]+36*(N+1)*6
+   const off=bones[4]+36*(N+1)*6
    const tx=out[off],ty=out[off+1],tz=out[off+2]
    const rz=-(tx*m[2]+ty*m[6]+tz*m[10]+m[14])
    tip.x=dims.w*.5+dims.h*(tx*m[0]+ty*m[4]+tz*m[8]+m[12])/rz
@@ -161,7 +146,9 @@ function rig(side){
    model.gain=1.012+.032*lock
  }
 }
-const pair=[rig(-1),rig(1)]
+import {tigerPair} from './tiger.js?v=10'
+const pair=[rig(-1),rig(1)],fire=tigerPair(fabric)
 export function paired(spell,t,tips){
  pair[0](spell,t,tips[0]);pair[1](spell,t,tips[1])
+ fire[0](spell,t,tips[0]);fire[1](spell,t,tips[1])
 }

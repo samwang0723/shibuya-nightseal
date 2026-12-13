@@ -181,9 +181,16 @@ static void tri(V a,V b,V c,Tex *tx,int flags,float R,float G,float Bc,float opa
           float beam=torch*((1-t*t*(3-2*t))*.86f+1.08f/(1+27*r2))/(1+.031f*depth*depth);
           float dl=absf(qx)*depth-1.15f,dh=(qy-.1f)*depth-.68f;
           float red=reserve*(.25f+1.23f/(1+2.25f*(dl*dl+dh*dh)));
+          if(flags&128){
+            float fill=.22f*power;
+            rr*=.59f+fill+.15f*min(beam,.85f)+.24f*red;
+            gg*=.61f+fill+.20f*min(beam,.85f);
+            bb*=.71f+fill+.25f*min(beam,.85f);
+          }else{
           rr=rr*(.014f+power*(.82f+.19f*glint)+red*1.08f+beam*.87f)+8*beam+5*red;
           gg=gg*(.021f+power*(.91f+.39f*glint)+red*.065f+beam*1.13f)+10*beam;
           bb=bb*(.033f+power*(1.05f+.5f*glint)+red*.043f+beam*1.42f)+13*beam;
+          }
           fog=0;
         }
       }

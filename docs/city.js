@@ -1,12 +1,12 @@
-import {languages,language,strings} from './locale.js?v=9'
-import {frames} from './lettering.js?v=9'
-import {letteringTexture,reletter,main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=9'
+import {languages,language,strings} from './locale.js?v=10'
+import {frames} from './lettering.js?v=10'
+import {letteringTexture,reletter,main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=10'
 const outdoor=group(city),building=group(city),asphalt=group(main),S=PI/2
-import {doorZ,doorX} from './path.js?v=9'
-import {interiors} from './interior.js?v=9'
+import {doorZ,doorX} from './path.js?v=10'
+import {interiors} from './interior.js?v=10'
 const mat=0x243842, edge=0x5c7479,steel=0x142631
 const rect=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
-const road=tex(canvas(768,768,(g,w,h)=>{
+export const road=tex(canvas(768,768,(g,w,h)=>{
  const noise=Array.from({length:65536},rnd)
  function f(x,y,s){
    x/=s;y/=s;let i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j
@@ -88,7 +88,7 @@ function stormDome(){
  }
  return mesh(outdoor,v,idx,tex(art.sky),0xffffff,16)
 }
-const storm=stormDome()
+export const storm=stormDome()
 const signMap=new Map()
 function sign(parent,x,y,z,dir,text,bg,fg,sz=1){
  const h=sz*text.length*.92,p=group(parent,x,y+h*.5,z),cold=bg.startsWith('#0')||bg.startsWith('#1')

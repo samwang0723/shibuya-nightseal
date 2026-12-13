@@ -1,6 +1,7 @@
-import {group,PI,art,tex,xy,mesh,box,rod,light,train,glow} from './engine.js?v=9'
-import {gate,span,boarding} from './path.js?v=9'
-import {halfCar,bridge,spacing,doorFraction} from './crossing.js?v=9'
+import {group,PI,art,tex,xy,mesh,box,rod,light,train,glow} from './engine.js?v=10'
+import {gate,span,boarding} from './path.js?v=10'
+import {halfCar,bridge,spacing,doorFraction} from './crossing.js?v=10'
+import {omote} from './arrival.js?v=10'
 const S=PI/2,brass=0xc89f6c,chrome=0x94918a
 const u=(a,b,x,y)=>[a/768,b/512,x/768,y/512]
 
@@ -102,9 +103,10 @@ function carriageFloor(p,vinyl){
 // Beyond the glass the bore slides past the stationary camera and carriage.
 // Only the repeating service bays move. Their phase freezes at the final stop.
 function bore(parent,surfaces){
- const tunnel=group(parent),bays=[]
+ const tunnel=group(parent),bays=[],sides=[]
  for(const sign of [-1,1]){
    const side=group(tunnel,0,0,-1.54+sign*2.43)
+   sides.push(side)
    side.rotation.y=sign>0?PI:0
    xy(side,0,1.45,0,86,4,0,0x081119)
    for(const y of [.89,.978,1.063,1.94,2.04])
@@ -126,6 +128,7 @@ function bore(parent,surfaces){
  }
  return ride=>{
   tunnel.visible=!!ride
+  sides[1].visible=!ride?.platform
   if(ride)for(const [bay,k,sign] of bays){
    bay.position.x=k*8-sign*(ride.distance%8)
    bay.visible=Math.abs(bay.position.x-sign*(ride.aisle?.s||0))<16
@@ -341,18 +344,19 @@ function coach(p,cab,surfaces,vinyl,index){
    handle.rotation.x=ride?.063*ride.speed*Math.sin(ride.t*5+phase):0
   }
 
-  const open=index?0:boarding(t).open
+  const open=ride?ride.open||0:index?0:boarding(t).open
   for(const [leaf,d] of doors)leaf.position.x=d*(.336+.712*open)
  }
 }
 export function lastTrain(station,surfaces,arcade,stationName){
  const p=group(station,0,0,-gate-span),cab=tex(art.car),vinyl=tex(art.vinyl)
  const wall=tunnel(p,surfaces,arcade,stationName),runBore=bore(p,surfaces)
+ const stationStop=omote(p,surfaces)
  const cars=[0,1,2].map(i=>coach(group(p,-i*spacing),cab,surfaces,vinyl,i))
  return (t,ride)=>{
   const {departure}=boarding(t)
   p.position.x=-departure;wall.position.x=departure;wall.visible=!ride
-  runBore(ride)
+  runBore(ride);stationStop(ride)
   for(const car of cars)car(t,ride)
   return departure
  }

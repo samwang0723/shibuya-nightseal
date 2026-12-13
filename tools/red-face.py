@@ -1,7 +1,7 @@
 """blender -b --factory-startup --python tools/red-face.py
 
 Build an editable portrait mesh, UVs and performance keys. Export only mesh
-data and shape deltas for the web renderer. The game reuses the evacuee atlas.
+data and shape deltas for the web renderer. See portrait.cpp for the original face material.
 """
 from pathlib import Path
 from math import sin, cos, pi, sqrt, exp
@@ -21,82 +21,86 @@ def smooth(t):
     return t*t*(3-2*t)
 def bump(u,v):
     return exp(-u*u-v*v)
-# Cranial planes, temple, orbit, cheek, jaw and chin radii. Y in portrait UV.
-profile = [(39,2,7),(43,46,61),(50,72,78),(60,87,90),(70,94,98),
-           (82,96,100),(91,94,98),(96,92,95),(101,93,96),(108,94,98),
-           (115,92,97),(123,89,95),(128,85,93),(133,82,92),(135,81,92),
-           (137,80,91),(139,78,90),(141,76,88),(143,73,87),(147,68,85),
-           (151,59,82),(155,47,78),(159,34,68),(163,21,48),(165,2,6)]
+# Portrait-space y, lateral radius, depth radius, sagittal centre, in mm.
+# The jaw curves forward to the chin. Preserve enough clearance for a neck.
+profile = [(-244,2,4,-2),(-225,32,43,-2),(-185,53,67,-3),(-103,69,84,-4),(-46,74,90,-6),
+           (50,78,95,-6),(165,80,96,-4),(300,80,96,-3),(374,79,94,-2),
+           (436,79,92,0),(482,79,92,1),(545,81,94,2),(610,80,95,3),
+           (700,76,89,8),(775,72,81,14),(842,66,72,21),(900,59,64,27),
+           (971,47,49,39),(1035,31,32,56),(1070,18,18,67),(1084,2,3,72)]
 verts, faces = [], []
-N=56
-for row,(v,w,d) in enumerate(profile):
+N=64
+for row,(v,w,d,o) in enumerate(profile):
     for k in range(N):
         a = 2*pi*k/N
         x = w*.001*sin(a)
-        z = (99-v)*.00191
-        y = -.01-d*.001*cos(a)
+        z = (454-v)*.000176
+        ca=cos(a)
+        y = -.001*(o+d*ca*(1+.267*sin(a)**2))
         i = len(verts)
         verts.append((x,y,z))
         if row:
             j = i+1 if k+1<N else i+1-N
             faces.append((i-N,i,j,j-N))
-mesh=bpy.data.meshes.new('Portrait | contour cage')
+mesh=bpy.data.meshes.new('Satsuki | cheek volumes')
 mesh.from_pydata(verts,[],faces)
-obj=bpy.data.objects.new('Car 01 | woman in red',mesh)
+obj=bpy.data.objects.new('Satsuki | car 1',mesh)
 scene.collection.objects.link(obj)
 bpy.context.view_layer.objects.active=obj
 obj.select_set(True)
 sub=obj.modifiers.new('Orbital and mouth loops','SUBSURF')
-sub.levels=1
+sub.levels=2
 bpy.ops.object.modifier_apply(modifier=sub.name)
 mesh=obj.data
-uvs=mesh.uv_layers.new(name='Passengers')
+uvs=mesh.uv_layers.new(name='Satsuki')
 data=[]
 for vert in mesh.vertices:
     x,y,z=vert.co
-    v=99-z/.00191
-    u=x/.00219
-    front=smooth(-y/.067)
+    v=454-z/.000176
+    u=x/.000176
+    front=smooth((-y-.025)/.045)*smooth((v+14)/188)
     r=abs(u)
-    eye=bump((r-16)/10,(v-99)/6)
-    brow=bump((r-15)/16,(v-91+.23*r)/4)
-    cheek=bump((r-23)/12,(v-110)/9)
-    nose=bump(u/5,(v-117)/6)+.47*bump(u/5,(v-105)/13)
-    nostril=bump((r-6)/3,(v-119)/3)
-    philtrum=bump(u/4,(v-126)/5)
-    lip=bump(u/14,(v-136)/5)+.57*bump(u/11,(v-142)/3)
-    mouth=bump(u/12,(v-138)/1.75)
-    cheek_hollow=bump((r-26)/9,(v-125)/8)
-    p=.008*brow-.006*eye+.007*cheek+.021*nose+.007*nostril-.002*philtrum
-    p+=.007*lip-.011*mouth-.004*cheek_hollow+.005*bump(u/12,(v-154)/7)
+    eye=bump((r-177)/98,(v-447)/44)
+    brow=bump((r-175)/149,(v-363)/43)
+    cheek=bump((r-247)/109,(v-563)/95)
+    nose=bump(u/59,(v-668)/55)+.73*bump(u/57,(v-572)/127)
+    nostril=bump((r-65)/27,(v-694)/28)
+    lip=bump(u/119,(v-843)/28)+.94*bump(u/101,(v-892)/22)
+    mouth=bump(u/118,(v-861)/10)
+    side=bump((r-308)/95,(v-776)/126)
+    p=.0035*brow-.0035*eye+.006*cheek+.016*nose+.006*nostril-.001*bump(u/26,(v-778)/33)
+    p+=.004*lip-.003*mouth-.003*side+.006*bump(u/96,(v-1000)/61)
     vert.co.y-=p*front
-    shade=(.69+.25*front-.32*eye-.16*brow-.14*cheek_hollow-.46*mouth-.18*lip)
-    # Slope the painted brows toward the bridge of the nose.
-    data.append(((1430+u)/1706,(v+brow*(r-18)*.5)/922,shade,front,v,u,lip,eye))
+    shade=.69+front*(.32-.16*(r/440)**3+.069*cheek-.13*side-.061*eye-.19*mouth+.072*lip)
+    # The back of the cranium stays neutral under the hair.
+    px=u*front+405*(1-front)
+    py=min(1122,max(-35,v))*front+186*(1-front)
+    data.append(((2048+2.3*px)/4096,(110+2.3*py)/2732,shade,front,v,u,lip,eye))
 for poly in mesh.polygons:
     poly.use_smooth=True
     for idx in poly.loop_indices:
         u,v=data[mesh.loops[idx].vertex_index][:2]
         uvs.data[idx].uv=(u,1-v)
 basis=obj.shape_key_add(name='Rest')
-jaw=obj.shape_key_add(name='Cry')
-sneer=obj.shape_key_add(name='Snarl')
+jaw=obj.shape_key_add(name='Catch breath')
+sneer=obj.shape_key_add(name='Recognition')
 for k, (u,v,shade,front,row,x,lip,eye) in enumerate(data):
-    gape=smooth((row-136)/4)*front
-    jaw.data[k].co+=Vector((x*.00032*lip, .009*gape, -.034*gape*(.36+.64*exp(-abs(x/17)**3))))
-    f=bump((abs(x)-11)/8,(row-130)/6)
-    sneer.data[k].co+=Vector((0,-.005*f*front,front*(.007*f+.0035*lip-.003*eye)))
+    gape=smooth((row-852)/21)*front
+    jaw.data[k].co+=Vector((x*.000008*lip, .003*gape, -.008*gape*(.24+.76*exp(-abs(x/102)**3))))
+    smirk=bump((abs(x)-114)/62,(row-862)/50)
+    furrow=bump((abs(x)-92)/104,(row-374)/68)
+    sneer.data[k].co+=Vector((.000019*x*smirk*front,-.002*smirk*front,front*(.0049*smirk*(1+x*.003)-.006*furrow-.0007*eye)))
 for frame,j,s in [(1,0,0),(13,.14,.6),(24,1,1),(42,0,0)]:
     for key,weight in [(jaw,j),(sneer,s)]:
         key.value=weight;key.keyframe_insert('value',frame=frame)
 scene.frame_end=42
 scene.frame_set(1)
-mat=bpy.data.materials.new('Evacuees | existing 4096 x 2214')
+mat=bpy.data.materials.new('Satsuki | 4096 x 2732')
 mat.use_nodes=True
 nodes=mat.node_tree.nodes
 tex=nodes.new('ShaderNodeTexImage')
-tex.image=bpy.data.images.load(str(docs/'art/4k/evacuees.webp'))
-tex.image.filepath='//../../docs/art/4k/evacuees.webp'
+tex.image=bpy.data.images.load(str(docs/'art/chapter02/portrait.webp'))
+tex.image.filepath='//../../docs/art/chapter02/portrait.webp'
 tex.location=(-460,340)
 mat.node_tree.links.new(tex.outputs['Color'],nodes.get('Principled BSDF').inputs['Base Color'])
 obj.data.materials.append(mat)

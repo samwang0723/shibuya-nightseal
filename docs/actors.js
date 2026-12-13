@@ -1,5 +1,5 @@
-import {zombieArm} from './claws.js?v=9'
-import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=9'
+import {zombieArm} from './claws.js?v=10'
+import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=10'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow
 // the character atlas, with UVs projected onto the curved surface.
@@ -23,8 +23,8 @@ export function volume(parent,origin,rows,t,thick=1,zOffset=0,shade=.32,atlas={w
  return mesh(parent,v,idx,t,0xffffff,1)
 }
 function joint(parent,old,x,y,z=0){return group(parent,(x-old[0])*unit,(old[1]-y)*unit,z*unit)}
-import {readMesh} from './grasp.js?v=9'
-import {defs} from './street-bones.js?v=9'
+import {readMesh} from './grasp.js?v=10'
+import {defs} from './street-bones.js?v=10'
 const cityBodies=await readMesh('shibuya')
 let cursor=0
 function readSection(isHead){
@@ -120,9 +120,9 @@ export function zombie(type){
 }
 // The first-person rig uses a separate camera, so walking into a storefront
 // cannot push the player's fingers through the wall.
-import {readRig} from './fingers.js?v=9'
-import {paired} from './signs.js?v=9'
-import {poseAt,sealPhase} from './poses.js?v=9'
+import {readRig} from './fingers.js?v=10'
+import {paired} from './signs.js?v=10'
+import {poseAt,sealPhase} from './poses.js?v=10'
 const mount=[group(view),group(view)]
 const rigs=[0,1,1,1,0,1].map((side,k)=>readRig(mount[side],k))
 const shine=[light(view,-.3,0,-.77,.36,.58,0xffba42,.2),light(view,.3,0,-.77,.36,.58,0xffba42,.2)]

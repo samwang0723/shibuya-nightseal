@@ -1,5 +1,5 @@
-import {group,art,tex} from './engine.js?v=9'
-import {makeClutch} from './grasp.js?v=9'
+import {group,art,tex} from './engine.js?v=10'
+import {makeClutch} from './grasp.js?v=10'
 const palmMap=tex(art.claw)
 // Palm and all five fingers form one continuous deformed surface, even
 // when the wrist swings towards the lens. The parent scale is character size.
