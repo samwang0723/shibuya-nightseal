@@ -1,14 +1,17 @@
-import {evacuate} from './crowd.js?v=8'
-import {t,localize} from './locale.js?v=8'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=8'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=8'
-import {environment} from './city.js?v=8'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=8'
-import {phone} from './phone.js?v=8'
-import {hands,zombie} from './actors.js?v=8'
-import {ritual,layers,flashColors} from './ritual.js?v=8'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=8'
-import {clampTotal,Run,QuestionTimer,secondsPerTry} from './rules.js?v=8'
+import {witness} from './witness.js?v=9'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=9'
+import {evacuate} from './crowd.js?v=9'
+import {t,localize} from './locale.js?v=9'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=9'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=9'
+import {environment} from './city.js?v=9'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=9'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=9'
+import {phone} from './phone.js?v=9'
+import {hands,zombie} from './actors.js?v=9'
+import {ritual,layers,flashColors} from './ritual.js?v=9'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=9'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=9'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -16,6 +19,16 @@ const orient=matchMedia('(orientation:portrait)'),keys=new Set(),stick=$('stick'
 const ui=$('settings'),total=$('total')
 const languageMenu=$('languages')
 let direct=new URLSearchParams(location.search).get('chapter')==='2',lookX=0,lookY=0,returnYaw=0,returnPitch=0
+let passage=aisle(),touchDoor=null
+let duel=false,digits='',arrival=0,trainRun=null
+function duelMode(active){
+ duel=active
+ document.body.classList.toggle('duel',active)
+ $('killText').textContent=t(active?'seals':'kills')
+ $('location').textContent=t(active?'redWoman':'street')
+ $('max').textContent=active?10:clampTotal(total.value)
+ for(let i=0;i<3;i++)spellButtons[i].querySelector('kbd').textContent=active?'QWE'[i]:String(i+1)
+}
 let pendingBattle=false,shownSpell=0
 let chapter=0,timer,lastSecond,hitText='',trainTime=0
 const from=new Vector3()
@@ -49,23 +62,25 @@ function caption(key='',seconds=0,clip=null){
 }
 function stateTo(s){
  state=document.body.dataset.mode=s;age=0
+ document.body.classList.remove('walking')
+ show('slideDoor',false);show('carIndex',false)
  show('leaveTrain',s==='blackout');show('enterTrain',s==='carReady')
- $('world').setAttribute('aria-label',t(s==='carReady'||s==='blackout'?'blackout':'world'))
+ $('world').setAttribute('aria-label',t(duel||s==='carReady'||s==='blackout'?'blackout':'world'))
  show('story',s==='story');show('brief',s==='ready');show('quiz',s==='quiz');show('route',s==='escape')
  show('result',s==='win'||s==='lost');show('castName',s==='cast'||s==='strike')
  release();renderNeeded=true
 }
 function refreshCount(){
- const n=clampTotal(total.value);$('unit').textContent=t(n===1?'single':'unit');$('max').textContent=n;$('less').disabled=n<=1;$('more').disabled=n>=81
+ const n=clampTotal(total.value);$('unit').textContent=t(n===1?'single':'unit');$('max').textContent=duel?10:n;$('less').disabled=n<=1;$('more').disabled=n>=81
 }
 function counter(v){total.value=clampTotal(v);refreshCount();save()}
 function update(){
  $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=run.done
 }
 function reset(){
- caption()
+ duelMode(false);trainRun=null;caption()
  cue('railsOff')
- if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=8')}
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=9')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -114,10 +129,12 @@ function battle(){
 }
 $('story').onclick=e=>turnPage(e.target.closest('#skip')?3:chapter+1)
 function refreshText(){
+ if(state==='blackout'&&age>=control)trainInfo()
  if(captionKey)$('speech').textContent=t(captionKey)
  refreshCount()
  if(state==='blackout'||state==='carReady')$('world').setAttribute('aria-label',t('blackout'))
- $('location').textContent=t(state==='win'?'aboard':'street')
+ if(duel)duelMode(true)
+ else $('location').textContent=t(state==='win'?'aboard':'street')
  if(state==='story')storyText()
  if(state==='quiz'){
    questionText()
@@ -187,7 +204,7 @@ $('reset').onclick=()=>{resume();reset()}
 $('less').onclick=()=>{counter(+total.value-1);cue('tap')}
 $('more').onclick=()=>{counter(+total.value+1);cue('tap')}
 total.onfocus=()=>total.select();total.onchange=()=>counter(total.value);total.oninput=refreshCount
-$('start').onclick=start;$('again').onclick=reset
+$('start').onclick=start;$('again').onclick=()=>{if(duel&&state==='lost')retryDoor();else reset()}
 function select(n){
  if(!['ready','hunt','attack','quiz'].includes(state)||paused)return
  unlock();if(n!==spell){transition=.48;cue('tap')}
@@ -206,7 +223,7 @@ function updateTime(force=false){
   if(!force&&n<=3&&n>0)cue('tick')
   lastSecond=n
  }
- $('timebar').firstElementChild.style.transform='scaleX('+(timer.remaining/secondsPerTry)+')'
+ $('timebar').firstElementChild.style.transform='scaleX('+(timer.remaining/timer.duration)+')'
 }
 function receiveHit(reason){
  hitText=reason;update();damage=0
@@ -218,31 +235,73 @@ function receiveHit(reason){
 function ask(retry=false){
  stateTo('quiz')
  if(!retry)hitText=''
- timer=new QuestionTimer()
+ timer=new QuestionTimer(duel?sealSeconds:secondsPerTry)
  updateTime(true)
  let q=run.active
  questionText()
  $('problem').textContent=q.a+' × '+q.b+' = ?'
  $('feedback').textContent=hitText?t(hitText):'';$('answers').replaceChildren()
+ $('numpad').hidden=!duel
+ if(duel){digits='';showDigits();return}
  for(let v of q.choices){
   const b=document.createElement('button');b.textContent=v
   if(q.wrong.has(v)){b.disabled=true;b.className='miss'}
   b.onclick=()=>{
     if(state!=='quiz'||paused||orient.matches||damage>.25||q!==run.active)return
-    unlock()
-    const good=run.submit(v)
-    if(good===undefined)return
-    if(!good){receiveHit('wrong');return}
-    update()
-    if(run.unlocked)materials.clear()
-    shownSpell=spell;target.copy(enemy.p.position);stateTo('cast');$('castName').textContent=t('spell'+spell);clock=.001;transition=0;cue('seal',spell)
+    submitAnswer(v)
   }
   $('answers').append(b)
  }
 }
+function submitAnswer(v){
+ unlock()
+ const good=run.submit(v)
+ if(good===undefined)return
+ if(!good){receiveHit('wrong');return}
+ update()
+ if(duel)target.set(boarding(finalTime).x+.1,.097+floorAt(player.x),doorZ-womanAt+reachZ)
+ else{
+  if(run.unlocked)materials.clear()
+  target.copy(enemy.p.position)
+ }
+ shownSpell=spell;stateTo('cast');$('castName').textContent=t('spell'+spell)
+ clock=.001;transition=0;cue('seal',spell)
+}
+function showDigits(){
+ const q=run.active
+ $('problem').textContent=q.a+' × '+q.b+' = '
+ const answer=document.createElement('output')
+ answer.textContent=digits||'?'
+ $('problem').append(answer)
+ $('confirmNumber').disabled=!digits
+}
+function inputDigit(key){
+ if(!duel||state!=='quiz'||paused||orient.matches||languageMenu.open||document.hidden)return
+ if(key==='enter'){if(digits)submitAnswer(Number(digits));return}
+ const next=editAnswer(digits,key)
+ if(next!==digits){digits=next;showDigits();cue('tap')}
+}
+$('numpad').onclick=e=>{
+ const key=e.target.closest('button')?.dataset.key
+ if(key)inputDigit(key)
+}
 // The same carriage stays at the final boarding transform. The station
 // gives way to a scrolling bore. A direct link waits for an audio gesture.
+function trainInfo(){
+ const num=t('car',{n:carNumber(passage.s)})
+ if($('carIndex').textContent!==num)$('carIndex').textContent=num
+ show('carIndex',true)
+ const open=canOpen(passage)
+ if($('slideDoor').hidden===open)show('slideDoor',open)
+}
+function slide(){
+ if(state!=='blackout'||age<control||paused||orient.matches||languageMenu.open||!openNext(passage))return
+ cue('slide');caption();trainInfo()
+}
+$('slideDoor').onclick=slide
 function enterTrain(){
+ passage=aisle()
+
  trainTime=finalTime;open=2
  const {x}=boarding(trainTime)
  player.set(x,1.642+floorAt(x),doorZ-.42)
@@ -255,9 +314,12 @@ function boardDirect(){
 }
 function beginRide(){
  if(!['win','carReady'].includes(state)||paused||orient.matches)return
- unlock();prepareSpeech(['stop','light']);caption()
+ unlock();prepareSpeech(['stop','light','hurt','arrive']);caption()
+ if(!duel)trainRun=run
+ else {duelMode(false);run=trainRun;update()}
+ clock=damage=transition=0;shownSpell=spell
  returnYaw=yaw;returnPitch=pitch;lookX=lookY=0
- enterTrain();stateTo('blackout');last=performance.now()
+ enterTrain();materials.onTrain();stateTo('blackout');last=performance.now()
 }
 $('teaser').onclick=$('enterTrain').onclick=beginRide
 $('leaveTrain').onclick=()=>{
@@ -284,23 +346,65 @@ function rideEvents(dt){
  if(at(reach))cue('cloth')
  if(at(switchOn))cue('torch')
  if(at(10.98))caption('ahead',2.02,'light')
- if(at(13.26))caption('sweep',3.56)
+ if(at(13.26)&&passage.s<1.8)caption('sweep',3.56)
  const before=incident(age-dt).distance,distance=incident(age).distance
  if(Math.floor(distance/7.8)>Math.floor(before/7.8))cue('track')
  if(age>=control){
-  lookX=clamp(lookX+(+keys.has('arrowleft')-keys.has('arrowright'))*dt*1.7,-1.54,1.54)
-  lookY=clamp(lookY+(+keys.has('arrowup')-keys.has('arrowdown'))*dt*1.32,-.94,.83)
+  if(at(control))document.body.classList.add('walking')
+  lookX+=(+keys.has('arrowleft')-keys.has('arrowright'))*dt*1.7
+  const fx=+keys.has('d')-keys.has('a')+moveX
+  const fy=+(keys.has('w')||keys.has('arrowup'))-+(keys.has('s')||keys.has('arrowdown'))-moveY
+  const turn=passage.turn,prior=passage.s
+  if(moveInTrain(passage,dt,fx,fy,lookX))cue('carStep')
+  if(prior<2&&passage.s>=2&&captionKey==='sweep')caption()
+  if(prior<12.8&&passage.s>=12.8&&!passage.heard){passage.heard=true;cue('knock');caption('knock',1.1)}
+  if(!turn&&passage.turn){
+   arrival=age-elapsed
+   caption();duelMode(true);run=redTrial();update()
+   hitText='';clock=damage=transition=0;shownSpell=spell
+   lookX=angleDiff(0,lookX)
+   stateTo('ambush');cue('cloth');cue('chill')
+   return
+  }
+  trainInfo()
+ }
+}
+function retryDoor(){
+ // Return to the first-car door with the previous chapter's settings intact.
+ caption();duelMode(false);run=trainRun;update()
+ clock=damage=transition=lookX=lookY=0;shownSpell=spell
+ passage=aisle();passage.s=18.95;passage.opened=1;passage.progress[0]=1
+ stateTo('blackout');age=17
+ document.body.classList.add('walking');trainInfo();cue('torch')
+}
+function duelEvents(dt){
+ const at=t=>age>=t&&age-dt<t
+ if(state==='ambush'){
+  if(at(.85))cue('knock')
+  if(at(1.66))cue('rush')
+  if(at(2.12)||at(2.57))cue('carStep')
+  if(at(2.25))cue('cloth')
+  if(at(2.9))cue('seal',spell)
+  if(age>=guardTime)ask()
+ }else if(state==='relief'){
+  if(at(.18))caption('wounded',3.67,'hurt')
+  if(at(2.36))cue('relay')
+  if(at(3.62)){cue('depart');cue('rails')}
+  if(at(4.69))caption('nextStation',3.3,'arrive')
+  if(age>=clearTime){caption();cue('railsOff');finish(true)}
  }
 }
 function finish(win){
  stateTo(win?'win':'lost');auto=false
  resultText(win)
- if(win){$('location').textContent=t('aboard');cue('win')}
+ if(win){$('location').textContent=t(duel?'nextStop':'aboard');cue('win')}
 }
 $('speech').onclick=()=>{if(state==='echo'&&!paused&&!orient.matches){caption();finish(true)}}
 function resultText(win){
- $('endPlace').textContent=win?t('aboard'):t('street')
- $('outcome').textContent=t(win?'win':'lost')
+ $('teaser').textContent=t(duel?'repeatTrain':'preview')
+ $('again').textContent=t(duel?(win?'toStart':'retryFight'):'again')
+ $('endPlace').textContent=t(duel?(win?'nextStop':'redWoman'):win?'aboard':'street')
+ $('outcome').textContent=t(win?(duel?'sealed':'win'):'lost')
  $('report').textContent=t('report',{d:run.done,n:run.problems.length,e:run.errors,a:run.timeouts})
 }
 function nextMob(){
@@ -432,7 +536,8 @@ function advance(dt,realDt){
  }
  if(state==='boarding')boardTrain(dt)
  if(state==='blackout')rideEvents(dt)
- if(state==='quiz'){
+ if(duel)duelEvents(dt)
+ if(state==='quiz'&&age>0){
    const expired=timer.advance(realDt)
    updateTime()
    if(expired){run.timeout();receiveHit('timeout')}
@@ -447,7 +552,7 @@ function advance(dt,realDt){
  }
  if(state==='hunt'||state==='escape')move(dt)
  if(state==='hunt')chase(dt)
- if(state==='attack'||state==='quiz'){
+ if(!duel&&(state==='attack'||state==='quiz')){
   const r=enemy.p.position
   if(state==='quiz'){yaw=atan(player.x-r.x,player.z-r.z);pitch=-.088}else focus(r.x,r.z,-.088,dt,10)
   if(state==='attack'&&age>=.62)ask()
@@ -456,7 +561,14 @@ function advance(dt,realDt){
    clock=age*.85
    if(clock>=.91&&clock-dt*.85<.91)cue('launch',spell)
    if(clock>=1.31&&clock-dt*.85<1.31)cue('hit',spell)
-   if(clock>=2.36)nextMob()
+   if(clock>=2.36){
+    if(!duel)nextMob()
+    else{
+     clock=0
+     if(run.unlocked){stateTo('relief');cue('door')}
+     else ask()
+    }
+   }
  }
  if(state==='escape'){open+=dt*1.25;materials.area(player.x,true)}
  audioState(false,clamp((player.x-4)/6))
@@ -474,11 +586,35 @@ function draw(){
  if(idle)yaw=0
  const stable=idle||s==='story'&&age>=5||wait||s==='hunt'&&!moving&&!drag||cast
  const tap=go?Math.abs(bob):0
- const ride=s==='blackout'||s==='carReady'?incident(s==='carReady'?0:age):null
+ const pose=duel?encounter(s,age,elapsed,clock,run.done,passage):null
+ const ride=pose?incident(arrival+elapsed):s==='blackout'||s==='carReady'?incident(s==='carReady'?0:age):null
  if(ride){
-  const x=boarding(finalTime).x
-  player.set(x+ride.x,1.642+floorAt(x)+ride.y,doorZ-.42+ride.z)
-  yaw=ride.yaw+lookX;pitch=ride.pitch+lookY
+  const x=boarding(finalTime).x,stride=passage.bob
+  const approach=smooth((passage.s-womanAt+6.92)/5.13)
+  ride.aisle=passage
+  ride.stride=stride
+  ride.aimX+=stride*.009
+  ride.aimY+=Math.abs(stride)*.011
+  player.set(x+.1+passage.x+ride.x,1.642+floorAt(x)+ride.y+.025*Math.abs(stride),doorZ-passage.s+ride.z)
+  yaw=ride.yaw+lookX;pitch=clamp(ride.pitch+lookY-.198*approach*Math.max(0,cos(yaw)),-1.25,1.02)
+  if(pose){
+   const f=pose.focus
+   player.set(x+.1+pose.x,1.642+floorAt(x)+pose.y,doorZ-pose.s)
+   yaw=lerp(yaw,0,f)
+   pitch=lerp(pitch,pose.pitch,f)
+   ride.roll=pose.roll;ride.raise=1-pose.stow;ride.beam=pose.beam
+   ride.speed=pose.speed;ride.distance=pose.track
+   ride.light=pose.lit;ride.red=pose.red
+   ride.aimY+=.017*f+.075*pose.walk-.112*pose.fall
+   if(s==='quiz'){
+    const urgency=smooth((5-timer.remaining)/5)
+    ride.red+=urgency*.18*(1+sin(elapsed*8))
+    pose.eyes+=urgency*.36
+   }
+   ride.stride*=1-f
+  }
+  ride.lateral=player.x-x-.1
+  ride.depth=doorZ-player.z
  }
  if(!ride&&s!=='bite'&&s!=='boarding'&&s!=='echo'&&s!=='win')player.y=1.55+floorAt(player.x)+(stable?0:.009*sin(elapsed*1.9))+tap*.048
  if(s==='bite')player.copy(from)
@@ -492,7 +628,7 @@ function draw(){
     m===enemy&&s==='strike'?age:0,m===enemy&&s==='bite'?age:0,(run.errors+run.timeouts)%2)
  }
  const exterior=player.x<6.3||player.x<doorX+landing+1&&sin(yaw)>-.83
- if(s==='bite'){
+ if(s==='bite'&&!duel){
   const approach=smooth(age/.79),snap=smooth((age-.73)/.22)
   const mouth=enemy.mouth(),distance=.35-.195*snap
   const eye=mouth.clone().add(new Vector3(sin(yaw)*distance,.043-.089*snap,cos(yaw)*distance))
@@ -501,8 +637,9 @@ function draw(){
  }
  evacuate(age,s==='story'&&chapter===0)
  environment(elapsed,open,player.x,exterior,trainTime,ride)
+ witness(ride,pose,elapsed)
  phone(ride)
- hands(elapsed,shownSpell,clock,go||s==='boarding'?bob:0,(ride?3.12:s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0),damage,sin(transition/.48*PI)**2)
+ hands(elapsed,shownSpell,clock,go||s==='boarding'?bob:0,(pose?pose.lift+(wait?.48:0):ride?3.12:s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0),damage,sin(transition/.48*PI)**2)
  const flash=ritual(clock,spell,target)
  paint(elapsed,flash,flashColors[spell],damage,!exterior,stable&&!shake,ride)
  layers(elapsed,clock,spell,player.x<5.32,target)
@@ -524,7 +661,7 @@ function draw(){
  present()
 }
 function release(){
- pad=drag=null;moveX=moveY=0;keys.clear();knob.style.transform=''
+ touchDoor=pad=drag=null;moveX=moveY=0;keys.clear();knob.style.transform=''
 }
 function resizeScene(){
  if(orient.matches){release();audioState(true,0);if(ui.open)ui.close();return}
@@ -534,7 +671,7 @@ function resizeScene(){
 window.addEventListener('resize',resizeScene)
 orient.addEventListener('change',resizeScene)
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){release();audioState(true,0);if(!languageMenu.open&&['blackout','story','hunt','quiz','cast','attack','escape','boarding','echo','bite','strike'].includes(state))pause()}
+ if(document.hidden){release();audioState(true,0);if(!languageMenu.open&&['ambush','relief','blackout','story','hunt','quiz','cast','attack','escape','boarding','echo','bite','strike'].includes(state))pause()}
  last=performance.now()
 })
 document.addEventListener('keydown',e=>{
@@ -542,6 +679,18 @@ document.addEventListener('keydown',e=>{
  if(orient.matches||paused||languageMenu.open||e.ctrlKey||e.metaKey||e.altKey)return
  let k=e.key.toLowerCase()
  if(k==='escape'||k==='p'){pause();return}
+ if(duel&&state==='quiz'){
+  if(/^Numpad[0-9]$/.test(e.code))k=e.code.slice(-1)
+  if(e.code==='NumpadEnter')k='enter'
+  if(/^[0-9]$/.test(k)||['enter','backspace','delete'].includes(k)){
+   e.preventDefault();if(!e.repeat)inputDigit(k);return
+  }
+  if(['q','w','e'].includes(k)){e.preventDefault();select('qwe'.indexOf(k));return}
+  return
+ }
+ if(state==='blackout'&&['e','enter',' '].includes(k)&&canOpen(passage)){
+  e.preventDefault();if(!e.repeat)slide();return
+ }
  if(state==='carReady'&&(k==='enter'||k===' ')){e.preventDefault();beginRide();return}
  if(state==='echo'&&(k==='enter'||k===' ')){e.preventDefault();caption();finish(true);return}
  if(state==='story'){
@@ -551,7 +700,7 @@ document.addEventListener('keydown',e=>{
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
   e.preventDefault();if(state==='ready'){start();return}keys.add(k)
  }
- if('123'.includes(k)&&k.length===1)select(Number(k)-1)
+ if(!duel&&'123'.includes(k)&&k.length===1)select(Number(k)-1)
  if(state==='quiz'&&'zxcv'.includes(k)&&!e.repeat)$('answers').children['zxcv'.indexOf(k)]?.click()
  if((k==='enter'||k===' ')&&state==='ready'&&e.target.tagName!=='BUTTON'){e.preventDefault();start()}
 })
@@ -559,19 +708,22 @@ window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 window.addEventListener('blur',release)
 can.onpointerdown=e=>{
  if(!['hunt','escape'].includes(state)&&!(state==='blackout'&&age>=control)||drag||paused)return
+ if(state==='blackout'&&canOpen(passage)&&Math.abs(e.clientX-innerWidth*.5)<innerHeight*.39&&Math.abs(e.clientY-innerHeight*.5)<innerHeight*.4&&cos(yaw)>.78)touchDoor=e
  drag=e;can.setPointerCapture(e.pointerId)
 }
 can.onpointermove=e=>{
  if(!drag||drag.pointerId!==e.pointerId)return
  if(state==='blackout'){
-  lookX=clamp(lookX-(e.clientX-drag.clientX)*2.85/innerWidth,-1.54,1.54)
+  if(touchDoor&&Math.hypot(e.clientX-touchDoor.clientX,e.clientY-touchDoor.clientY)>9)touchDoor=null
+  lookX-=(e.clientX-drag.clientX)*2.85/innerWidth
   lookY=clamp(lookY-(e.clientY-drag.clientY)*1.91/innerHeight,-.94,.83);drag=e
   return
  }
  yaw-=(e.clientX-drag.clientX)*2.6/innerWidth
  pitch=clamp(pitch-(e.clientY-drag.clientY)*1.64/innerHeight,-.92,.92);drag=e
 }
-can.onlostpointercapture=()=>drag=null
+can.onpointerup=e=>{if(touchDoor?.pointerId===e.pointerId)slide()}
+can.onlostpointercapture=()=>{touchDoor=null;drag=null}
 function setPad(e){
  const r=stick.getBoundingClientRect()
  moveX=(e.clientX-r.left-r.width/2)/(r.width*.34);moveY=(e.clientY-r.top-r.height/2)/(r.height*.34)

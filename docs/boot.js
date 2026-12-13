@@ -1,4 +1,4 @@
-import {localize} from './locale.js?v=8'
+import {localize} from './locale.js?v=9'
 if(new URLSearchParams(location.search).get('chapter')==='2'){
  const intro=document.getElementById('loading')
  intro.querySelector('div').dataset.msg='blackout'
@@ -9,7 +9,7 @@ if(new URLSearchParams(location.search).get('chapter')==='2'){
 localize()
 // Load both subsets before the first scene's signs and spell textures are rasterized.
 await Promise.allSettled(['Iansui','"WenKai Extra"'].map(f=>document.fonts.load('16px '+f)))
-try{await import('./game.js?v=8')}
+try{await import('./game.js?v=9')}
 catch(error){
  console.error(error)
  const retry=document.getElementById('retry')

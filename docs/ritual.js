@@ -1,4 +1,4 @@
-import {ctx as c,dims,PI,art,rnd,smooth,lerp,clamp,main,view,hand,group,xy,light,mesh,flat,tex,canvas,Vector3,project,cam} from './engine.js?v=8'
+import {ctx as c,dims,PI,art,rnd,smooth,lerp,clamp,main,view,hand,group,xy,light,mesh,flat,tex,canvas,Vector3,project,cam} from './engine.js?v=9'
 const TAU=2*PI,palette=[0xffb52e,0x46baff,0xff4010],tones=['#ffab20','#56bfff','#ff460d']
 export const flashColors=[[255,166,44],[107,181,255],[255,63,7]]
 const glyph=canvas(768,768,(x,w)=>{
@@ -30,8 +30,8 @@ const cards=Array.from({length:9},()=>{
  light(p,0,0,.04,.62,.99,0xffae11,.62)
  return p
 })
-import {makeFire} from './flame.js?v=8'
-import {trails} from './trails.js?v=8'
+import {makeFire} from './flame.js?v=9'
+import {trails} from './trails.js?v=9'
 const fire=makeFire(root)
 let origin=new Vector3(),dest=new Vector3()
 export function ritual(clock,spell,target){
@@ -40,11 +40,11 @@ export function ritual(clock,spell,target){
  if(!t)return 0
  const join=smooth((t-.26)/.42)*(1-smooth((t-.89)/.4)),flight=smooth((t-.88)/.54),burst=smooth((t-1.3)/.23)*(1-smooth((t-1.66)/.65)),color=palette[spell]
  origin.set(0,-.025,-.65).applyQuaternion(cam.quaternion).add(cam.position)
- dest.copy(target).y=1.2
+ dest.copy(target).y+=1.2
  seal.opacity=join*(spell?.26:.3);seal.rotation.z=-t*1.73;seal.scale.setScalar(.25+.8*join+flight*.94);seal.color=color
  circle.position.copy(dest);circle.position.add(new Vector3(0,0,.13).applyQuaternion(cam.quaternion));circle.quaternion.copy(cam.quaternion);circle.rotateZ(t*1.43)
  circle.scale.setScalar(.6+.62*smooth((t-1.14)/.73));circle.opacity=spell?burst*.35:burst;circle.color=color
- ground.position.copy(target);ground.position.y=.026;ground.rotation.z=t*2.41
+ ground.position.copy(target);ground.position.y+=.026;ground.rotation.z=t*2.41
  ground.opacity=smooth((t-.56)/.58)*(1-smooth((t-1.74)/.61));ground.scale.setScalar(.5+.93*flight);ground.color=color
  hitGlow.position.lerpVectors(origin,dest,flight);hitGlow.color=color
  hitGlow.opacity=.14*join+burst*(spell===2?.43:.88);hitGlow.scale.setScalar(.15+.86*flight)
@@ -88,7 +88,7 @@ export function layers(time,clock,spell,outside,target,weather=true){
  }
  const t=clock
  if(t>0){
-   let {x,y,k}=project(target.x,1.18,target.z),col=tones[spell]
+   let {x,y,k}=project(target.x,target.y+1.18,target.z),col=tones[spell]
    let boom=t-1.3
    c.lineCap='round';c.lineJoin='round'
    if(t<1.27){

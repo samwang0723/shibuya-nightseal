@@ -25,6 +25,7 @@ uniform int flags;
 in vec3 eye;
 uniform mat3 basis;
 uniform vec3 lamps;
+uniform vec2 aisle;
 uniform vec3 torch;
 in vec2 vUV;
 in vec4 vTint;
@@ -55,11 +56,13 @@ void main(){
     // Reconstruct a ray from the phone lens to each fragment. A hand-held
     // source falls off with depth and has different parallax at every seat.
     vec3 q=basis*vec3(eye.xy,-eye.z);
+    q.x+=aisle.x;
+    q.z-=aisle.y;
     float side=abs(q.x);
     float phase=fract((q.z-.81)/3.16+.5)-.5;
     vec3 delta=vec3(side-1.15,q.y-.68,phase*3.16);
     float nearLamp=1./(1.+dot(delta,delta)*2.25);
-    vec3 end=q-vec3(0.,.54,-5.89);
+    vec3 end=vec3(q.xy-vec2(0.,.54),mod(q.z+6.36+6.9,13.8)-6.9);
     float pool=.192+1.35*nearLamp+1.04/(1.+dot(end,end)*2.6);
     vec2 ray=(eye.xy-vec2(.22,-.16))/max(.3,eye.z-.21)-torch.xy+vec2(.044,-.032);
     float r2=dot(ray,ray);
@@ -235,6 +238,7 @@ export function createGPU(){
   gl.uniform1f(world.fog,fog)
   if(ride){
    gl.uniformMatrix3fv(world.basis,false,[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]])
+   gl.uniform2f(world.aisle,ride.lateral||0,ride.depth||0)
    gl.uniform3f(world.lamps,ride.light,ride.red,ride.beam)
    gl.uniform3f(world.torch,ride.aimX,ride.aimY,ride.travelLight)
   }else gl.uniform3f(world.lamps,-1,0,0)

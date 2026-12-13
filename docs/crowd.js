@@ -1,6 +1,6 @@
-import {volume} from './actors.js?v=8'
-import {art,tex,group,flat,canvas,PI,smooth,clamp} from './engine.js?v=8'
-import {cue} from './sound.js?v=8'
+import {volume} from './actors.js?v=9'
+import {art,tex,group,flat,canvas,PI,smooth,clamp} from './engine.js?v=9'
+import {cue} from './sound.js?v=9'
 
 const atlas=tex(art.evacuees,true),crowd=group()
 const shade=tex(canvas(96,96,g=>{
@@ -92,3 +92,4 @@ export function evacuate(time,active){
  crowd.visible=active
  if(active)for(const animate of runners)animate(time)
 }
+export {atlas as passengerTexture,atlasRigs}

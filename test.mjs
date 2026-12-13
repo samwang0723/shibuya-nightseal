@@ -227,7 +227,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading keeps six levels, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','creatures','distance','sky','claw','depot','arcade','surfaces','aisle','train','vinyl','car']
+ const names=['evacuees','mudra','store','creatures','distance','sky','claw','depot','arcade','surfaces','aisle','train','vinyl','car','crimson']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -264,6 +264,8 @@ test('staged loading keeps six levels, does no work at the gates, and recovers a
  for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready()}
  assert.deepEqual(transfers.slice(before),['train','vinyl','car'])
  assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
+ s.onTrain();await ready()
+ assert.deepEqual(levels,new Set(['vinyl','mudra','evacuees','car','surfaces','crimson']))
  s.area(5,true);s.area(0);await ready()
  assert.deepEqual(levels,new Set(names.slice(0,6)))
 })
@@ -382,4 +384,160 @@ test('the phone grip has no talisman geometry or out-of-range faces',()=>{
  assert.equal(data.length,8+14*n+6*f)
  for(let i=0;i<n;i++)assert(data.readUint16LE(10+14*i)>685)
  for(let i=0;i<3*f;i++)assert(data.readUint16LE(8+14*n+2*i)<n)
+})
+
+import {redTrial,sealSeconds,editAnswer} from './docs/rules.js'
+import {aisle,doors,canOpen,openNext,moveInTrain,doorFraction,carNumber,womanAt} from './docs/crossing.js'
+import {encounter,guardTime,clearTime} from './docs/encounter.js'
+import {pendulum} from './docs/pendulum.js'
+import {sealPhase} from './docs/poses.js'
+test('doors require proximity and travel, not just an input, in either frame-rate range',()=>{
+ for(const fps of [12,30,60,120]){
+  const p=aisle(),walk=(t,s=0,f=1)=>{for(let n=0;n<t*fps;n++)moveInTrain(p,1/fps,s,f,0)}
+  assert.equal(carNumber(p.s),3)
+  for(let i=0;i<2;i++){
+   assert(!openNext(p))
+   walk(10)
+   assert.equal(p.s,doors[i]-.64)
+   assert(canOpen(p)&&openNext(p))
+   assert(!openNext(p))
+   walk(.71)
+   assert.equal(p.s,doors[i]-.64)
+   assert(doorFraction(p,i)<1)
+   walk(1.08)
+   assert.equal(carNumber(p.s),2-i)
+   assert.equal(doorFraction(p,i),1)
+   assert(!p.turn)
+  }
+  walk(4)
+  assert(p.turn>0&&!canOpen(p))
+  assert(p.s<womanAt)
+  walk(20,0,-1)
+  assert.equal(carNumber(p.s),3)
+  walk(4,1,0)
+  assert(p.x<.51)
+ }
+})
+test('woman in red uses ten distinct typed facts, no distractors and a fresh 20s deadline',()=>{
+ const g=redTrial()
+ assert.equal(g.problems.length,10)
+ assert.equal(new Set(g.problems.map(q=>q.a+','+q.b)).size,10)
+ assert(g.problems.every(q=>q.a>=2&&q.b>=2&&q.a<=10&&q.b<=10&&!('choices' in q)))
+ const q=g.active,clock=new QuestionTimer(sealSeconds)
+ assert.equal(clock.duration,20)
+ assert(!clock.advance(19.999))
+ assert(clock.advance(.002))
+ assert(!clock.advance(22))
+ g.timeout();assert.equal(g.hp,75)
+ for(const v of [NaN,'',null,-1,3.21,1000])assert.equal(g.submit(v),undefined)
+ for(const v of [0,0])assert.equal(g.submit(v),false)
+ assert.equal(g.hp,25);assert.equal(g.active,q)
+ for(let i=0;i<10;i++){assert(!g.unlocked);assert.equal(g.submit(g.active.product),true)}
+ assert(g.unlocked)
+ assert.equal(new QuestionTimer().duration,10)
+})
+test('answer pad accepts 100 and edits without ever interpreting a blank as zero',()=>{
+ const enter=(...keys)=>keys.reduce(editAnswer,'')
+ assert.equal(enter('1','0','0','0'),'100')
+ assert.equal(enter('0','0','1','9','backspace','2'),'12')
+ assert.equal(enter('2','delete','e','-','.'),'')
+ assert.equal(enter('backspace'),'')
+})
+test('the head leads the torso, then the player retreats before raising both hands',()=>{
+ const pose=(s,t,c=0,h=0)=>encounter(s,t,0,c,h,{x:.4,s:womanAt-3.2})
+ const turn=pose('ambush',1),contact=pose('ambush',2.21),guard=pose('ambush',guardTime)
+ assert(turn.turn>turn.twist&&turn.twist>turn.rise)
+ assert(contact.lunge>.9&&contact.stow<.1&&contact.lift>3)
+ assert(guard.s<contact.s&&guard.stow===1&&guard.lift===0)
+ assert(pose('strike',.4).z>guard.z+1.5)
+ assert(pose('cast',1.7,1.45,8).recoil>.92)
+ assert(pose('relief',clearTime,0,10).speed===1)
+ for(let i=0;i<400;i++){
+  const p=pose('ambush',i/100)
+  assert(womanAt-p.s-p.z>.56)
+  assert(p.stow===1||p.lift>=3)
+ }
+})
+test('fabric springs have bounded animation at low FPS and settle after a pause',()=>{
+ for(const dt of [.115,1/24,1/60,1/120]){
+  const f=pendulum(15,.45,.27)
+  f(0,dt)
+  for(let i=0;i<2/dt;i++)assert(Math.abs(f(1,dt))<=.27)
+  assert(Math.abs(f(1,dt))<.0001)
+  assert.equal(f(0,1),0)
+ }
+})
+test('one wrist remains in frame while the opposite hand turns over',()=>{
+ for(let i=0;i<2250;i++){
+  const l=sealPhase(i/1000,0),r=sealPhase(i/1000,1)
+  assert(Math.min(l.dip,r.dip)<.7)
+ }
+})
+test('Blender face has bounded UVs, two distinct expressions and valid triangle indices',()=>{
+ const b=readFileSync('docs/red-face.bin')
+ const n=b.readUInt32LE(0),f=b.readUInt32LE(4)
+ assert(n>4000&&f>9000)
+ assert.equal(b.length,8+n*48+f*6)
+ const strength=[0,0]
+ for(let i=0;i<n;i++){
+  const offset=8+i*48
+  const x=Array.from({length:12},(_,k)=>b.readFloatLE(offset+k*4))
+  assert(x.every(Number.isFinite))
+  assert(x[3]>.79&&x[3]<.89&&x[4]>0&&x[4]<.2)
+  for(let j=0;j<2;j++)strength[j]+=Math.abs(x[7+j*3])
+ }
+ assert(strength.every(v=>v>.1))
+ for(let i=0;i<f*3;i++)assert(b.readUInt16LE(8+n*48+i*2)<n)
+})
+test('MPFB hand keeps shared topology and stays in the dedicated skin patch for all poses',()=>{
+ const file=readFileSync('docs/crimson-hand.bin')
+ const n=file.readUInt32LE(0),f=file.readUInt32LE(4)
+ assert(n>1000&&f>2000)
+ assert.equal(file.length,8+56*n+6*f)
+ const travel=[0,0]
+ for(let i=0;i<n;i++){
+  const v=Array.from({length:14},(_,k)=>file.readFloatLE(8+56*i+4*k))
+  assert(v.every(Number.isFinite))
+  assert(v[0]>0&&v[0]<.744&&v[1]>.879&&v[1]<.995)
+  for(let j=2;j<14;j+=4){
+   assert(Math.hypot(v[j],v[j+1],v[j+2])<.22)
+   assert(v[j+3]>0&&v[j+3]<1.3)
+   if(j>2)travel[(j-6)/4]+=Math.abs(v[j+2]-v[j-2])
+  }
+ }
+ assert(travel.every(t=>t>1))
+ for(let i=0;i<f*3;i++)assert(file.readUInt16LE(8+56*n+2*i)<n)
+})
+import {frames} from './docs/lettering.js'
+test('all shop and station signs have non-overlapping, inset lettering in all languages',()=>{
+ for(const key of ['lock','stairs','shelter']){
+  for(const text of strings[key])assert(frames[text],text)
+ }
+ const rects=Object.values(frames)
+ for(const [i,[l,t,r,b]] of rects.entries()){
+  assert(l>=5&&t>=5&&l<r&&t<b&&r<=4091&&b<=2727)
+  for(const [x,y,u,v] of rects.slice(0,i))assert(x>=r||y>=b||l>=u||t>=v)
+ }
+})
+test('three Blender bodies have independent bite poses, bounded sleeve UVs and complete meshes',()=>{
+ const file=readFileSync('docs/shibuya.bin')
+ let offset=0
+ for(let person=0;person<3;person++)for(let part=0;part<10;part++){
+  const n=file.readUInt32LE(offset),faces=file.readUInt32LE(offset+4)
+  offset+=8
+  const count=part===1?8:6
+  assert(n>100&&faces>n)
+  let movement=0
+  for(let i=0;i<n;i++){
+   const data=Array.from({length:count},(_,j)=>file.readFloatLE(offset+4*j))
+   assert(data.every(Number.isFinite))
+   for(const uv of data.slice(3,5))assert(uv>=0&&uv<=1)
+   if(part>=6)assert(person===2?data[3]<.75:data[3]>.75)
+   if(part===1)movement=Math.min(movement,data[6])
+   offset+=count*4
+  }
+  if(part===1)assert(movement<-.018)
+  for(let i=0;i<faces*3;i++,offset+=2)assert(file.readUInt16LE(offset)<n)
+ }
+ assert.equal(offset,file.length)
 })

@@ -1,0 +1,24 @@
+# 第一章角色與燈牌
+
+## Blender 4.3.2
+
+- [男主雙手](mudra.blend) 包含六種手型和手機握姿。從已確認的手繪輪廓取樣，再以 Blender BMesh 細分指節，調整指甲邊緣、手背肌腱、掌厚及袖口。投影輪廓與 UV 維持原畫座標，握符和握手機分別建立拇指深度。手指的關節角度、天雷與業火的雙手合印及施法時序由遊戲即時計算。兩個合印各自沿用 [雙五雷指](../concepts/double-thunder.png) 和 [尾火虎](../concepts/tiger.png) 的手繪研究。
+- [街頭三人](shibuya.blend) 包含三具帶 UV 的分段身體，頭部各有獨立咬合變形。肩、肘、膝、頸的階層和步態在遊戲組裝，手腕接 [MPFB 烘焙的掌指網格](../02/crimson-hand.blend)。可動作的部分可參考 [姿勢程式](../../docs/actors.js)。
+- [掌紋與衣袖](../../docs/art/4k/claw.webp) 由 [材質產生器](../../tools/weave.cpp) 逐像素計算，原生 4096 × 4096。左側為皮膚、指節和指尖，右側兩條布料沿手臂圓周展開。手機版由母版縮小。
+- [商店與地下街燈牌](../../docs/art/chapter01/wayfinding.webp) 為 4096 × 2732 字型輪廓排版。以芫荽為主，缺少的簡體字用霞鶩文楷補齊。WebGL 在載入時將整份圖集上傳一次。軟體繪圖保留縮小的多層貼圖。店名、樓梯、避難所、站名和餐飲招牌各取圖集的一區。光暈在燈箱後方。
+- 車門旁的隔板以車廂局部座標製作，弧面、包邊、握把與座椅端面分離。握把下端埋入隔板，上端接到吊環橫桿。參考 [東京地下鐵 08 系車內照片](https://hobbyhunter.main.jp/interior/east/t_metro/metro011.html)，保留遊戲的綠色座椅與金屬車門。
+- 第一章人物正面、男主袖口與手背等沿用既有圖集。詳細原畫尺寸見 [專案說明](../../README.md)。4K 引擎畫面、4K 圖集和單張原畫的解析度分別記錄。
+
+## 重製
+
+從專案根目錄以獨立 Blender 批次行程重製。手型程式需要 NumPy、SciPy、ImageMagick 及 Blender。燈牌需要 ReportLab、PyMuPDF、ImageMagick 和兩套完整字型。
+
+```sh
+python3 tools/hand-model.py
+blender -b --factory-startup --python-exit-code 1 --python tools/shibuya.py
+python3 tools/wayfinding.py /path/to/Iansui.ttf /path/to/LXGWWenKai-Regular.ttf
+c++ -std=c++17 -O3 tools/weave.cpp -o /tmp/weave
+/tmp/weave claw > /tmp/palm.ppm
+magick /tmp/palm.ppm -quality 93 docs/art/4k/claw.webp
+magick /tmp/palm.ppm -resize '768x768!' -quality 92 docs/art/claw.webp
+```

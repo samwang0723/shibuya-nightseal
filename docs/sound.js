@@ -77,6 +77,19 @@ export function cue(name,n=0){
   rolling=true;setMix();break
  case 'railsOff':
   rolling=false;setMix();break
+ case 'carStep':
+  tone(108,.149,.156,.012,'sine',48);hiss(1450,190,.17,.118);hiss(650,135,.13,.21,.079);break
+ case 'slide':
+  tone(670,.084,.124,0,'sine',226);hiss(1940,239,.42,.15)
+  hiss(323,1029,.48,.75,.123,1.76,.21);tone(123,.142,.75,.115,'triangle',59,.38)
+  tone(174,.27,.3,.94,'sine',44);hiss(1900,320,.25,.169,.96);break
+ case 'rush':
+  hiss(1280,134,.52,.68,.05,1.7,.16);tone(132,.26,.58,.13,'triangle',29)
+  for(const f of [357,375,708,1440])tone(f,.052,.94,.08,'sawtooth',.41*f,.21)
+  break
+ case 'chill':
+  for(const f of [147,152,444,792,892])tone(f,.052,2.17,.52,'sine',f*1.171,.36)
+  hiss(431,5200,.116,1.38,0,1.77,.89);break
  case 'track':
   for(const d of [0,.118]){tone(86,.135,.22,d,'sine',47);hiss(395,106,.29,.149,d)}break
  case 'brake':
@@ -143,7 +156,7 @@ let line=null,voiceBus
 function loadVoice(key){
  if(!voices.has(key)){
   const ctx=ac
-  voices.set(key,fetch('./voice/'+key+'.mp3?v=8').then(r=>{
+  voices.set(key,fetch('./voice/'+key+'.mp3?v=9').then(r=>{
    if(!r.ok)throw Error(key)
    return r.arrayBuffer()
   }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{voices.delete(key);return null}))

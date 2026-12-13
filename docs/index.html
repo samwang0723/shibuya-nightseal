@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#05080b">
-<link rel="preload" as="font" href="fonts/Iansui.woff2?v=8" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="fonts/Iansui.woff2?v=9" type="font/woff2" crossorigin>
 <title>夜行｜澀谷封魔錄</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body data-mode="ready">
 <canvas id="world" data-label="world" aria-label="第一人稱澀谷雨夜街景"></canvas>
@@ -22,7 +22,7 @@
   </svg>
   <div class="stats"><div class="hp"><b><span data-msg="hp">生命</span></b><span><strong id="hp">100</strong> / 100</span></div>
   <div class="life"><div id="bar"></div></div>
-  <div class="count"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 18C1 16 2 6 5 4Q12-1 19 4C22 6 23 16 18 18L17 22H7ZM10 22V19M14 22V19"/><path d="M6 10l4 2c-1 4-5 3-4-2m12 0-4 2c1 4 5 3 4-2" fill="currentColor"/></svg><span data-msg="kills">擊退</span> <strong id="kills">0</strong><span>/</span><span id="max">10</span></div></div>
+  <div class="count"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 18C1 16 2 6 5 4Q12-1 19 4C22 6 23 16 18 18L17 22H7ZM10 22V19M14 22V19"/><path d="M6 10l4 2c-1 4-5 3-4-2m12 0-4 2c1 4 5 3 4-2" fill="currentColor"/></svg><span id="killText" data-msg="kills">擊退</span> <strong id="kills">0</strong><span>/</span><span id="max">10</span></div></div>
  </div>
  <div id="place"><i></i><span id="location">澀谷・中心街</span><i></i></div>
  <div class="tools">
@@ -51,7 +51,10 @@
 <section id="quiz" class="center" hidden>
  <div id="quizhead"><div id="qnum"></div><span id="seconds" role="timer"></span></div>
  <div id="timebar"><i></i></div>
- <h1 id="problem"></h1><div id="answers"></div><div id="feedback" aria-live="polite"></div>
+ <h1 id="problem"></h1><div id="answers"></div><div id="numpad" hidden><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+ <button data-key="backspace" data-label="erase"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M11 3h18v18H11L3 12zM16 9l6 6m0-6-6 6"/></svg></button><button data-key="0">0</button>
+ <button data-key="enter" id="confirmNumber" data-label="confirm"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="m7 12 6 6L26 5"/></svg></button>
+ </div><div id="feedback" aria-live="polite"></div>
 </section>
 <div id="route" class="center" hidden><div id="objective"></div><button id="guide">自動前往</button></div>
 <div id="castName" class="center" hidden></div>
@@ -91,8 +94,10 @@
  <div class="actions"><button id="reset" data-msg="restart" hidden>重設試煉</button><button class="red" id="resume">返回</button></div>
 </dialog>
 <div id="speech" role="status" hidden></div>
-<section id="result" hidden class="center"><div class="ornament" id="endPlace"></div><h2 id="outcome"></h2><p id="report"></p><button class="red" id="again" data-msg="again">再玩一局</button><button id="teaser" data-msg="preview">第二章・停電車廂</button></section>
+<section id="result" hidden class="center"><div class="ornament" id="endPlace"></div><h2 id="outcome"></h2><p id="report"></p><button id="teaser" class="red" data-msg="preview">第二章・停電車廂</button><button class="red" id="again" data-msg="again">再玩一局</button></section>
 <button class="center red" id="enterTrain" hidden data-msg="preview">第二章・停電車廂</button>
+<div id="carIndex" class="center" hidden></div>
+<button id="slideDoor" hidden><kbd>E</kbd><span data-msg="slide">打開車廂門</span><i></i></button>
 <button id="leaveTrain" hidden data-msg="back">返回</button>
 <div id="loading"><div data-msg="scene0">末班車之後</div>
  <p data-msg="story0">末班車開走了。人群從你身邊跑過。</p>
@@ -104,6 +109,6 @@
  <h2 data-msg="rotate">請將手機橫放</h2><p data-msg="rotateHint">橫向遊玩，才能看見完整的戰鬥畫面</p>
  <button class="language" data-label="language" aria-haspopup="dialog" aria-controls="languages" aria-label="切換語言"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18M5 6.3Q12 10 19 6.3M5 17.7Q12 14 19 17.7"/></svg><span data-msg="short">繁中</span></button>
 </section>
-<script type="module" src="boot.js?v=8"></script>
+<script type="module" src="boot.js?v=9"></script>
 </body>
 </html>

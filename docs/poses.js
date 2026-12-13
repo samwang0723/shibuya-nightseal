@@ -31,3 +31,15 @@ export function poseAt(spell,side,t,rest){
  }
  return value(i).map((v,n)=>v+(value(i+1)[n]-v)*u*u*(3-2*u)+dt*u*(1-u)*((1-u)*slope(i,n)-u*slope(i+1,n)))
 }
+
+// Each wrist turns below the lower edge on its own beat. One hand stays
+// in view while the other changes from a dorsal to a palm-facing grip.
+export function sealPhase(t,i){
+ const enter=.145+i*.182,leave=1.467+i*.214
+ const palm=t>=enter&&t<leave
+ const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
+ const reach=ease((t-enter)/.246)
+ const sink=ease((t-leave+.184)/.184)
+ const dip=palm?1-reach+sink:t<enter?ease((t-enter+.145)/.145):1-ease((t-leave)/.227)
+ return {palm,dip,reach,sink}
+}

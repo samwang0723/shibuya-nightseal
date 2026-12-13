@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=8'
-import {createGPU} from './gpu.js?v=8'
+import {makeSurface,profiles} from './surface.js?v=9'
+import {createGPU} from './gpu.js?v=9'
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -25,21 +25,21 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=8')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=9')).arrayBuffer())
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
 function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)throw Error('scene memory exhausted');return a}
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=8'
+import {stream} from './materials.js?v=9'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
-await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl'].map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=8';await img.decode();art[name]=img
- if(progress)progress.value=++received/15
+await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','crimson'].map(async name=>{
+ const img=new Image();img.src='./art/'+name+'.webp?v=9';await img.decode();art[name]=img
+ if(progress)progress.value=++received/16
 }))
 export function tex(src,mask=false,mips=true){
   const no=nt++,w=src.width,h=src.height
@@ -67,6 +67,33 @@ export function tex(src,mask=false,mips=true){
   }
   return no
 }
+// Wayfinding remains visible across the five streaming boundaries. The
+// low level is also available on software devices with a fixed WASM heap.
+export async function letteringTexture(){
+ const img=new Image()
+ img.src=gpu?'./art/chapter01/wayfinding.webp?v=9':'./art/wayfinding.webp?v=9'
+ await img.decode()
+ const low=canvas(1536,1024,(c,w,h)=>{
+  c.imageSmoothingQuality='high'
+  c.drawImage(img,0,0,w,h)
+ })
+ const id=tex(low)
+ if(gpu){
+  // Reuse the first transfer slab before streaming begins. Upload RGB5_A1
+  // just once instead of keeping a canvas and a full RGBA mip chain in JS.
+  const w=img.width,h=img.height
+  const band=canvas(w,64),ctx=band.getContext('2d',{willReadFrequently:true})
+  const slab=new Uint8ClampedArray(memory,api.stripe(),w*64*4)
+  for(let y=0;y<h;y+=64){
+   const dh=Math.min(64,h-y)
+   ctx.drawImage(img,0,y,w,dh,0,0,w,dh)
+   slab.set(ctx.getImageData(0,0,w,dh).data)
+   api.pack(0,y*w,w*dh,0)
+  }
+  gpu.upload(id,w,h,new Uint16Array(memory,api.material(0),w*h))
+ }
+ return id
+}
 export const skin=tex(art.creatures,true),hand=tex(art.mudra,true),store=tex(art.store),far=tex(art.distance),train=tex(art.train)
 export const glow=tex(canvas(128,128,(x,w)=>{
  const g=x.createRadialGradient(64,64,0,64,64,64)
@@ -84,9 +111,18 @@ export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){
  return o
 }
 export function xy(root,x,y,z,w,h,tex=0,color=0xffffff,rot=0,uv=[0,0,1,1],flags=0){
- const [a,b,c,d]=uv
- const o=mesh(root,[-w/2,h/2,0,a,b,1,w/2,h/2,0,c,b,1,w/2,-h/2,0,c,d,1,-w/2,-h/2,0,a,d,1],[0,1,2,0,2,3],tex,color,flags)
+ const [a,b,c,d]=tex.uv??uv
+ const o=mesh(root,[-w/2,h/2,0,a,b,1,w/2,h/2,0,c,b,1,w/2,-h/2,0,c,d,1,-w/2,-h/2,0,a,d,1],[0,1,2,0,2,3],tex.id??tex,color,flags)
  o.position.set(x,y,z);o.rotation.y=rot;return o
+}
+export function reletter(o,plate){
+ if(o.plate===plate)return
+ const [a,b,c,d]=plate.uv
+ o.plate=plate
+ o.tex=plate.id
+ const v=o.vertices
+ v[3]=v[21]=a;v[9]=v[15]=c
+ v[4]=v[10]=b;v[16]=v[22]=d
 }
 export function flat(root,x,y,z,w,h,t=0,color=0xffffff,flags=0){
  const o=xy(root,x,y,z,w,h,t,color,0,undefined,flags);o.rotation.x=-PI/2;return o

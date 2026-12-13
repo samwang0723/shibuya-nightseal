@@ -1,7 +1,7 @@
-import {lastTrain} from './car.js?v=8'
-import {art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=8'
-import {strings} from './locale.js?v=8'
-import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js?v=8'
+import {lastTrain} from './car.js?v=9'
+import {reletter,art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=9'
+import {strings} from './locale.js?v=9'
+import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js?v=9'
 
 const S=PI/2,steel=0x435057,ink=0x19272c
 const aisle=tex(art.aisle),arcade=tex(art.arcade),depot=tex(art.depot),surfaces=tex(art.surfaces)
@@ -32,7 +32,7 @@ function litSign(p,y,z,w,h,texture,top){
  const sign=xy(p,0,y,z+.092,w,h,texture)
  sign.gain=1.04
  for(const d of [-1,1])rod(p,[w*.41*d,y+h*.5,z],[w*.41*d,top,z],.016,steel)
- light(p,0,y,z+.15,w*1.68,h*2,0x47ffd0,.13)
+ light(p,0,y,z+.025,w*1.68,h*2,0x47ffd0,.16)
  return sign
 }
 function jointWall(p,d,x,z,y,w,h,uv=wall,col=0xa5c1c6){
@@ -95,6 +95,11 @@ export function interiors(city,shop,label){
   box(side,0,top,.012,w+.09,.09,.19,ink)
   box(side,0,top-.043,.11,w,.012,.01,0x9de4ec)
   panel(side,0,top+.215,-.09,w,.4,surfaces,uv(0,698,754,80),0x9cced6)
+  const products=label(drinks?'飲み物':'お弁当')
+  for(const x of [-1.62,1.62]){
+   box(side,x,top+.212,-.048,1.53,.355,.082,ink)
+   xy(side,x,top+.212,-.004,1.47,.323,products)
+  }
   const poster=d<0?1:2
   panel(room,d*1.935,1.1,-1.028,.56,1.13,arcade,flyer(poster))
   panel(room,d*1.88,1.23,-.14,.64,2.38,store,uv(825,679,77,333),0x7fafc4,PI)
@@ -178,6 +183,9 @@ export function interiors(city,shop,label){
     light(wallPanel,x,2.12,.23,2.24,2.74,0xff6915,.38)
     light(wallPanel,x,2.4,.25,2.7,.096,0xff9958,.37)
    }
+   // Cover the whole lettering area, leaving the original wood and fabric surround.
+   xy(wallPanel,-2.656,2.387,.049,3.34,.627,label('立喰そば'))
+   xy(wallPanel,3.629,2.393,.039,3.31,.566,label('さくら花店'))
    const menu=group(wallPanel,-.81,0,.69);menu.rotation.y=.38
    box(menu,0,.58,0,.63,1.16,.135,0x55321f)
    panel(menu,0,.6,.074,.603,1.07,arcade,[.4,.17,.463,.457])
@@ -186,6 +194,10 @@ export function interiors(city,shop,label){
    box(wallPanel,.72,.763,.134,5.24,1.51,.297,ink)
    panel(wallPanel,.72,.763,.29,5.24,1.51,arcade,[.351,.711,.761,.997])
    panel(wallPanel,.72,2.131,.087,5.27,1.176,arcade,[.351,.505,.761,.712])
+   for(let i=0;i<6;i++){
+    const key=i===2?'定期券':i===3?'チャージ':'きっぷ'
+    xy(wallPanel,-1.24+i*.859,1.31,.296,.608,.196,label(key))
+   }
    for(let i=-1;i<=1;i++)light(wallPanel,.74+i*1.67,2.31,.14,2.9,2.4,0x6ebdfc,.18)
    light(wallPanel,5.65,2.23,.12,1.57,1.68,0xff1709,.53)
   }
@@ -259,7 +271,7 @@ export function interiors(city,shop,label){
  xy(platform,0,2.598,-gate-4.995,2.86,.46,name,0xffffff,PI)
  return function update(x,locale,boardingTime,ride){
   station.position.z=doorZ+animateTrain(boardingTime,ride)
-  down.tex=downLabels[locale];shelter.tex=platformLabels[locale]
+  reletter(down,downLabels[locale]);reletter(shelter,platformLabels[locale])
   station.visible=x>doorX-4
   trainMount.visible=x>doorX+.4
   platform.visible=!ride&&trainMount.visible

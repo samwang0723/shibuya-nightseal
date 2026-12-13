@@ -1,5 +1,5 @@
-import {ctx as c,dims,PI,lerp,smooth,clamp} from './engine.js?v=8'
-import {tips} from './actors.js?v=8'
+import {ctx as c,dims,PI,lerp,smooth,clamp} from './engine.js?v=9'
+import {tips} from './actors.js?v=9'
 const tau=PI*2,colors=['#ffab31','#469fff','#fe4610']
 const hash=n=>{let v=Math.sin(n*17.833+1.37)*44562;return v-Math.floor(v)}
 function line(points,col,w,alpha){
@@ -34,7 +34,7 @@ function arc(ax,ay,bx,by,seed,thickness,alpha,fork=0){
 }
 export function trails(t,s,x,y){
  const {w,h}=dims,ox=.5*w,oy=.493*h,hue=colors[s]
- const charge=smooth((t-.23)/.48)*(1-smooth((t-.94)/.28))
+ const charge=smooth((t-(s?.444:.23))/(s?.282:.48))*(1-smooth((t-.94)/.28))
  const launch=smooth((t-.893)/.407),flare=smooth((t-1.24)/.13)*(1-smooth((t-1.47)/.57))
  const cx=lerp(ox,x,launch),cy=lerp(oy,y,launch)
  c.save();c.lineCap='round';c.lineJoin='round'
@@ -61,7 +61,8 @@ export function trails(t,s,x,y){
   arc(x+h*.115,-h*.032,x,y,step,.005*h,power,1)
   for(let i=0;i<2;i++){
    const tip=tips[i]
-   arc(tip.x,tip.y,x,y,step+i*99,.0023*h,power*.79,1)
+   const attached=1-smooth((t-1.179-i*.091)/.134)
+   if(attached)arc(tip.x,tip.y,x,y,step+i*99,.0023*h,power*.79*attached,1)
   }
  }
  // Eight golden writing trails, three electric orbits, or a pair of

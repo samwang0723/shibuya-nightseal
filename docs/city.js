@@ -1,8 +1,9 @@
-import {languages,language,strings} from './locale.js?v=8'
-import {main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=8'
+import {languages,language,strings} from './locale.js?v=9'
+import {frames} from './lettering.js?v=9'
+import {letteringTexture,reletter,main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=9'
 const outdoor=group(city),building=group(city),asphalt=group(main),S=PI/2
-import {doorZ,doorX} from './path.js?v=8'
-import {interiors} from './interior.js?v=8'
+import {doorZ,doorX} from './path.js?v=9'
+import {interiors} from './interior.js?v=9'
 const mat=0x243842, edge=0x5c7479,steel=0x142631
 const rect=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
 const road=tex(canvas(768,768,(g,w,h)=>{
@@ -26,13 +27,18 @@ const road=tex(canvas(768,768,(g,w,h)=>{
    g.strokeStyle='rgba(60,120,205,.67)';g.beginPath();g.arc(x,y,r,0,2*PI);g.stroke()
  }
 }))
+const lettering=await letteringTexture()
 function label(text,bg,fg,vertical=false){
- return tex(canvas(vertical?140:512,vertical?128*text.length:120,(c,w,h)=>{
+ if(!vertical){
+  const [a,b,c,d]=frames[text]
+  return {id:lettering,uv:[a/4096,b/2732,c/4096,d/2732]}
+ }
+ return tex(canvas(140,128*text.length,(c,w,h)=>{
    c.fillStyle=bg;c.fillRect(0,0,w,h)
    c.strokeStyle=fg;c.lineWidth=2;c.strokeRect(5,5,w-10,h-10)
-   c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 '+(vertical?103:Math.min(88,450/text.length))+'px Iansui, "WenKai Extra", serif'
-   c.shadowColor=fg;c.shadowBlur=8
-   if(vertical)[...text].forEach((v,i)=>c.fillText(v,w/2,(i+.52)*128,128));else c.fillText(text,w/2,h*.54,w-25)
+   c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 103px Iansui, "WenKai Extra", serif'
+   c.shadowColor=fg;c.shadowBlur=2
+   Array.from(text).forEach((v,i)=>c.fillText(v,w/2,(i+.52)*128,128))
    c.shadowBlur=0
    let v=c.createLinearGradient(0,0,w,0);v.addColorStop(0,'#05080b70');v.addColorStop(.2,'#0000');v.addColorStop(.83,'#0000');v.addColorStop(1,'#05080b80');c.fillStyle=v;c.fillRect(0,0,w,h)
    for(let i=0;i<w*h*.03;i++){c.fillStyle='rgba(0,0,0,'+rnd()*.34+')';c.fillRect(rnd()*w,rnd()*h,1,2)}
@@ -200,7 +206,7 @@ for(let d of [-1,1]){
 xy(shop,0,9.71,-.01,4.48,13,store,0xb4dcff,0,rect(620,0,298,571))
 box(shop,0,3.26,.29,4.54,.97,.62,0x214254)
 xy(shop,0,3.27,.612,4.42,.84,label('みどり商店','#123e3b','#cbffdf'))
-light(shop,0,3.23,.77,5.4,2,0x44ffba,.4)
+light(shop,0,3.23,.77,5.4,2,0x44ffba,.19)
 xy(shop,0,2.625,.07,2.37,.29,label('地下鉄  渋谷駅','#003d30','#edfff3'))
 const doors=[]
 for(let d of [-1,1]){
@@ -217,7 +223,7 @@ flat(shop,0,.019,.367,4.46,.756,tile,0x566872)
 const indoors=interiors(city,shop,label)
 export function environment(time,open,x,exterior,boardingTime=0,ride=null){
  const s=smooth(open),locale=languages.indexOf(language)
- lock.tex=gateLabels[locale]
+ reletter(lock,gateLabels[locale])
  doors.forEach((o,i)=>o.position.x=(i?1:-1)*(.6+1.21*s))
  guide.opacity=(.37+Math.sin(time*3)*.12)*s;lock.visible=open<.08
  asphalt.visible=outdoor.visible=exterior

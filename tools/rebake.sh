@@ -14,8 +14,12 @@ for file in art-src/*.webp; do
   convert "$file" -depth 8 "$work/$name.ppm"
 done
 sh tools/ink.sh "$dest"
+c++ -std=c++17 -O3 tools/weave.cpp -o "$work/weave"
+"$work/weave" claw > "$work/palm.ppm"
+magick "$work/palm.ppm" -quality 93 "$dest/4k/claw.webp"
+magick "$work/palm.ppm" -resize 768x768! -quality 92 "$dest/claw.webp"
 cd "$work"
-for name in creatures claw evacuees store distance aisle arcade surfaces train depot car spells sky vinyl; do
+for name in creatures evacuees store distance aisle arcade surfaces train depot car spells sky vinyl; do
   size=$(identify -format "%wx%h" "$root/docs/art/$name.webp")
   ./bake "$name" > rendered.ppm
   convert rendered.ppm -quality 93 -define webp:method=4 "$dest/4k/$name.webp"

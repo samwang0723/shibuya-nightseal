@@ -1,11 +1,11 @@
 // Same ink, thumb and cuff atlas as the talisman grip, with a separately
 // bound thumb. Hardware and screen artwork are all resolution-independent.
-import {group,view,mesh,xy,glow,dims,smooth,PI,clamp} from './engine.js?v=8'
-import {readRig} from './fingers.js?v=8'
-import {switchOn} from './incident.js?v=8'
+import {group,view,mesh,xy,glow,dims,smooth,PI,clamp} from './engine.js?v=9'
+import {readRig} from './fingers.js?v=9'
+import {switchOn} from './incident.js?v=9'
 const pivot=group(view),body=group(pivot,-.164,.247,.009)
 body.scale.set(.81,.81,1)
-const response=await fetch('./phone-grip.bin?v=8')
+const response=await fetch('./phone-grip.bin?v=9')
 if(!response.ok)throw Error('Missing grip binding')
 const grip=readRig(pivot,2,new Int16Array(await response.arrayBuffer()))
 const ico=group(body),led=group(body,0,-.047,0)
@@ -55,6 +55,10 @@ export function phone(ride){
  pivot.position.set(Math.min(.425,dims.aspect*.282)+.139*(1-raise)-.071*(1-turn)+aimX*.13,
   -.362-.8*(1-raise)+.067*(1-turn)+.006*Math.sin(t*2.21),-1+.075*(1-turn))
  pivot.rotation.set(.17-.4*(1-raise)-.09*turn,-.19+.1*raise,.51*(1-raise)+.087-.04*turn+.023*Math.cos(t*1.67),'ZXY')
+ const stride=ride.stride||0
+ pivot.position.x+=.012*stride
+ pivot.position.y+=.013*Math.abs(stride)
+ pivot.rotation.z+=stride*.026
  pivot.updateMatrixWorld(true)
  grip.sleeve()
  grip.shape.color=beam>.45?0xebae9b:0xed6041

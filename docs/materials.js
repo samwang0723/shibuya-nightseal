@@ -7,6 +7,9 @@ const shop=['depot','mudra','store','aisle','surfaces','arcade']
 const entrance=['depot','mudra','train','aisle','surfaces','arcade']
 const landing=['vinyl',...entrance.slice(1)]
 const platform=['vinyl','mudra','train','car','surfaces','arcade']
+// The exterior train atlas is no longer needed once inside the tunnel.
+// Use the freed HD slot for the passenger and the woman in car 1.
+const inTrain=['vinyl','mudra','evacuees','car','surfaces','crimson']
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function fetchArt(name){
@@ -14,7 +17,7 @@ function fetchArt(name){
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),45000)
   try{
-   const r=await fetch('./art/4k/'+name+'.webp?v=8',{signal:controller.signal})
+   const r=await fetch('./art/'+(name==='crimson'?'chapter02/':'4k/')+name+'.webp?v=9',{signal:controller.signal})
    if(!r.ok)throw Error(name+' unavailable')
    return await r.blob()
   }finally{clearTimeout(timeout)}
@@ -24,7 +27,7 @@ function fetchArt(name){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=8',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=9',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight)=>{
   if(!worker)return null
@@ -145,6 +148,6 @@ export function stream(api,memory,entries,gpu){
  function prefetch(){
   for(let name of new Set([...battle,...shop,...platform]))fetchArt(name)
  }
- return {area,prefetch,fight:()=>select(battle),clear:()=>select(cleared),
+ return {area,prefetch,onTrain:()=>select(inTrain),fight:()=>select(battle),clear:()=>select(cleared),
   get revision(){return batch},get ready(){return ready},get loaded(){return 6-pending}}
 }
