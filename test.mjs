@@ -62,7 +62,7 @@ test('the WebAssembly rasterizer exposes both scene passes and the static depth 
 import {QuestionTimer} from './docs/rules.js'
 import {strings,languages} from './docs/locale.js'
 import {doorX,landing,bottom,drop,routeStage,floorAt,finishX,boarding,threshold,finalTime} from './docs/path.js'
-import {makeSurface} from './docs/surface.js'
+import {makeSurface,dimensions} from './docs/surface.js'
 import {poseAt} from './docs/poses.js'
 
 test('the full deck contains all 81 ordered pairs from 2×2 through 10×10',()=>{
@@ -146,7 +146,7 @@ test('resolution changes only resize the staging canvas while moving',()=>{
  for(const factor of [.83,.63,.55,.79,1]){
   const before=resizeCount
   const d=buffer.resize(844,390,3,factor,true)
-  assert(d.w*d.h<=820000)
+  assert(d.w*d.h<=3800000)
   assert.equal(front.width,width)
   assert.equal(resizeCount,before+2)
   buffer.present()
@@ -155,7 +155,7 @@ test('resolution changes only resize the staging canvas while moving',()=>{
  assert.equal(shown,6)
  for(const [w,h] of [[390,844],[844,390],[667,375],[2560,1440],[1600,1200]]){
   const d=buffer.resize(w,h,3,1,false)
-  assert(d.w*d.h<=1500000)
+  assert(d.w*d.h<=2100000)
   assert.equal(d.w%8+d.h%8,0)
  }
 })
@@ -174,5 +174,38 @@ test('hand poses follow continuous, distinct tracks and return to rest',()=>{
    assert.deepEqual(prev,rest)
   }
   assert.equal(poses.size,3)
+ }
+})
+test('manual resolution profiles preserve the field of view within the raster limits',()=>{
+ for(const [profile,width,height] of [['1080p',1920,1080],['1440p',2560,1440],['4k',3840,2160]]){
+  for(const gpu of [false,true]){
+   assert.deepEqual(dimensions(1280,720,1,profile,gpu),{width,height})
+   for(const [w,h] of [[844,390],[390,844],[1920,1080],[1363,936],[1024,1024]]){
+    const res=dimensions(w,h,3,profile,gpu)
+    assert(res.width*res.height<=width*height)
+    assert.equal((res.width%8)+(res.height%8),0)
+    assert(Math.abs(res.width/res.height*h/w-1)<.008)
+   }
+  }
+ }
+ assert.deepEqual(dimensions(844,390,3,'4k'),{width:3840,height:1776})
+})
+test('the full UHD raster survives all passes and writes the last pixel',async()=>{
+ const {instance:{exports:r}}=await WebAssembly.instantiate(readFileSync('docs/city.wasm'))
+ const output=new Uint32Array(r.memory.buffer,r.frame(),3840*2160)
+ for(const p of [0,1,2])r.begin(3840,2160,2100,0,p,.0006,0)
+ r.finish(0,0,0,0,0)
+ assert.equal(output.at(-1)>>>24,255)
+ assert.equal(output[0]>>>24,255)
+})
+test('all thirteen full-size atlases have 4096 columns and fit their texture slots',()=>{
+ for(const name of ['mudra','creatures','claw','evacuees','distance','store','aisle','arcade','depot','surfaces','train','car','spells']){
+  const data=readFileSync('docs/art/4k/'+name+'.webp')
+  assert.equal(data.toString('ascii',8,12),'WEBP')
+  const i=data.indexOf(Buffer.from([0x9d,1,42]))
+  assert(i>0,name)
+  assert.equal(data.readUInt16LE(i+3)&16383,4096,name)
+  const h=data.readUInt16LE(i+5)&16383
+  assert(h>=1365&&h<=(name==='claw'?4096:2732),name)
  }
 })

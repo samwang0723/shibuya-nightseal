@@ -1,9 +1,11 @@
-import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=3'
+import {finger,bracelet} from './fingers.js?v=4'
+import {zombieArm} from './claws.js?v=4'
+import {main,view,mesh,group,glow,xy,flat,light,tex,canvas,hand,skin,PI,lerp,smooth,clamp,dims,Vector3} from './engine.js?v=4'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow
 // the character atlas, with UVs projected onto the curved surface.
 export function volume(parent,origin,rows,t,thick=1,zOffset=0,shade=.32,atlas={width:1536,height:1024}){
- const v=[],idx=[],n=20
+ const v=[],idx=[],n=t===hand?40:20
  for(let j=0;j<rows.length;j++){
    const [y,left,right,z=0]=rows[j],r=(right-left)/2,c=left+r
    for(let k=0;k<=n;k++){
@@ -55,14 +57,7 @@ export function zombie(type){
   const e=light(head,x*.001,-y*.001,.086,.054,.041,0xff1e0a,.86)
   let pupil=light(head,x*.001,-y*.001,.087,.015,.011,0xffbb84,1.5);eyes.push(e)
  }
- const arms=[],legs=[]
- for(const rows of d.arms){
-   const a=center(rows[0]),b=center(rows[3])
-   const arm=joint(body,root,...a),elbow=joint(arm,a,...b)
-   volume(arm,a,rows.slice(0,4).concat([[rows[3][0]+20,rows[3][1]+3,rows[3][2]-3]]),skin,.91,0,.57)
-   volume(elbow,b,rows.slice(3),skin,.78,0,.46)
-   arms.push([arm,elbow])
- }
+ const arms=d.arms.map((rows,i)=>zombieArm(body,root,rows,type,i)),legs=[]
  for(const rows of d.legs){
    const a=center(rows[0]),b=center(rows[2])
    const thigh=joint(spine,root,...a),shin=joint(thigh,a,...b)
@@ -98,6 +93,7 @@ export function zombie(type){
    head.rotation.z-=sign*.22*swing
   }
   const leap=smooth(bite/.71),snap=smooth((bite-.71)/.24)
+  for(let i=0;i<2;i++)arms[i][2](a,Math.max(snap,i===side?swing:0),t+i)
   const gape=reach*.36+leap*(1-snap)
   for(let i=0;i<face.vertices.length;i+=6){
    const weight=smooth((rest[i+4]*1024-lip+5)/13)
@@ -128,21 +124,31 @@ function forearm(side){
 function leftHand(parent){
  const sleeve=group(parent),palm=group(parent)
  volume(sleeve,wrist,[[545,304,400],[578,253,433],[634,221,420],[687,173,400],[737,161,395],[804,124,387],[873,67,352],[950,8,368],[1024,0,392],...forearm(-1)],hand,.43,0,.47)
- volume(palm,wrist,[[317,391,505],[351,367,501],[379,344,523],[413,307,540],[454,302,551],[497,295,545],[556,283,489],[595,272,443],[633,278,400]],hand,.42,-4,.38)
- const joints=[]
- for(let rows of [
-   [[103,449,463],[111,437,475],[135,427,480],[198,418,468],[241,399,455],[314,388,438],[348,369,439],[400,346,420]],
-   [[125,483,501],[140,466,510],[171,472,516],[221,464,512],[263,449,511],[316,440,503],[361,432,499],[397,412,487]]]){
-   const mid=center(rows[4]),a=center(rows[6]),bone=joint(palm,wrist,...a,12),tip=joint(bone,a,...mid)
-   volume(bone,a,rows.slice(4),hand,.96);volume(tip,mid,rows.slice(0,5),hand,.95)
-   joints.push([bone,tip])
+ const back=volume(palm,wrist,[[317,391,505],[351,367,501],[379,344,523],[413,307,540],[454,302,551],[497,295,545],[556,283,489],[595,272,443],[633,278,400]],hand,.42,-4,.38)
+ const joints=[finger(palm,0),finger(palm,1)]
+ const beads=bracelet(sleeve)
+ // Thumb and folded knuckles tighten against the palm during release.
+ const skin=back.vertices.slice()
+ const weights=[]
+ for(let i=0;i<skin.length;i+=6){
+  const u=skin[i+3]*1536,v=skin[i+4]*1024
+  const y=smooth((v-346)/52)*smooth((562-v)/79)
+  const thumb=y*smooth((u-448)/77),fold=y*smooth((408-u)/90)
+  if(thumb+fold>0)weights.push([i,thumb,fold])
  }
- return {palm,joints}
+ function clench(pressure){
+  for(const [i,a,b] of weights){
+   back.vertices[i]=skin[i]+pressure*(-.019*a+.009*b)
+   back.vertices[i+1]=skin[i+1]+pressure*(.02*a-.009*b)
+   back.vertices[i+2]=skin[i+2]+pressure*(.011*a+.007*b)
+  }
+ }
+ return {palm,joints,beads,clench}
 }
 const left=leftHand(L),right=leftHand(B)
 const rw=[1195,747]
 volume(R,rw,[[711,1151,1250],[748,1103,1298],[816,1143,1363],[860,1168,1421],[928,1150,1457],[1024,1165,1510],...forearm(1)],hand,.42)
-const grip=group(R)
+const grip=group(R),gripBeads=bracelet(R,true)
 volume(grip,rw,[[506,1095,1118],[534,1055,1181],[553,1000,1212],[581,998,1234],[620,1020,1242],[657,995,1253],[706,1035,1258],[760,1087,1277],[800,1128,1262]],hand,.41,-3)
 const paper=group(grip,-.144,.143,.044)
 const cardV=[],cardI=[]
@@ -165,15 +171,15 @@ const rigLight=[L,R,B].map(p=>{
  const parts=[];p.traverse(m=>{if(m.tex===hand)parts.push(m)})
  return parts
 })
-export function hands(t,spell,clock,bob,lower,hurt){
+export function hands(t,spell,clock,bob,lower,hurt,swap=0){
  const a=dims.aspect,h=clamp(a/1.32,.66,1.12),spread=Math.min(.362*a,.76)
  const join=smooth(clock/.72)*(1-smooth((clock-.97)/.43)),thrust=smooth((clock-.91)/.24)*(1-smooth((clock-1.41)/.57))
  R.visible=spell===0;B.visible=!R.visible
  for(let i=0;i<2;i++){
   const side=i?1:-1,p=i?(spell?B:R):L,k=(i?1.3:0)
   const home=[side*spread+.014*bob+side*.004*Math.sin(t*1.6+k),
-   (i&&!spell?-.368:-.314)+.0075*Math.sin(t*1.92+k)+Math.abs(bob)*.012-lower*.235-hurt*.09,
-   i?-1.06:-1.04,side*(-.055+.018*Math.sin(t*1.24+k)),side*.035,0,.035]
+   (i&&!spell?-.368:-.314)+.0075*Math.sin(t*1.92+k)+Math.abs(bob)*.012-lower*.235-hurt*.09-swap*(i?.708:.092),
+   i?-1.06:-1.04,side*(-.055+.018*Math.sin(t*1.24+k)-swap*.15),side*.035,0,.035]
   const [x,y,z,roll,twist,bend,curl]=poseAt(spell,i,clock,home)
   const scale=(i&&!spell?.562:.627)*h
   p.position.set(x,y,z)
@@ -182,17 +188,20 @@ export function hands(t,spell,clock,bob,lower,hurt){
   const rig=i?right:left
   const palm=p===R?grip:rig.palm
   palm.rotation.set(bend*.74,(p===B?-1:1)*twist*.35,(p===B?-1:1)*roll*.37,'ZXY')
-  rig.joints.forEach(([bone,tip],j)=>{
-    bone.rotation.x=-.045-curl*(j?.84:.68);tip.rotation.x=-.05-1.25*curl
-    bone.rotation.z=(j?-1:1)*(.013+(.046+.061*spell)*thrust+.044*curl)
-    tip.rotation.z=(j?-1:1)*curl*.06
+  const beads=p===R?gripBeads:rig.beads
+  beads.rotation.x=.037*Math.sin(t*2+k)+.079*thrust
+  beads.position.y=.003*bob-.004*join
+  if(p!==R)rig.clench(.062+.032*Math.sin(t*2.7+k)+curl*.8+thrust*.2)
+  if(p!==R)rig.joints.forEach((digit,j)=>{
+   const flex=-.058-curl*(j?1.08:.925)-.021*Math.sin(t*2.7+k+j*.49)
+   digit.bend(flex,(j?-1:1)*(.011+(.036+.058*spell)*thrust+.044*curl))
   })
   const l=shine[i];l.color=palette[spell];l.position.set(x*.77-side*.049,y*.74+.136,-.72)
   l.opacity=(spell?.059:.011)+join*.13+thrust*.108
   for(const part of rigLight[i?(spell?2:1):0])part.gain=1+join*.035+thrust*.079
   p.updateMatrixWorld(true)
-  const tip=p===R?paper:rig.joints[0][1]
-  const v=tip.matrixWorld.elements,dist=p===R?.52:.13,depth=-v[14]-dist*v[6]
+  const tip=p===R?paper:rig.joints[0].tip
+  const v=tip.matrixWorld.elements,dist=p===R?.52:0,depth=-v[14]-dist*v[6]
   tips[i].x=dims.w/2+dims.h*(v[12]+dist*v[4])/depth
   tips[i].y=dims.h*(.5-(v[13]+dist*v[5])/depth)
  }

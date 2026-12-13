@@ -22,6 +22,13 @@
 | 答題 | 依序按 Z、X、C、V 或點選 | 點選答案 |
 | 暫停 | Esc 或齒輪 | 齒輪或轉直屏 |
 
+## 畫質
+
+- 點右上齒輪可選自動、1080p、1440p 或 4K。16:9 橫向選 4K 時以 3840 × 2160 繪製，其他比例會保留視角，並在設定中顯示實際尺寸。手機預設自動調整，固定 4K 可能增加耗電量與掉幀。
+- 先顯示故事和一般解析度素材。序章期間會載入街景和角色高畫質版本，並預取店內與車站素材。遊戲按場景切換六張高畫質圖集，遠處用縮小的貼圖。下載失敗時仍可用一般版遊玩。
+- 13 張圖集已重畫，最終寬度皆為 4096 像素。原畫寬度為 1254 至 2172 像素。製作時會將構圖放大、把另畫的三張臉對準模型，並用另外繪製的材質在輸出尺寸計算玻璃水滴、織紋、皮膚與石材的細節。每個人物只佔圖集的一部分。路面、燈光、雨和部分標示由程式生成。
+- 玩家雙指會連續彎曲，紅繩跟隨指節。掌心與手腕分開旋轉。三種殭屍的手掌、五指、前臂和肘部各自建模。
+
 ## Local development
 
 Serve the static game over HTTP. The shipped WebAssembly binary is ready to use.
@@ -36,11 +43,13 @@ Open [localhost](http://localhost:8080). Run the game and rendering tests with N
 node --test test.mjs
 ```
 
-To recompile the renderer, run `sh build-renderer.sh` with Zig 0.12.0-dev.1286+cc394431a on PATH. The site uses local assets and stores the language, sound preferences and the last question count in the browser. No build server or API keys are needed.
+To recompile the renderer, run `sh build-renderer.sh` with Zig 0.12.0-dev.1286+cc394431a on PATH. The site uses local assets and stores the language, rendering profile, sound preferences and the last question count in the browser. No build server or API keys are needed.
+
+The 13 high-detail atlases total about 32 MiB, in addition to the base assets. The art-src directory contains compressed working copies of the newly illustrated layers. To rebuild a set outside the game with a C++17 compiler and ImageMagick, run `sh tools/rebake.sh /tmp/nightseal-textures`. The published set was baked from the lossless paintings. Re-encoding the working copies can change pixels.
 
 ## Rendering and audio
 
-- Perspective-correct textured triangle rasterization in C/WebAssembly with a depth buffer, mirrored buildings, wet road distortion, bloom and a separate camera for the hands.
+- WebGL 2 batched geometry and a C/WebAssembly software fallback with a depth buffer, mirrored buildings, wet road distortion, bloom and a separate camera for the hands.
 - Articulated character and first-person meshes with original image-generated texture atlases. The scene uses layered facades and distant scenery. No video or music from the reference walk is included.
 - The music, rain, footsteps, creatures and magic are synthesized with the Web Audio API.
 - Three.js r180 core provides scene graph and matrix operations. Its MIT license is in [docs/lib/LICENSE](docs/lib/LICENSE).

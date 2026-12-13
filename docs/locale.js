@@ -1,5 +1,11 @@
 export const languages=['zh-Hant','zh-Hans','ja','en']
 export const strings={
+ loading:['正在載入街景','正在加载街景','街を読み込み中','Loading the city'],
+ prepare:['準備場景與角色','准备场景与角色','街と人物を準備中','Preparing the scene'],
+ againLoad:['重新載入','重新加载','再読み込み','Reload'],
+ quality:['畫質','画质','画質','Quality'],
+ automatic:['自動','自动','自動','Auto'],
+ resolution:['渲染尺寸','渲染尺寸','描画サイズ','Render size'],
  close:['關閉','关闭','閉じる','Close'],
  language:['切換語言','切换语言','言語を選択','Change language'],
  short:['繁中','简中','日本語','EN'],

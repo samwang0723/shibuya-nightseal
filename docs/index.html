@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#05080b">
-<link rel="preload" as="font" href="fonts/Iansui.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="fonts/Iansui.woff2?v=4" type="font/woff2" crossorigin>
 <title>夜行｜澀谷封魔錄</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-mode="ready">
 <canvas id="world" data-label="world" aria-label="第一人稱澀谷雨夜街景"></canvas>
@@ -71,6 +71,7 @@
   <h2 id="chapter"></h2>
   <p id="narrative"></p>
  </div>
+ <div id="warming" hidden><span data-msg="prepare"></span> <span id="artCount"></span></div>
  <div class="story-actions">
   <button id="skip" data-msg="skip">跳過序章</button>
   <button class="red" id="next">繼續</button>
@@ -80,17 +81,26 @@
  <div class="ornament" data-msg="brand">夜行</div><h2 id="pauseTitle">試煉設定</h2>
  <p id="help" data-msg="help">選擇題數與法術。殭屍靠近時，答對乘法就能結印擊退牠。答錯扣 25 點生命，可再答同一題。全數答對後，進入綠色招牌的商店，走下樓梯避難。</p>
  <div class="guideText"><span class="keys" data-msg="keys">WASD 移動　拖曳轉向　1～3 選法術　Z X C V 選答案　Esc 暫停</span><span class="touch" data-msg="touch">左側搖桿移動　右側滑動轉向　輕觸切換法術</span></div>
+ <div id="graphics">
+  <label for="quality" data-msg="quality">畫質</label>
+  <select id="quality"><option value="auto" data-msg="automatic">自動</option><option value="1080p">1080p</option><option value="1440p">1440p</option><option value="4k">4K</option></select>
+  <div><span data-msg="resolution"></span> <output id="resolution"></output></div>
+ </div>
  <label class="range"><span data-msg="music">背景音樂</span><input id="music" type="range" min="0" max="100" value="54"></label>
  <label class="range"><span data-msg="effects">動作音效</span><input id="effects" type="range" min="0" max="100" value="72"></label>
  <div class="actions"><button id="reset" data-msg="restart" hidden>重設試煉</button><button class="red" id="resume">返回</button></div>
 </dialog>
 <section id="result" hidden class="center"><div class="ornament" id="endPlace"></div><h2 id="outcome"></h2><p id="report"></p><button class="red" id="again" data-msg="again">再玩一局</button></section>
-<div id="loading"><div data-msg="brand">夜行</div><span data-msg="subtitle">澀谷封魔錄</span></div>
+<div id="loading"><div data-msg="scene0">末班車之後</div>
+ <p data-msg="story0">末班車開走了。人群從你身邊跑過。</p>
+ <progress id="loadProgress" max="1" value="0" data-label="loading"></progress>
+ <span data-msg="loading">正在載入街景</span>
+ <button class="red" id="retry" hidden data-msg="againLoad">重新載入</button></div>
 <section id="portrait">
  <svg width="94" height="94" viewBox="0 0 96 96" fill="none" stroke="#f4d593" stroke-width="2.6" stroke-linecap="round"><g class="phone"><rect x="32" y="17" width="32" height="62" rx="5"/><path d="M43 73h10"/></g><path d="M11 47A38 38 0 0 1 47 10m-8-6 9 6-8 7M85 49A38 38 0 0 1 49 86m8 6-9-6 8-7"/></svg>
  <h2 data-msg="rotate">請將手機橫放</h2><p data-msg="rotateHint">橫向遊玩，才能看見完整的戰鬥畫面</p>
  <button class="language" data-label="language" aria-haspopup="dialog" aria-controls="languages" aria-label="切換語言"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18M5 6.3Q12 10 19 6.3M5 17.7Q12 14 19 17.7"/></svg><span data-msg="short">繁中</span></button>
 </section>
-<script type="module" src="boot.js?v=3"></script>
+<script type="module" src="boot.js?v=4"></script>
 </body>
 </html>

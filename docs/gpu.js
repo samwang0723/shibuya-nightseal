@@ -1,0 +1,239 @@
+// GPU path for high-DPI displays. Positions arrive in camera space so a
+// single indexed draw can cover many objects sharing a texture.
+const cameraVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec2 uv;
+layout(location=2) in vec4 tint;
+uniform vec3 projection;
+out vec2 vUV;
+out vec4 vTint;
+void main(){
+ gl_Position=vec4(pos.xy*projection.xy,pos.z-2.*projection.z,pos.z);
+ vUV=uv;
+ vTint=tint;
+}`
+const cameraFS=`#version 300 es
+precision highp float;
+uniform sampler2D diffuse;
+uniform sampler2D reflected;
+uniform vec2 resolution;
+uniform float fog;
+uniform int flags;
+in vec2 vUV;
+in vec4 vTint;
+out vec4 color;
+void main(){
+ vec4 sampleColor=texture(diffuse,vUV);
+ if((flags & 1)!=0 && sampleColor.a<.45)discard;
+ float d=1./gl_FragCoord.w;
+ if((flags & 2)!=0){
+   vec2 coord=gl_FragCoord.xy/resolution;
+   float wet=sampleColor.r;
+   float roughness=.5+wet*wet*9.;
+   vec2 shift=(sampleColor.gb-.5)*vec2(.009,-.081)*roughness;
+   vec2 offset=vec2(.001,-.002*roughness);
+   vec3 light=mix(texture(reflected,coord+shift).rgb,texture(reflected,coord+shift+offset).rgb,.39);
+   float shine=max(.07,.08+min(1.,d*3.1)*.59+.34*(1.-wet)-wet*.3+(sampleColor.b-.5)*.54);
+   float base=(3.+wet*14.+max(0.,wet-.685)*260.)/255.;
+   color=vec4(base*vec3(.68,1.,1.25)+shine*light,1.);
+   return;
+ }
+ float m=min(.88,1.-1./(1.+d*d*fog));
+ vec3 c=sampleColor.rgb*vTint.rgb;
+ vec3 haze=((flags & 4)!=0)?vec3(0.):vec3(.094,.263,.33);
+ color=vec4(mix(c,haze,m),sampleColor.a*vTint.a);
+}`
+const postVS=`#version 300 es
+out vec2 uv;
+void main(){
+ uv=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ gl_Position=vec4(uv*2.-1.,0.,1.);
+}`
+const bloomFS=`#version 300 es
+precision highp float;
+uniform sampler2D screen;
+uniform vec2 stepUV;
+in vec2 uv;
+out vec4 color;
+void main(){
+ vec3 glow=vec3(0.);
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+   vec3 a=texture(screen,uv+vec2(x,y)*stepUV).rgb;
+   glow+=a*max(0.,max(max(a.r,a.g),a.b)-.578);
+ }
+ color=vec4(glow*.42,1.);
+}`
+const finishFS=`#version 300 es
+precision highp float;
+uniform sampler2D screen;
+uniform sampler2D glow;
+uniform vec2 stepUV;
+uniform vec3 flash;
+uniform float hurt;
+in vec2 uv;
+out vec4 color;
+void main(){
+ vec3 c=texture(screen,uv).rgb;
+ vec3 b=texture(glow,uv).rgb*.22;
+ for(int i=0;i<8;i++){
+   float a=float(i)*.785398;
+   vec2 delta=stepUV*vec2(cos(a),sin(a));
+   b+=texture(glow,uv+delta).rgb*.063;
+   b+=texture(glow,uv+delta*2.13).rgb*.034;
+ }
+ vec2 v=uv-vec2(.5,.52);
+ float d=dot(v,v);
+ float vignette=1.02-d*d*1.9;
+ float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))*.014-.011;
+ vec3 source=c*vec3(1.075,1.045,1.025)+b*.477+grain+vec3(hurt*d*1.843,0.,.0078);
+ color=vec4((source+flash*(1.-d*2.))*vignette,1.);
+}`
+export function createGPU(){
+ const canvas=document.createElement('canvas')
+ const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'})
+ if(!gl||Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))<4096)return null
+ const anisotropy=gl.getExtension('EXT_texture_filter_anisotropic')
+ const tex2=gl.TEXTURE_2D
+ function program(vs,fs){
+  const p=gl.createProgram()
+  for(const [kind,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+   const s=gl.createShader(kind)
+   gl.shaderSource(s,src);gl.compileShader(s)
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+   gl.attachShader(p,s);gl.deleteShader(s)
+  }
+  gl.linkProgram(p)
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+  const out={program:p}
+  for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
+   const {name}=gl.getActiveUniform(p,i)
+   out[name]=gl.getUniformLocation(p,name)
+  }
+  return out
+ }
+ const world=program(cameraVS,cameraFS),lights=program(postVS,bloomFS),finish=program(postVS,finishFS)
+ const textures=[],animated=[]
+ const bind=(slot,texture)=>{gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(tex2,texture)}
+ function createTexture(){
+  const t=gl.createTexture();bind(0,t)
+  gl.texParameteri(tex2,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  gl.texParameteri(tex2,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  gl.texParameteri(tex2,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+  gl.texParameteri(tex2,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+  return t
+ }
+ function upload(n,w,h,bytes,live=false){
+  if(textures[n])gl.deleteTexture(textures[n])
+  textures[n]=createTexture()
+  const packed=bytes instanceof Uint16Array
+  gl.texImage2D(tex2,0,packed?gl.RGB5_A1:gl.RGBA8,w,h,0,gl.RGBA,packed?gl.UNSIGNED_SHORT_5_5_5_1:gl.UNSIGNED_BYTE,bytes)
+  if(live){animated.push([n,w,h,bytes]);return}
+  gl.generateMipmap(tex2);gl.texParameteri(tex2,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  if(anisotropy)gl.texParameterf(tex2,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+ }
+ upload(0,1,1,new Uint8Array([255,255,255,255]))
+ function target(depth=true){
+  const fb=gl.createFramebuffer(),color=createTexture(),z=depth&&gl.createRenderbuffer()
+  let w=0,h=0
+  return {color,activate(x,y){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+   gl.viewport(0,0,x,y)
+   if(w===x&&h===y)return
+   w=x;h=y;bind(0,color)
+   gl.texImage2D(tex2,0,gl.RGBA8,x,y,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,tex2,color,0)
+   if(z){
+    gl.bindRenderbuffer(gl.RENDERBUFFER,z)
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,x,y)
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,z)
+   }
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('GPU surface unavailable')
+  }}
+ }
+ const reflection=target(),scene=target(),bloom=target(false)
+ const vbo=gl.createBuffer(),ibo=gl.createBuffer(),vao=gl.createVertexArray()
+ gl.bindVertexArray(vao)
+ gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo)
+ for(const [id,size,start] of [[0,3,0],[1,2,12],[2,4,20]]){
+  gl.vertexAttribPointer(id,size,gl.FLOAT,false,36,start)
+  gl.enableVertexAttribArray(id)
+ }
+ let verts=new Float32Array(9*65536),indices=new Uint32Array(180000)
+ let v=0,j=0,lastTex=-1,lastFlags=-1
+ const batches=[]
+ function begin(pass,w,h,f,fog){
+  if(gl.isContextLost())throw Error('GPU context lost')
+  if(canvas.width!==w)canvas.width=w
+  if(canvas.height!==h)canvas.height=h
+  if(pass===0)reflection.activate(w/2,h/2)
+  if(pass===1)scene.activate(w,h)
+  if(pass===0||pass===1)for(const [n,x,y,b] of animated){
+   bind(0,textures[n]);gl.texSubImage2D(tex2,0,0,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,b)
+  }
+  gl.bindVertexArray(vao)
+  gl.useProgram(world.program)
+  gl.uniform3f(world.projection,2*f/w,2*f/h,pass===2?.012:.057)
+  gl.uniform1f(world.fog,fog)
+  gl.uniform2f(world.resolution,w,h)
+  gl.uniform1i(world.reflected,1)
+  bind(1,pass===1?reflection.color:textures[0])
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true)
+  gl.clearColor(.06,.125,.2,1)
+  gl.clear(gl.DEPTH_BUFFER_BIT|(pass===2?0:gl.COLOR_BUFFER_BIT))
+  lastTex=lastFlags=-1;v=j=batches.length=0
+ }
+ function push(o,m,r,g,b){
+  const data=o.vertices,base=v/9
+  if(v+9*o.n>verts.length){const a=new Float32Array((v+9*o.n)*2);a.set(verts);verts=a}
+  if(j+o.count>indices.length){const a=new Uint32Array((j+o.count)*2);a.set(indices);indices=a}
+  if(o.tex!==lastTex||o.flags!==lastFlags){
+   lastTex=o.tex;lastFlags=o.flags
+   batches.push([lastTex,lastFlags,j])
+  }
+  for(let k=0;k<data.length;k+=6){
+   const x=data[k],y=data[k+1],z=data[k+2],l=data[k+5]
+   verts[v++]=x*m[0]+y*m[4]+z*m[8]+m[12]
+   verts[v++]=x*m[1]+y*m[5]+z*m[9]+m[13]
+   verts[v++]=-(x*m[2]+y*m[6]+z*m[10]+m[14])
+   verts[v++]=data[k+3];verts[v++]=data[k+4]
+   verts[v++]=l*r;verts[v++]=l*g;verts[v++]=l*b;verts[v++]=o.opacity
+  }
+  for(let i=0;i<o.count;i++)indices[j++]=base+o.indices[i]
+ }
+ function draw(){
+  gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
+  gl.bufferData(gl.ARRAY_BUFFER,verts.subarray(0,v),gl.STREAM_DRAW)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices.subarray(0,j),gl.STREAM_DRAW)
+  let state=-1
+  for(let i=0;i<batches.length;i++){
+   const [n,flag,start]=batches[i],end=batches[i+1]?.[2]??j
+   if(state!==flag){
+    state=flag
+    gl.uniform1i(world.flags,flag)
+    if(flag&12){
+     gl.depthMask(false);gl.enable(gl.BLEND)
+     gl.blendFunc(gl.SRC_ALPHA,(flag&4)?gl.ONE:gl.ONE_MINUS_SRC_ALPHA)
+    }else{gl.depthMask(true);gl.disable(gl.BLEND)}
+   }
+   bind(0,textures[n]);gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
+  }
+ }
+ function post(ctx,w,h,amount,tint,hurt){
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(null)
+  bloom.activate(w/8,h/8)
+  gl.useProgram(lights.program);bind(0,scene.color)
+  gl.uniform2f(lights.stepUV,2.75/w,2.75/h)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
+  gl.useProgram(finish.program);bind(0,scene.color);bind(1,bloom.color)
+  gl.uniform1i(finish.glow,1)
+  gl.uniform2f(finish.stepUV,.011*h/w,.011)
+  gl.uniform3f(finish.flash,...tint.map(c=>c*amount/255))
+  gl.uniform1f(finish.hurt,hurt)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  ctx.drawImage(canvas,0,0)
+ }
+ return {begin,push,draw,post,upload}
+}

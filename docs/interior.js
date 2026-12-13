@@ -1,6 +1,6 @@
-import {lastTrain} from './car.js'
-import {art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=3'
-import {strings} from './locale.js?v=3'
+import {lastTrain} from './car.js?v=4'
+import {art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=4'
+import {strings} from './locale.js?v=4'
 import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js'
 
 const S=PI/2,steel=0x435057,ink=0x19272c

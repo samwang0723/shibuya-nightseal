@@ -1,4 +1,4 @@
-import {group,PI,art,tex,xy,box,rod,light,train} from './engine.js?v=3'
+import {group,PI,art,tex,xy,box,rod,light,train} from './engine.js?v=4'
 import {gate,span,boarding} from './path.js'
 const S=PI/2,brass=0xc89f6c,chrome=0x94918a
 const u=(a,b,x,y)=>[a/768,b/512,x/768,y/512]

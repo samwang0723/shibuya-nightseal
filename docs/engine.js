@@ -6,21 +6,40 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface} from './surface.js'
+import {makeSurface,profiles} from './surface.js?v=4'
+import {createGPU} from './gpu.js?v=4'
+let gpu
+try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
+export let quality='auto'
+try{
+ const saved=localStorage.getItem('nightseal-quality')
+ if(profiles.includes(saved))quality=saved
+}catch{}
+export function setQuality(next){
+ if(!profiles.includes(next))return
+ quality=next
+ try{localStorage.setItem('nightseal-quality',next)}catch{}
+ resize()
+}
+export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compact=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=3')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=4')).arrayBuffer())
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
 function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)throw Error('scene memory exhausted');return a}
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
+import {stream} from './materials.js?v=4'
 export const art={}
-await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car'].map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp';await img.decode();art[name]=img
+const entries=new Map()
+let received=0
+const progress=document.getElementById('loadProgress')
+await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw'].map(async name=>{
+ const img=new Image();img.src='./art/'+name+'.webp?v=4';await img.decode();art[name]=img
+ if(progress)progress.value=++received/13
 }))
 export function tex(src,mask=false,mips=true){
   const no=nt++,w=src.width,h=src.height
@@ -36,7 +55,12 @@ export function tex(src,mask=false,mips=true){
   }
   while(c.width>=2&&c.height>=2){
     let a=c.getContext('2d').getImageData(0,0,c.width,c.height).data,ptr=alloc(a.length)
+    if(!lev)gpu?.upload(no,w,h,a)
     new Uint8Array(memory,ptr,a.length).set(a)
+    if(!lev){
+     const name=Object.keys(art).find(k=>art[k]===src)
+     if(name)entries.set(name,{id:no,w,h,source:new Uint8Array(memory,ptr,a.length),mask})
+    }
     api.texture(no,lev++,ptr,c.width,c.height)
     if(!mips||lev>=10)break
     c=canvas(c.width>>1,c.height>>1,(x,w,h)=>x.drawImage(c,0,0,w,h))
@@ -55,7 +79,7 @@ export function group(root=main,x=0,y=0,z=0){
 export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){
  const o=group(root),v=alloc(va.length*4),i=alloc(ia.length*4)
  o.vertices=new Float32Array(memory,v,va.length);o.vertices.set(va)
- new Uint32Array(memory,i,ia.length).set(ia)
+ o.indices=new Uint32Array(memory,i,ia.length);o.indices.set(ia)
  Object.assign(o,{v,i,n:va.length/6,count:ia.length,tex,flags,opacity:1,color})
  return o
 }
@@ -102,13 +126,14 @@ function collect(root,ref=false){
 }
 export const dims={w:0,h:0,f:0,aspect:1,scale:1}
 export function resize(scale=1){
- Object.assign(dims,surface.resize(innerWidth,innerHeight,devicePixelRatio,scale,compact))
+ Object.assign(dims,surface.resize(innerWidth,innerHeight,devicePixelRatio,scale,!!gpu,quality))
  const {w,h}=dims
  screen=new ImageData(new Uint8ClampedArray(memory,api.frame(),w*h*4),w,h)
 }
 resize()
 function render(root,inv,pass){
  collect(root,!pass)
+ if(gpu)for(const k of [0,3])queues[k].sort((a,b)=>a.tex-b.tex)
  for(const q of queues)for(const o of q){
   mat.multiplyMatrices(inv,o.matrixWorld)
   if(o.billboard){
@@ -116,19 +141,38 @@ function render(root,inv,pass){
   }
   matrix.set(mat.elements)
   let c=o.color,g=(o.gain??1)/255
-  api.draw(o.v,o.n,o.i,o.count,o.tex,o.flags,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,o.opacity)
+  if(gpu)gpu.push(o,mat.elements,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,o.opacity)
+  else api.draw(o.v,o.n,o.i,o.count,o.tex,o.flags,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,o.opacity)
  }
 }
+export const materials=stream(api,memory,entries,()=>gpu)
 let cacheKey=''
 export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false){
  main.updateMatrixWorld();view.updateMatrixWorld();cam.updateMatrixWorld();inverse.copy(cam.matrixWorld).invert()
- const {w,h,f}=dims,key=stable?[w,h,document.documentElement.lang,...inverse.elements].join(','):''
- const cached=stable&&key===cacheKey
+ const {w,h,f}=dims,key=stable?[w,h,materials.revision,document.documentElement.lang,...inverse.elements].join(','):''
+ if(gpu){
+  try{
+   city.updateMatrixWorld()
+   for(let i=indoors?1:0;i<2;i++){
+    const camera=i?inverse:rv.multiplyMatrices(inverse,mirror)
+    gpu.begin(i,w,h,f,i?(indoors?.0003:.00063):.00077)
+    render(city,camera,i);render(main,camera,i);gpu.draw()
+   }
+   gpu.begin(2,w,h,h,0);render(view,rv.identity(),2);gpu.draw()
+   gpu.post(ctx,w,h,flash,tint,hurt)
+   return
+  }catch(e){
+   console.warn('Switching to software rendering',e)
+   gpu=null;cacheKey=''
+  }
+ }
+ const mayCache=stable&&w*h<=2100000
+ const cached=mayCache&&key===cacheKey
  if(!cached)city.updateMatrixWorld()
  for(let i=indoors?1:0;i<2;i++){
    const camera=i?inverse:rv.multiplyMatrices(inverse,mirror)
    api.begin(w,h,f,time,i,i?(indoors?.0003:.00063):.00077,cached?1:0)
-   if(!cached){render(city,camera,i);if(stable)api.cache(1)}
+   if(!cached){render(city,camera,i);if(mayCache)api.cache(1)}
    render(main,camera,i)
  }
  cacheKey=key
@@ -147,5 +191,7 @@ export function project(x,y,z){
 export function liveTexture(w,h){
  const id=nt++,ptr=alloc(w*h*4)
  api.texture(id,0,ptr,w,h)
- return {id,pixels:new Uint8ClampedArray(memory,ptr,w*h*4)}
+ const pixels=new Uint8ClampedArray(memory,ptr,w*h*4)
+ gpu?.upload(id,w,h,pixels,true)
+ return {id,pixels}
 }

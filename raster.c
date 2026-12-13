@@ -7,16 +7,17 @@ typedef struct {U *data;int w,h;} Mip;
 typedef struct {Mip m[14];int last;} Tex;
 static Tex textures[512];
 static V verts[65536];
-static float m[16],zbuf[2560*1600];
-static U scene[2560*1600],refl[1280*800],*buf;
+static float m[16],zbuf[3840*2160];
+static U scene[3840*2160],refl[1920*1080],*buf;
 static int W,H,cw,ch,pass;
 static float F,T,haze;
 // Reuse static geometry in both passes whenever the camera has not moved.
 // Leave water, actors, transparent shadows and spells live in every frame.
-static U backColor[1900000];
-static float backDepth[1900000];
+static U backColor[2650000];
+static float backDepth[2650000];
 __attribute__((export_name("cache"))) void cache(int save){
-  int i=pass==0?1500000:0,len=cw*ch*4;
+  int i=pass==0?2100000:0,len=cw*ch*4;
+  if(W*H>2100000)return;
   if(save){
     __builtin_memcpy(backColor+i,buf,len);
     __builtin_memcpy(backDepth+i,zbuf,len);
@@ -50,9 +51,42 @@ __attribute__((export_name("begin"))) void begin(int w,int h,float f,float time,
   pass=p;W=w;H=h;T=time;F=f;haze=fog;
   cw=p==0?w/2:w;ch=p==0?h/2:h;if(!p)F*=.5f;
   buf=p==0?refl:scene;
-  if(cached){cache(0);return;}
+  if(cached&&W*H<=2100000){cache(0);return;}
   __builtin_memset(zbuf,0,cw*ch*sizeof(float));
   if(p!=2)for(int i=0;i<cw*ch;i++)buf[i]=0xff33200f;
+}
+// Keep ordinary mip chains for distant surfaces. Six optional packed top
+// levels are recycled between streets, shops and the evacuation train.
+typedef unsigned short Packed;
+typedef struct {Packed* pix;int w,h;} Detail;
+static Detail detail[512];
+static Packed large[4096*4096],normal[5][4096*2732];
+static B stripe[4096*128*4];
+__attribute__((export_name("stripe"))) B* transfer(){return stripe;}
+__attribute__((export_name("material"))) Packed* material(int slot){
+ return slot?normal[slot-1]:large;
+}
+__attribute__((export_name("linkHD"))) void linkHD(int id,int slot,int w,int h){
+ detail[id]=(Detail){slot<0?0:material(slot),w,h};
+}
+__attribute__((export_name("pack"))) void pack(int slot,int offset,int len,int cutout){
+ Packed *p=material(slot)+offset;
+ for(int i=0;i<len;i++){
+  int r=stripe[4*i],g=stripe[4*i+1],b=stripe[4*i+2],m=r>b?r:b;
+  if(cutout && g-m>46){p[i]=0;continue;}
+  if(cutout && g>m+1)g=m+1;
+  p[i]=((r&248)<<8)|((g&248)<<3)|((b&248)>>2)|1;
+ }
+}
+static U unpack(Packed p){
+ U c=((p>>8)&248)|((p&1984)<<5)|((p&62)<<18);
+ return c|((c>>5)&0x070707)|((p&1)?0xff000000:0);
+}
+static U sampleHD(Detail mip,float u,float v){
+ u=max(0,min(mip.w-1.01f,u*mip.w-.5f));v=max(0,min(mip.h-1.01f,v*mip.h-.5f));
+ int ix=u,iy=v;int x=(u-ix)*256,y=(v-iy)*256;
+ Packed *p=mip.pix+iy*mip.w+ix;
+ return mix(mix(unpack(p[0]),unpack(p[1]),x),mix(unpack(p[mip.w]),unpack(p[mip.w+1]),x),y);
 }
 static U fetch(Mip mip,float u,float v){
   u=max(0,min(mip.w-1.01f,u*mip.w-.5f));v=max(0,min(mip.h-1.01f,v*mip.h-.5f));
@@ -98,6 +132,7 @@ static void tri(V a,V b,V c,Tex *tx,int flags,float R,float G,float Bc,float opa
   if(a.y>b.y){V v=b;b=a;a=v;}
   float ac=(c.x-a.x)/max(.00001f,c.y-a.y),ab=(b.x-a.x)/max(.00001f,b.y-a.y),bc=(c.x-b.x)/max(.00001f,c.y-b.y);
   float mw=tx->m[0].w,mh=tx->m[0].h;
+  Detail hd=detail[tx-textures];
   for(int y=y0;y<y1;y++){
     float py=y+.5f,r=py-a.y;
     float x0=a.x+r*ac,x1=py<b.y?a.x+r*ab:b.x+(py-b.y)*bc;
@@ -110,13 +145,13 @@ static void tri(V a,V b,V c,Tex *tx,int flags,float R,float G,float Bc,float opa
       float depth=1/iz,u=iu*depth,v=iv*depth;
       U col=0xffffffff;
       if(mw){
-        int lod=0;
+        int lod=0;float dist=1;
         if(tx->last){
-          float dist=max((absf(ux-u*zx)+absf(uy-u*zy))*mw,(absf(vx-v*zx)+absf(vy-v*zy))*mh)*depth;
+          dist=max((absf(ux-u*zx)+absf(uy-u*zy))*mw,(absf(vx-v*zx)+absf(vy-v*zy))*mh)*depth;
           union {float f;U bits;} level={max(1,dist*.69f)};
           lod=min(tx->last,(level.bits>>23)-127);
         }
-        col=fetch(tx->m[lod],u,v);
+        col=hd.pix&&dist<1.16f?sampleHD(hd,u,v):fetch(tx->m[lod],u,v);
       }
       if((flags&1)&&(col>>24)<112)continue;
       if(flags&2){
@@ -162,7 +197,7 @@ __attribute__((export_name("draw"))) void draw(float *src,int count,U *indices,i
     }
   }
 }
-static U bloom[400*256],blur[400*256];
+static U bloom[480*480],blur[480*480];
 __attribute__((export_name("finish"))) void finish(float flash,float fr,float fg,float fb,float hurt){
   int w=W/8,h=H/8;
   for(int y=0;y<h;y++)for(int x=0;x<w;x++){
