@@ -1,9 +1,9 @@
-import {polish,SKIN} from './finish.js?v=16'
-import {mesh,lerp,portrait} from './engine.js?v=16'
+import {polish,SKIN} from './finish.js?v=17'
+import {mesh,lerp,portrait} from './engine.js?v=17'
 // Only the isolated MPFB wrist and three baked deformations are shipped.
 // Keep the UV fixed and interpolate both position and lighting from rest.
 export async function readMesh(name){
- const result=await fetch('./'+name+'.bin?v=16')
+ const result=await fetch('./'+name+'.bin?v=17')
  if(!result.ok)throw Error('Missing mesh '+name)
  return result.arrayBuffer()
 }

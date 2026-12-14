@@ -27,20 +27,36 @@ export function streetAction(t){
  const flash=max(...shots.map(q=>t<q?0:1-ease((t-q)/.122)))
  return {raise,fall,slump,kick,tired,turn,flash}
 }
-// Blend a following stride, a short rush, the clash and a recovery to walking.
+// Independent progress, measured in metres along the path. Reaching
+// the checkpoint never advances the player's encounter on its own.
+export const leadStart=3.08,checkpoint=ambush+leadStart,lookout=finish+3.51
+export function advanceGuide(p,dt){
+ if(p.fight>=0)return
+ const goal=p.safe?lookout:checkpoint
+ const s=p.guide??leadStart
+ const slope=flights.reduce((k,a)=>max(k,ease((s-a+1.2)/1.2)*ease((a+stairs*tread+.95-s)/.95)),0)
+ const speed=(4.21-1.86*slope)*(.26+.74*ease((goal-s)/1.28))
+ p.guide=min(goal,s+speed*dt)
+ p.guideTime=(p.guideTime??0)+dt*(1-.095*slope)
+}
+// Blend a short rush, the clash and a recovery to running.
 // Feet sample the slope independently. The front boot rises before the hip.
 export function partnerFrame(p,time){
  const t=p.fight,active=t>=0
  const a=streetAction(t)
  const {fall,turn,tired,raise,slump,kick}=a
  const breath=sin(time*2.91+.92*max(0,t)*tired)*(1+.7*tired)
- const run=min(1,p.pace*2.16)*(active?1-ease(t/.48):1)
- const along=p.s+3.08+(active?.43*ease(t/.44):p.safe?.43:0)
- const x=1.97+.57*sin(p.s*.35+.2)*(1-ease((p.s-8)/5))+.57*ease((p.s-16)/5)-.61*ease((p.s-27)/3)
- const lane=x-1.11*turn+.32*fall-(p.safe&&!active?1.11*(1-ease((p.s-ambush)/6)):0)
+ const stop=p.safe?lookout:checkpoint
+ const base=active?checkpoint:p.safe?checkpoint+.43:leadStart
+ const along=active?base+.43*ease(t/.44):min(stop,max(base,p.guide??base))
+ const rest=active?0:ease((stop-along)/1.46)
+ const run=rest*ease((along-base)/.86)
+ const s=along-leadStart
+ const x=1.97+.57*sin(s*.35+.2)*(1-ease((s-8)/5))+.57*ease((s-16)/5)-.61*ease((s-27)/3)
+ const lane=x-1.11*turn+.32*fall-(p.safe&&!active?1.11*(1-ease((s-ambush-.43)/6)):0)
  const y=elevation(along),incline=elevation(along+.44)-elevation(along-.44)
- const angle=PI*.5+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-12.04)/1.37)):p.safe?0:.09*cos(p.s*.35))
- const drive=run*(.45+.55*(p.sprint??1))
+ const angle=PI*.5+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-12.04)/1.37)):p.safe?0:.09*cos(s*.35)*run)
+ const drive=run
  const lean=.046+(.236+.18*incline)*drive+.073*raise+.022*breath+.29*tired-.57*fall+.31*slump+.43*sin(PI*fall)
  return {...a,active,t,run,drive,breath,lean,along,lane,y,incline,angle}
 }
@@ -116,9 +132,8 @@ export function gait(s,run,platform=false,rush=false){
  // left foot lands. Transfer weight to the loaded side mid-stance.
  return {height,feet,beat:-cos(phase)*run,sway:-sin(phase)*run,phase}
 }
-export function bendLeg(ahead,drop,toe){
- const r=max(.039,min(.83497,Math.hypot(ahead,drop)))
- const a=.436,b=.399
+export function bendLeg(ahead,drop,toe,a=.436,b=.399){
+ const r=max(.039,min(a+b-.00003,Math.hypot(ahead,drop)))
  const hip=-Math.atan2(ahead,drop)-Math.acos((a*a+r*r-b*b)/(2*a*r))
  const knee=Math.acos((r*r-a*a-b*b)/(2*a*b))
  return [hip,knee,toe-hip-knee]

@@ -1,21 +1,22 @@
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
-import {rig,wrist} from './cast-rig.js?v=16'
-import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=16'
-import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=16'
-import {surfaceMesh} from './surface-mesh.js?v=16'
+import {locomotion} from './oda-motion.js?v=17'
+import {rig,wrist} from './cast-rig.js?v=17'
+import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=17'
+import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=17'
+import {surfaceMesh} from './surface-mesh.js?v=17'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
 const data=await surfaceMesh('officer',true)
 export function officer(parent){
- const body=group(parent),hip=group(body),chest=group(hip),head=group(chest,0,.654,.014)
+ const body=group(parent),hip=group(body),chest=group(hip),head=group(chest,0,.63828,-.01484)
  const limbs=[]
  const contact=flat(body,0,.055,0,1.49,1.59,glow,0x020609,8)
  contact.noReflect=true
  for(const side of [-1,1]){
-  const thigh=group(hip,.102*side),shin=group(thigh,0,-.436),foot=group(shin,0,-.399)
-  const arm=group(chest,.206*side,.477,-.027),elbow=group(arm,0,-.262),hand=group(elbow,0,-.25)
+  const thigh=group(hip,.104*side,-.0594,.0223),shin=group(thigh,0,-.4351),foot=group(shin,0,-.367)
+  const arm=group(chest,.193*side,.44531,-.04453),elbow=group(arm,0,-.2234),hand=group(elbow,0,-.2451)
   const shade=flat(body,.102*side,.055,0,.646,1.003,glow,0x000205,8)
   shade.noReflect=true
   const limb={shade,thigh,shin,foot,arm,elbow,hand,side}
@@ -23,6 +24,7 @@ export function officer(parent){
   limbs.push(limb)
  }
  const {perform,suit}=rig(data,albedo,hip,chest,head,limbs,true)
+ const clip=locomotion(data,hip,limbs)
  const prop=group(limbs[0].hand,0,-.067,.035)
  // Wet lacquer and soft highlights, then the three additive effects from
  // the lower strip. Keep translucent sprites out of the platform scene.
@@ -50,7 +52,7 @@ export function officer(parent){
  function placeFoot(leg,stride,side,height,ahead,sole,toe,mix,spread){
   const target=stride.feet[side>0?1:0]
   const z=lerp(target.ahead,ahead,mix),ankle=lerp(target.ankle,sole,mix)
-  const [a,b,c]=bendLeg(z,height-ankle,lerp(target.toe,toe,mix))
+  const [a,b,c]=bendLeg(z-.0223,height-.0594-ankle-.035,lerp(target.toe,toe,mix),.4351,.367)
   const h=contact.visible?contact.position.y:ground(body.position.x+z)-body.position.y+.01
   leg.shade.position.set(.102*side+hip.position.x+z*sin(side*spread),h,z*cos(spread)+hip.position.z+.049)
   leg.shade.scale.z=contact.visible?1:.41
@@ -61,9 +63,13 @@ export function officer(parent){
  }
  function follow(path,time){
   const {t,raise,fall,slump,kick,tired,turn,run,drive:effort,breath,lean,along,lane,y,incline,angle,flash}=partnerFrame(path,time)
-  const stride=gait(along,run,false,true)
+  // Use a continuous sole offset along a flight. Snapping the hip to
+  // each riser would add an abrupt 16.6 cm jump on top of the clip.
+  const floor=incline>.001?.5*incline*.326/.88:ground(along)-y
+  clip.sample(0,path.guideTime??0,run,incline/.88,floor)
+  const stride=gait(along,0,false,true)
   const {beat,sway}=stride,brace=smooth((fall-.37)/.59),sink=sin(PI*fall)
-  const height=lerp(stride.height,.178,fall)
+  const height=lerp(.955+ground(along)-y,.196,fall)
   body.position.set(along,y,lane);body.rotation.y=angle
   contact.visible=incline<.001
   contact.position.y=ground(along)-y+.011
@@ -112,20 +118,23 @@ export function officer(parent){
   perform((talking?.43+.25*sin(time*19)+.18*sin(time*34):.07)+tired*.16,.44+.51*tired+.27*raise,
     max(0,1-abs((time%3.73)-1.24)*12),.35*sin(2*time)-.36*raise)
  }
- return (t,time,resting,path=null)=>{
-  if(path){follow(path,time);suit();return body.position}
+ return (t,time,resting,path=null,visible=true)=>{
+  body.visible=visible
+  if(!visible)return
+  if(path){follow(path,time);suit(0,0,0,clip);return body.position}
   prop.visible=false;spill.opacity=0
   chest.scale.set(1+.007*sin(time*2.57),1+.009*sin(time*2.57),1+.019*sin(time*2.57))
   const walk=smooth((t-21.84)/2.36),pulse=sin(time*2.57)
   const moving=resting?0:smooth(walk*6)*smooth((1-walk)*6)
-  const stride=gait(2.973*walk,moving,true),step=stride.beat
+  clip.sample(1,walk*2.0667,moving)
+  const stride=gait(2.973*walk,0,true),step=stride.beat
   const lower=smooth((t-25.96)/1.98)*(1-smooth((t-30.86)/1.61))
   const turn=smooth((t-30.13)/2.21),reach=resting?smooth((t-25.99)/1.37)*(1-turn):0
   const lean=.057+.119*moving+.22*reach+.29*sin(PI*lower)+.016*pulse
   const nod=sin(smooth((t-27.13)/1.52)*PI)
   body.position.set(resting?1.03+.13*turn:.86-.81*walk,0,resting?3.31-.25*turn:3.15-2.86*walk)
   body.rotation.y=resting?lerp(-1.6,-2.75,turn):PI+.276*(1-smooth((walk-.71)/.29))
-  const height=lerp(stride.height,.505,lower)
+  const height=lerp(.955,.522,lower)
   contact.visible=true
   contact.position.set(0,.015,0)
   contact.opacity=.52+lower*.41
@@ -146,7 +155,7 @@ export function officer(parent){
   const talk=[[21.36,25.47],[27,30.26],[32.65,35.14]].reduce((v,[a,b])=>v+smooth((t-a)/.2)*smooth((b-t)/.19),0)
   const blink=max(...[22.6,27.5,30.52,32.2,34.2].map(x=>exp(-(((t-x)/.064)**2))))
   perform(talk*(.38+.241*sin(time*18)+.163*sin(time*32)),.5+.36*turn+.12*pulse,blink,.71*reach+.18*sin(time*1.86))
-  suit()
+  suit(0,0,0,clip)
   return body.position
  }
 }

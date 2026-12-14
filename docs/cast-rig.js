@@ -1,10 +1,10 @@
 // Bind poses and reduced weights are extracted from the rigged GLBs.
 // Face UV boundaries and material boundaries share the same skin transform.
 import {Matrix4} from './lib/three.core.min.js'
-import {portrait,smooth,group,rod} from './engine.js?v=16'
-import {buildSurface} from './surface-mesh.js?v=16'
-import {SKIN,CLOTH} from './finish.js?v=16'
-import {costumeHand} from './grasp.js?v=16'
+import {portrait,smooth,group,rod} from './engine.js?v=17'
+import {buildSurface} from './surface-mesh.js?v=17'
+import {SKIN,CLOTH} from './finish.js?v=17'
+import {costumeHand} from './grasp.js?v=17'
 export function wrist(elbow,hand,side,officer){
  const length=-hand.position.y,cloth=officer?0x1d2330:0x5b0b17
  const inner=rod(elbow,[0,-length+.056,0],[0,-length-.007,0],.046,cloth,24,.033)
@@ -28,7 +28,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
    const front=smooth((z-.046)/.065)*smooth((.118-Math.abs(rest[k]/30000))/.039)
    const brow=smooth((y-.737)/.058)*smooth((.83-y)/.023)
    const jaw=smooth((y-.492)/.092)*smooth((.637-y)/.053)
-   o.vertices[2*i+5]=officer?1.09-front*(.32*brow+.34*jaw):1.06-front*.21*jaw
+   o.vertices[2*i+5]=officer?1.09-front*(.32*brow+.34*jaw):type===1?1.05:1.04
   }
  }
  const faceMesh=draws[1].o
@@ -43,7 +43,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
  function perform(jaw,brow,lids){
   speech=jaw;concern=brow;blink=lids
  }
- function suit(hair=0,tail=0,power=0){
+ function suit(hair=0,tail=0,power=0,motion=null){
   faceMesh.possession=power*(1-blink)
   for(let i=1;i<transforms.length;i++){
    const t=transforms[i]
@@ -51,7 +51,9 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
    t.world.multiplyMatrices(transforms[t.parent].world,t.bone.matrix)
    t.pose.multiplyMatrices(t.world,t.inverse)
   }
-  for(let i=0,k=0,h=0,b=0;i<count;i++,k+=6,h+=7,b+=8){
+  // The native player fills all positions at full weight. Skip the
+  // secondary skin pass except during transitions and scripted poses.
+  if(!motion?.full)for(let i=0,k=0,h=0,b=0;i<count;i++,k+=6,h+=7,b+=8){
    let x=rest[h]/30000,y=rest[h+1]/30000,z=rest[h+2]/30000
    const jaw=rest[h+3]*speech/30000
    y+=(rest[h+4]*blink+rest[h+5]*concern)/30000-jaw
@@ -72,6 +74,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
    }
    vertices[k]=px/total;vertices[k+1]=py/total;vertices[k+2]=pz/total
   }
+  motion?.apply(vertices,transforms)
   update()
   finish?.(matrices[2])
  }
@@ -90,7 +93,7 @@ function facialNormals(draw,rest){
      +5*hill(0,-42,23,9)+8*hill(0,-60,26,14)
  }
  for(let j=0;j<map.length;j+=3){
-  const i=7*map[j],x=rest[i]/30,y=rest[i+1]/30-571
+  const i=7*map[j],x=rest[i]/30,y=rest[i+1]/30-636
   const a=(depth(Math.abs(x-1),y)-depth(Math.abs(x+1),y))*.5
   const b=(depth(Math.abs(x),y-1)-depth(Math.abs(x),y+1))*.5
   const k=1/Math.hypot(a,b,1)

@@ -1,4 +1,4 @@
-// Close-up sheet shared by the cast. Preserve the two original player
+// Close-up sheet shared by the cast. Retire the old split player
 // palm strips, and allocate separate hand and facial charts to both rigs.
 #include "airbrush.h"
 #include <vector>
@@ -50,6 +50,11 @@ C complexion(float x,float y,bool oda){
 int main(int argc,char **argv){
  const auto src=read(argv[1],W*H),s=read(argv[2],1254*1254),o=read(argv[3],1254*1254);
  std::vector<RGB> out=src;
+ // The supplied, joined seal fits at 1:1 in the old palm column.
+ // Offset both halves together so the contact line stays at x=426.
+ const auto fire=read(argv[4],1254*1254);
+ for(int j=0;j<1254;j++)for(int i=0;i<852;i++)
+   out[j*W+i]=fire[j*1254+i+201];
  #pragma omp parallel for
  for(int j=0;j<H;j++)for(int i=854;i<3242;i++){
   bool oda=j>=1366; C c;

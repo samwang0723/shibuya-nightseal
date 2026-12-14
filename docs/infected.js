@@ -1,9 +1,9 @@
 // Native Meshy walking clips. Keep the different hierarchies and bind
 // matrices intact, including finger chains and the extra suit joints.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {group,flat,light,glow,art,tex,clamp,smooth} from './engine.js?v=16'
-import {surfaceMesh,buildSurface} from './surface-mesh.js?v=16'
-import {SKIN,CLOTH} from './finish.js?v=16'
+import {group,flat,light,glow,art,tex,clamp,smooth} from './engine.js?v=17'
+import {surfaceMesh,buildSurface} from './surface-mesh.js?v=17'
+import {SKIN,CLOTH} from './finish.js?v=17'
 const {sin,cos,max}=Math
 function skeleton(read){
  const [n,frames]=read(Uint32Array,2)

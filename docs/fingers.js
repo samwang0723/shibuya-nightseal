@@ -1,7 +1,7 @@
 // First person rig. Each mesh has its own painted UVs, measured hand outline,
 // finger lengths and wrist pivot. The 4K atlas keeps every source texel.
-import {hand,mesh,group,PI,clamp,lerp,smooth,Vector3} from './engine.js?v=16'
-import {fingers} from './hand-bones.js?v=16'
+import {hand,mesh,group,PI,clamp,lerp,smooth,Vector3} from './engine.js?v=17'
+import {fingers} from './hand-bones.js?v=17'
 const layout=[
  // atlas origin, wrist centre, model scale, atlas quarter turn, tip, sleeve direction
  [16,12,391,961,.000486,0,540,33,-1],
@@ -11,7 +11,7 @@ const layout=[
  [16,1820,331,853,.000486,1,680,83,-1],
  [1880,1820,552,854,.000486,1,143,190,1]
 ]
-const response=await fetch('./hand-mesh.bin?v=16')
+const response=await fetch('./hand-mesh.bin?v=17')
 if(!response.ok)throw Error('Missing first-person geometry')
 const source=new Int16Array(await response.arrayBuffer())
 const starts=[]
@@ -73,7 +73,7 @@ export function readRig(parent,k,data=source){
    edge(a,b);edge(b,c);edge(c,a)
  }
  for(const [a,b] of boundary.values())indices.push(a,b,a+N,a+N,b,b+N)
- // Fit a slimmer, bent continuation from the existing forearm to the
+ // Fit a bent continuation from the existing forearm to the
  // elbow. Keep the painted cuff and the bevel of the seam unchanged.
  const ring=32,hemX=(centre-wx)*s,hemY=(wy-hem+14)*s
  const rows=[]
@@ -107,16 +107,21 @@ export function readRig(parent,k,data=source){
  function sleeve(){
    // Aim the trailing sleeve at the corresponding shoulder, in view space.
    // Carry the cross section around the elbow instead of sliding the UVs.
-   target.set(side*.47,-.78,-.6)
+   target.set(k===3?.61:side*.47,-.78,-.6)
    root.worldToLocal(target)
    const turn=clamp(Math.atan2(target.x-hemX,hemY-target.y),-1.41,1.41)
    const depth=clamp((target.z*.55),-.24,.48)
    let x=hemX,y=hemY
    for(let j=0;j<rows.length;j++){
-     const a=lerp(side*.16,turn,smooth(j/10)),sn=Math.sin(a),cs=Math.cos(a)
+     // Match the foreshortened release painting. Start tangential to
+     // the cuff, add volume down the outside of the elbow, then widen
+     // toward the camera. Leave the painted hand and wrist untouched.
+     const release=k===3
+     const width=release?1+.84*smooth(j/7)+.46*smooth((j-6)/8):1
+     const a=lerp(release?0:side*.16,turn,smooth(j/(release?13:10))),sn=Math.sin(a),cs=Math.cos(a)
      if(j){x+=sn*.032;y-=cs*.032}
      for(const [v,u,z] of rows[j]){
-       out[v]=x+cs*u;out[v+1]=y+sn*u;out[v+2]=z+depth*smooth(j/30)
+       out[v]=x+cs*u*width;out[v+1]=y+sn*u*width;out[v+2]=z*Math.sqrt(width)+depth*smooth(j/30)
      }
    }
  }

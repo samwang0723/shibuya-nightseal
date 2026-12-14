@@ -1,4 +1,4 @@
-import {packPixels,readStrip} from './texture-worker.js?v=16'
+import {packPixels,readStrip} from './texture-worker.js?v=17'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -27,7 +27,7 @@ function fetchArt(name){
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),45000)
   try{
-   const r=await fetch('./art/'+(name==='hero'||name.startsWith('infected-')?'chapter01/':['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03/':name==='lock'||name==='satsuki'||name==='cast'||name==='passenger'||name==='oda'||name==='officer'?'chapter02/':'4k/')+name+'.webp?v=16',{signal:controller.signal})
+   const r=await fetch('./art/'+(name==='hero'||name.startsWith('infected-')?'chapter01/':['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03/':name==='lock'||name==='satsuki'||name==='cast'||name==='passenger'||name==='oda'||name==='officer'?'chapter02/':'4k/')+name+'.webp?v=17',{signal:controller.signal})
    if(!r.ok)throw Error(name+' unavailable')
    return await r.blob()
   }finally{clearTimeout(timeout)}
@@ -37,7 +37,7 @@ function fetchArt(name){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=16',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=17',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight)=>{
   if(!worker)return null

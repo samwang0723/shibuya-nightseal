@@ -59,6 +59,7 @@ def command(*args,**options):
     run(args,cwd=tmp,check=True,**options)
 (tmp/'original.png').write_bytes(view(j['images'][1]['bufferView']))
 command('magick','original.png','-alpha','off','-depth','8','RGB:original.rgb')
+cast['layer']('production/concepts/hero-scan.png',tmp/'portrait.rgb')
 shader=tmp/'brush'
 command('g++','-O3','-fopenmp','-ffast-math',Path('tools/shinobi.cpp').resolve(),'-o',shader)
 command(shader,'original.rgb',input=np.c_[tc*4096-.5,src*1000][tri].astype('<f').tobytes())

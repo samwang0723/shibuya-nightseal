@@ -621,7 +621,7 @@ test('the train reaches its mark and comes to a halt before anyone boards',()=>{
  }
  assert(Math.abs(pose(18).remaining-12.216)<.001&&pose(23).open===1&&pose(27).seated)
 })
-import {flights,top,ambush,elevation,walk as ascend,partnerFrame,release as recovered,shots,finish as endOfWalk} from './docs/avenue-path.js'
+import {flights,top,ambush,elevation,advanceGuide,checkpoint,lookout,leadStart,walk as ascend,partnerFrame,release as recovered,shots,finish as endOfWalk} from './docs/avenue-path.js'
 test('the two flights lead from the platform through the gates and out, with a single encounter',()=>{
  const p={x:0,s:0,pace:1,distance:0,safe:false}
  assert.equal(elevation(0),2*elevation(14))
@@ -638,8 +638,50 @@ test('the two flights lead from the platform through the gates and out, with a s
  for(let i=0;i<250;i++)assert(!ascend(p,1,0,0,.05))
  assert.equal(p.s,endOfWalk)
 })
+test('the guide runs independently and holds at both destinations',()=>{
+ const p={s:0,x:0,distance:0,pace:0,safe:false,fight:-1,guide:leadStart}
+ const q={...p}
+ for(let i=0;i<400;i++){
+  const before=p.guide
+  ascend(p,i<110?1:-1,0,0,.05,true)
+  advanceGuide(p,.05);advanceGuide(q,.05)
+  assert.equal(p.guide,q.guide)
+  assert(p.guide>=before&&p.guide<=checkpoint)
+  assert.equal(partnerFrame(p,i/20).along,p.guide)
+ }
+ assert.equal(p.s,-.44)
+ assert.equal(p.guide,checkpoint)
+ assert.equal(partnerFrame(p,20).run,0)
+ p.fight=6
+ advanceGuide(p,1)
+ assert.equal(p.guide,checkpoint)
+ p.fight=-1;p.safe=true;p.guide=checkpoint+.43
+ for(let i=0;i<180;i++)advanceGuide(p,.05)
+ assert.equal(p.guide,lookout)
+ assert.equal(partnerFrame(p,40).run,0)
+})
+test('Oda retains all source joints, two closed clips and normalized influences',()=>{
+ const bytes=readFileSync('docs/officer-motion.bin')
+ const {buffer,byteOffset}=bytes
+ const [count,n,run,walk]=new Uint32Array(buffer,byteOffset,4)
+ assert.deepEqual([count,n,run,walk],[readFileSync('docs/officer.bin').readUInt32LE(),34,20,32])
+ let start=16+4*n+64*n
+ for(const frames of [run,walk]){
+  const values=new Float32Array(buffer,byteOffset+start,frames*n*7)
+  assert(values.every(Number.isFinite))
+  for(let k=0;k<n*7;k++)assert(Math.abs(values[k]-values[(frames-1)*n*7+k])<.0001)
+  start+=values.byteLength
+ }
+ start+=6*count
+ assert.equal(start+8*count,bytes.length)
+ for(let k=start;k<bytes.length;k+=8){
+  let sum=0
+  for(let j=0;j<4;j++){assert(bytes[k+j]<n);sum+=bytes[k+j+4]}
+  assert(Math.abs(sum-255)<=2)
+ }
+})
 test('Oda breathes, runs, responds, sits, then gets back up',()=>{
- const pose=t=>partnerFrame({s:32.75,distance:20,pace:1,age:1,fight:t},t)
+ const pose=t=>partnerFrame({s:32.75,guide:9,distance:20,pace:1,age:1,fight:t},t)
  for(const q of shots)assert(pose(q).flash>.98&&pose(q).raise>.985)
  assert(pose(7).fall>.99&&pose(8).slump>.99&&pose(8).tired>.99)
  assert.notEqual(pose(9).breath,pose(8).breath)
@@ -648,7 +690,7 @@ test('Oda breathes, runs, responds, sits, then gets back up',()=>{
 test('the guide clears the gate and resumes the same trail after resting',()=>{
  const p={s:0,distance:0,pace:1,fight:-1,safe:false}
  for(let s=0;s<ambush;s+=.02){
-  const pos=partnerFrame({...p,s},s/3.19)
+  const pos=partnerFrame({...p,s,guide:s+leadStart},s/3.19)
   if(Math.abs(pos.along-14.69)<1.1)assert(Math.abs(pos.lane-2)<.26)
   assert.equal(pos.y,elevation(pos.along))
  }
@@ -742,13 +784,13 @@ test('fitted suit has valid two-bone weights and in-bounds UVs and indices',()=>
  for(let i=0;i<f*3;i++)assert(data.readUInt16LE(8+48*n+2*i)<n)
 })
 
-for (const name of ['officer','satsuki','passenger','sedan'])test(name+' has complete UV batches, bounded triangles and a valid rest pose',()=>{
+for (const name of ['officer','satsuki','passenger','sedan','sedan-far'])test(name+' has complete UV batches, bounded triangles and a valid rest pose',()=>{
  const bytes=readFileSync('docs/'+name+'.bin')
  const n=bytes.readUInt32LE(0),parts=bytes.readUInt32LE(4)
- assert(n>20000&&n<65536)
+ assert(n>(name==='sedan-far'?3500:20000)&&n<65536)
  assert.equal(parts,4)
  let offset=8
- if(name!=='sedan'){
+ if(!name.startsWith('sedan')){
   const matrices=new Float32Array(bytes.buffer,bytes.byteOffset+offset,15*16)
   assert(matrices.every(Number.isFinite))
   offset+=matrices.byteLength+n*14
@@ -780,7 +822,7 @@ for (const name of ['officer','satsuki','passenger','sedan'])test(name+' has com
   triangles+=len/3
  }
  assert.equal(offset,bytes.length)
- assert.equal(triangles,{officer:90603,satsuki:120925,passenger:74860,sedan:52108}[name])
+ assert.equal(triangles,{officer:90603,satsuki:120925,passenger:74860,sedan:52108,'sedan-far':9638}[name])
 })
 
 test('the prologue uses the supplied walking skeleton and preserves all four clips in the download',()=>{

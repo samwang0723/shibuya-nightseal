@@ -1,6 +1,6 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=16)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=17)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
@@ -8,24 +8,28 @@
 
 ## 角色與場景
 
-- [角色轉面圖](https://samwang0723.github.io/shibuya-nightseal/models/?v=16)　[建模用 28 張 PNG](production/concepts/turnarounds/Nightseal-Model-References.zip)　六位人形和玉藻前的白狐真身，每組可分別下載四個方向。這批圖保留生成解析度，僅作建模參考。
-- [男主與可下載的 GLB](https://samwang0723.github.io/shibuya-nightseal/hero/?v=16)　[優太睜眼和閉眼全身](https://samwang0723.github.io/shibuya-nightseal/yuta/?v=16)　[角色新舊對照](https://samwang0723.github.io/shibuya-nightseal/cast/?v=16)
-- [表參道實機與獨立素材](https://samwang0723.github.io/shibuya-nightseal/omote/?v=16)　[材質來源與製作方式](production/03/README.md)
+- [角色轉面圖](https://samwang0723.github.io/shibuya-nightseal/models/?v=17)　[建模用 28 張 PNG](production/concepts/turnarounds/Nightseal-Model-References.zip)　六位人形和玉藻前的白狐真身，每組可分別下載四個方向。這批圖保留生成解析度，僅作建模參考。
+- [男主與可下載的 GLB](https://samwang0723.github.io/shibuya-nightseal/hero/?v=17)　[優太睜眼和閉眼全身](https://samwang0723.github.io/shibuya-nightseal/yuta/?v=17)　[角色新舊對照](https://samwang0723.github.io/shibuya-nightseal/cast/?v=17)
+- [表參道實機與獨立素材](https://samwang0723.github.io/shibuya-nightseal/omote/?v=17)　[材質來源與製作方式](production/03/README.md)
 
 ## 第三章開場　表參道
 
-[小田與巡邏車新舊對照](https://samwang0723.github.io/shibuya-nightseal/oda/compare.html?v=16)　｜　[舊版小田白模、線框與手部](https://samwang0723.github.io/shibuya-nightseal/oda/?v=13)　｜　[小田近景](production/proof/oda4k.jpg)　｜　[表參道巡邏車](production/proof/patrol4k.jpg)　｜　[直接進入表參道](https://samwang0723.github.io/shibuya-nightseal/?v=16&chapter=3)　｜　[路線與四句日語試音](production/03/README.md)
+[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=17)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
 
-第二章結尾，列車停靠表參道。[小田](production/proof/oda4k.jpg)在長椅旁照顧[紗月和優太](production/proof/rest4k.jpg)。點第三章，跟著他走過[閘門](docs/omote/gates.jpg)，從 A2 出口走到[雨中的櫸樹大道](production/proof/keyaki4k.jpg)。用方向鍵或搖桿移動，也可以按自動前往。遇襲時鏡頭短暫跟隨小田，等他重新站起來就能繼續走。這一版到商場外為止。
+自動畫質會依裝置耗時調節內部繪製解析度。手動選取 4K 時保留完整的樹枝、遠車和倒影細節。
+
+[小田與巡邏車新舊對照](https://samwang0723.github.io/shibuya-nightseal/oda/compare.html?v=17)　｜　[舊版小田白模、線框與手部](https://samwang0723.github.io/shibuya-nightseal/oda/?v=13)　｜　[小田近景](production/proof/oda4k.jpg)　｜　[表參道巡邏車](production/proof/patrol4k.jpg)　｜　[直接進入表參道](https://samwang0723.github.io/shibuya-nightseal/?v=17&chapter=3)　｜　[路線與四句日語試音](production/03/README.md)
+
+第二章結尾，列車停靠表參道。[小田](production/proof/oda4k.jpg)在長椅旁照顧[紗月和優太](production/proof/rest4k.jpg)。進入第三章後，小田先跑到路口等你。穿過[閘門](docs/omote/gates.jpg)，從 A2 出口走到[雨中的櫸樹大道](production/proof/keyaki4k.jpg)。用方向鍵或搖桿移動，也可以按自動前往。遇襲時鏡頭短暫跟隨小田，等他重新站起來就能繼續走。這一版到商場外為止。
 
 ## 第一章結印與第二章停電車廂
 
 - 覺光的留言、逃難警告、避難所廣播、師父的口訣與登車後的對話配有日語合成語音和四語字幕。第一章原有的戰鬥和登車路線維持不變。
-- [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[放符](production/proof/release4k.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](production/proof/fire4k.jpg) 為 3840 × 2160 引擎畫面。[六張手型原畫](art-src/mudra/) 依原始像素排入 4096 × 2732 貼圖。左劍指 911 × 1727，其餘五張各 887 × 1774。這些原畫都沒有達到單張 4K，沒有進行放大。
-- 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。天雷沿用第一章手部材質。業火依新參考重做掌形和指間空隙，用專屬的指腹、指甲與紅線貼圖，護腕與反摺袖沿用第一章。構圖稿不參與遊戲渲染。
+- [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[放符](docs/hero/throw.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](docs/hero/fire.jpg) 為 3840 × 2160 引擎畫面。[六張手型原畫](art-src/mudra/) 依原始像素排入 4096 × 2732 貼圖。左劍指 911 × 1727，其餘五張各 887 × 1774。這些原畫都沒有達到單張 4K，沒有進行放大。
+- 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。天雷沿用第一章手部材質。業火依新參考重做掌形和指間空隙，雙掌共用[指定的合印原稿](production/concepts/fire-approved.webp)，保留拇指、指甲與紅線，護腕與反摺袖沿用第一章。參考[男主與手部貼圖來源](production/01/README.md)。
 - 手機橫向的日文答題畫面採 888 × 378 視窗、3 倍像素密度模擬。查看 [持符](production/proof/phone-ja.jpg)、[劍指](production/proof/phone-ja-bolt.jpg) 和 [聚火](production/proof/phone-ja-fire.jpg)。
 - 同一局答對三題時的日文橫屏畫面　[鎮魂符](production/proof/phone-cast-seal.jpg)　[天雷](production/proof/phone-cast-bolt.jpg)　[業火](production/proof/phone-cast-fire.jpg)
-- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。[直接進入第二章](https://samwang0723.github.io/shibuya-nightseal/?v=16&chapter=2) 穿過兩道車門，進入一號車。查看 [回頭](production/proof/turn4k.jpg)、[撲擊](production/proof/rush4k.jpg) 和 [迎戰](production/proof/guard4k.jpg)。構圖稿未達原生 4K，與遊戲檔分開。
+- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。[直接進入第二章](https://samwang0723.github.io/shibuya-nightseal/?v=17&chapter=2) 穿過兩道車門，進入一號車。查看 [回頭](production/proof/turn4k.jpg)、[撲擊](production/proof/rush4k.jpg) 和 [迎戰](production/proof/guard4k.jpg)。構圖稿未達原生 4K，與遊戲檔分開。
 - 新素材規格見 [AGENTS.md](AGENTS.md)。從根目錄執行 `sh tools/ink.sh` 可重製手部圖集。執行 `python3 tools/hand-model.py` 可依手繪輪廓、指節位置及掌厚重建六組立體網格與手機握姿，需 Blender、ImageMagick、NumPy、SciPy。執行 `python3 tools/check-art.py` 以 ImageMagick 及 ffprobe 檢查新正式母版。尺寸檢查無法判斷原稿是否曾經放大。
 
 ## 玩法

@@ -2,8 +2,8 @@
 // Coordinates in the left half of the drawing; the right skeleton is mirrored.
 // Each digit has its own MCP, PIP and DIP with independent flex and spread.
 // Reuse the skin, nail, thread and cuff UVs of the first chapter.
-import {view,group,hand,mesh,clamp,lerp,smooth,PI,dims} from './engine.js?v=16'
-import {sealPhase} from './poses.js?v=16'
+import {view,group,hand,mesh,clamp,lerp,smooth,PI,dims} from './engine.js?v=17'
+import {sealPhase} from './poses.js?v=17'
 const {sin,cos,hypot}=Math
 const thunder=[
  // little, ring, middle, hooked index and opposing thumb
@@ -146,7 +146,7 @@ function rig(side){
    model.gain=1.012+.032*lock
  }
 }
-import {tigerPair} from './tiger.js?v=16'
+import {tigerPair} from './tiger.js?v=17'
 const pair=[rig(-1),rig(1)],fire=tigerPair(fabric)
 export function paired(spell,t,tips){
  pair[0](spell,t,tips[0]);pair[1](spell,t,tips[1])

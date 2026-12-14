@@ -32,3 +32,9 @@ magick /tmp/palm.ppm -resize '768x768!' -quality 92 docs/art/claw.webp
 - [角色轉換](../../tools/shinobi.py)沿用提供的 24 關節骨架、行走、奔跑和兩段防禦。保留原始法線圖，在模型座標重做膚色與衣料。下載檔保留四個動作，遊戲載入拆出的緊湊骨架和材質。
 - [第一人稱近景](../../docs/actors.js)使用原本的獨立手勢。全身角色只在序章鏡頭登場。[正面研究稿](../concepts/hero-front.png)供對照五官，正式材質在原始 4096 方圖的 UV 上依模型座標繪製。
 - [三名感染者](../../tools/infected.py)各自沿用提供的 GLB 皮膚權重與步態。近身攻擊的前伸、下顎和反應動作由[遊戲](../../docs/infected.js)在原骨架上計算。
+
+### 第 17 版的近景
+
+- [臉部原畫](../concepts/hero-scan.png)和[右掌出手原畫](../concepts/release.png)均為本次生成的 1254 × 1254 參考。臉部按眼線、鼻翼、嘴角和下巴對齊綁定空間，取樣寫入原本 4096 × 4096 的角色材質。出手圖僅作輪廓與比例參考，右手沿用第一章原畫和指節骨架，袖管在手肘往鏡頭方向加寬。
+- [業火原稿](../concepts/fire-approved.webp)是指定沿用的 1254 × 1254 影像。以原尺寸取中央 852 欄至既有角色圖集。手背翻轉後顯示帶有獨立手指關節的雙掌，合印與推出階段保留拇指、指尖的接觸點。以上原畫未放大，均非獨立 4K 來源。
+- 執行 `python tools/shinobi.py /path/to/uploads /tmp/shinobi` 重建男主。執行 `python tools/cast.py /path/to/uploads --mesh-only` 匯出角色與小田的跑步、走路動作。用 `python tools/cast.py /path/to/uploads --textures-only --portraits-only` 重繪共用圖集。

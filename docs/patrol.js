@@ -1,10 +1,10 @@
 // One textured sedan, four independent transforms. The roof lights live
 // on the original lightbar mesh, so only their glow is camera-facing.
-import {Group,group,flat,light,glow,tex,art,PI} from './engine.js?v=16'
-import {GLASS,PAINT} from './finish.js?v=16'
-import {surfaceMesh,buildSurface} from './surface-mesh.js?v=16'
+import {Group,group,quality,flat,light,glow,tex,art,PI} from './engine.js?v=17'
+import {GLASS,PAINT} from './finish.js?v=17'
+import {surfaceMesh,buildSurface} from './surface-mesh.js?v=17'
 const {cos,max,abs}=Math
-const data=await surfaceMesh('sedan')
+const [data,distant]=await Promise.all(['sedan','sedan-far'].map(name=>surfaceMesh(name)))
 const paint=tex(art.sedan)
 function beacon(p,s,lens){
  const bar=group(p,.404,1.68,s*.31)
@@ -21,25 +21,34 @@ function beacon(p,s,lens){
   streak.opacity=.024+.53*a
  }
 }
-let master
+let master,proxy
 function instance(parent,source){
  const o=group(parent).copy(source,false)
  for(const key of ['v','i','n','count','tex','flags','vertices','indices','normals','color','gain','opacity'])o[key]=source[key]
+ o.resident=true;o.geometryKey=source
  return o
 }
 export function patrol(parent,x,z,yaw){
  const car=group(parent,x,0,z)
  car.rotation.y=yaw
  if(!master){
-  master=buildSurface(new Group(),data,paint,[PAINT,0,0,GLASS]).draws.map(d=>d.o)
+  const build=asset=>buildSurface(new Group(),asset,paint,[PAINT,0,0,GLASS]).draws.map(d=>d.o)
+  master=build(data);proxy=build(distant)
  }
  const parts=master.map(source=>instance(car,source))
+ const far=proxy.map(source=>instance(car,source))
+ for(const [i,part] of parts.entries())part.reflectionMesh=far[i]
  flat(car,0,.02,0,7.5,3.79,glow,0x010408,8).opacity=.95
  for(const ax of [-1.433,1.373])for(const side of [-1,1])
   flat(car,ax,.022,.735*side,1.17,.58,glow,0x000104,8).opacity=.99
  const flashes=[beacon(car,-1,parts[1]),beacon(car,1,parts[2])]
  return (s,t)=>{
   car.visible=abs(s-x)<36
-  if(car.visible)for(const flash of flashes)flash(t*8.36+x*1.47)
+  if(!car.visible)return
+  const reduced=quality==='auto'&&Math.hypot(s-x,2-z)>16
+  for(const flash of flashes)flash(t*8.36+x*1.47)
+  for(const [i,part] of parts.entries()){
+   part.visible=!reduced;far[i].visible=reduced;far[i].gain=part.gain
+  }
  }
 }

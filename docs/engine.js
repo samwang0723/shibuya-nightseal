@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=16'
-import {createGPU} from './gpu.js?v=16'
+import {makeSurface,profiles} from './surface.js?v=17'
+import {createGPU} from './gpu.js?v=17'
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -25,7 +25,7 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=16')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=17')).arrayBuffer())
 // Reserve room for the third chapter after the new head and finger meshes.
 // Growing after creating the typed views would detach the live scene.
 const heap=compiled.instance.exports.memory
@@ -37,14 +37,14 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=16'
+import {stream} from './materials.js?v=17'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
 const artNames=['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall']
 await Promise.all(artNames.map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=16';await img.decode();art[name]=img
+ const img=new Image();img.src='./art/'+name+'.webp?v=17';await img.decode();art[name]=img
  if(progress)progress.value=++received/artNames.length
 }))
 export function tex(src,mask=false,mips=true){
@@ -77,7 +77,7 @@ export function tex(src,mask=false,mips=true){
 // low level is also available on software devices with a fixed WASM heap.
 export async function letteringTexture(){
  const img=new Image()
- img.src=gpu?'./art/chapter01/wayfinding.webp?v=16':'./art/wayfinding.webp?v=16'
+ img.src=gpu?'./art/chapter01/wayfinding.webp?v=17':'./art/wayfinding.webp?v=17'
  await img.decode()
  const low=canvas(1536,1024,(c,w,h)=>{
   c.imageSmoothingQuality='high'
@@ -126,6 +126,12 @@ export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){
  o.vertices=new Float32Array(memory,v,va.length);o.vertices.set(va)
  o.indices=indices
  Object.assign(o,{v,i,n:va.length/6,count:ia.length,tex,flags,opacity:1,color})
+ return o
+}
+export function indexedVariant(source,ia){
+ const o=group(source.parent),indices=elements(ia)
+ for(const key of ['v','n','vertices','tex','color','flags','opacity'])o[key]=source[key]
+ Object.assign(o,{indices,i:indices.byteOffset,count:indices.length})
  return o
 }
 export function xy(root,x,y,z,w,h,tex=0,color=0xffffff,rot=0,uv=[0,0,1,1],flags=0){
@@ -185,7 +191,7 @@ export function resize(scale=1){
  screen=new ImageData(new Uint8ClampedArray(memory,api.frame(),w*h*4),w,h)
 }
 resize()
-function render(root,inv,pass){
+function render(root,inv,pass,avenue=false){
  collect(root,!pass)
  // Cull static city meshes against their bounding spheres. Avoid touching
  // dynamic hand and actor vertices, which can deform outside the bind pose.
@@ -219,7 +225,11 @@ function render(root,inv,pass){
     let e=mat.elements;e[0]=o.scale.x;e[1]=e[2]=e[4]=e[6]=e[8]=e[9]=0;e[5]=(pass?1:-1)*o.scale.y;e[10]=1
   }
   let c=o.color,g=(o.gain??1)/255
-  if(gpu)gpu.push(o,mat.elements,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,o.opacity)
+  if(gpu){
+   const draw=!pass&&quality==='auto'&&o.reflectionMesh||o
+   draw.streamLocal=avenue&&draw.n>=1000
+   gpu.push(draw,mat.elements,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,draw.opacity)
+  }
   else{
    matrix.set(mat.elements)
    const flags=o.tex===glow?o.flags|32:o.flags
@@ -229,18 +239,32 @@ function render(root,inv,pass){
 }
 export const materials=stream(api,memory,entries,()=>gpu)
 let cacheKey=''
-export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false,ride=null){
- main.updateMatrixWorld();view.updateMatrixWorld();cam.updateMatrixWorld();inverse.copy(cam.matrixWorld).invert()
+// Third chapter hides entire neighbourhoods and the first-person rig.
+// Update transforms only on visible paths, including newly revealed nodes.
+function updateVisible(node){
+ if(!node.visible)return
+ if(node.matrixAutoUpdate)node.updateMatrix()
+ if(node.matrixWorldAutoUpdate){
+  if(node.parent)node.matrixWorld.multiplyMatrices(node.parent.matrixWorld,node.matrix)
+  else node.matrixWorld.copy(node.matrix)
+  node.matrixWorldNeedsUpdate=false
+ }
+ for(const child of node.children)updateVisible(child)
+}
+export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false,ride=null,avenue=false){
+ if(avenue){updateVisible(city);updateVisible(main)}
+ else{main.updateMatrixWorld();view.updateMatrixWorld()}
+ cam.updateMatrixWorld();inverse.copy(cam.matrixWorld).invert()
  const {w,h,f}=dims,key=stable?[w,h,materials.revision,document.documentElement.lang,...inverse.elements].join(','):''
  if(gpu){
   try{
-   city.updateMatrixWorld()
+   if(!avenue)city.updateMatrixWorld()
    for(let i=indoors?1:0;i<2;i++){
     const camera=i?inverse:rv.multiplyMatrices(inverse,mirror)
-    gpu.begin(i,w,h,f,i?(indoors?.0003:.00063):.00077,ride,cam.matrixWorld.elements)
-    render(city,camera,i);render(main,camera,i);gpu.draw()
+    gpu.begin(i,w,h,f,i?(indoors?.0003:.00063):.00077,ride,cam.matrixWorld.elements,avenue,avenue&&quality==='auto'&&dims.scale<.95)
+    render(city,camera,i,avenue);render(main,camera,i,avenue);gpu.draw()
    }
-   gpu.begin(2,w,h,h,0);render(view,rv.identity(),2);gpu.draw()
+   if(view.visible){gpu.begin(2,w,h,h,0);render(view,rv.identity(),2);gpu.draw()}
    gpu.post(ctx,w,h,flash,tint,hurt)
    return
   }catch(e){
@@ -251,7 +275,7 @@ export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stabl
  api.cabin(ride?ride.light:-1,ride?.red||0,ride?.beam||0,ride?.aimX||0,ride?.aimY||0,ride?.travelLight||0)
  const mayCache=stable&&w*h<=2100000
  const cached=mayCache&&key===cacheKey
- if(!cached)city.updateMatrixWorld()
+ if(!cached&&!avenue)city.updateMatrixWorld()
  for(let i=indoors?1:0;i<2;i++){
    const camera=i?inverse:rv.multiplyMatrices(inverse,mirror)
    api.begin(w,h,f,time,i,i?(indoors?.0003:.00063):.00077,cached?1:0)

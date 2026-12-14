@@ -1,13 +1,13 @@
-import {lacquer} from './oda.js?v=16'
-import {patrol} from './patrol.js?v=16'
+import {lacquer} from './oda.js?v=17'
+import {patrol} from './patrol.js?v=17'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=16'
-import {road,storm} from './city.js?v=16'
-import {surfaces} from './interior.js?v=16'
-import {transferHall} from './arrival.js?v=16'
-import {witness} from './witness.js?v=16'
-import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=16'
+import {box,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality} from './engine.js?v=17'
+import {road,storm} from './city.js?v=17'
+import {surfaces} from './interior.js?v=17'
+import {transferHall,seats} from './arrival.js?v=17'
+import {witness} from './witness.js?v=17'
+import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=17'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
@@ -179,6 +179,7 @@ function rail(p,a,b,r){
 // parent curve. The canopy is anchored to their smaller lateral shoots.
 function tree(p,x,z,rand){
  const root=group(p,x,0,z),wind=group(root,0,3),wood=[],indices=[],sprays=[],leaves=[]
+ const coarse=[]
  const phase=rand()*6.28,scale=.93+rand()*.22
  function limb(start,az,length,rise,r,tip,n,steps,arc,turn){
   const a=cos(az),b=sin(az),phi=rand()*6.28
@@ -186,6 +187,7 @@ function tree(p,x,z,rand){
    const u=t*(length+arc*(1-t)),v=turn*sin(PI*t)+.13*turn*sin(2*PI*t)
    return [start[0]+a*u-b*v,start[1]+t*(rise-.39*arc*(1-t)),start[2]+b*u+a*v]
   }
+  const first=wood.length/6
   for(let j=0;j<=steps;j++){
    const t=j/steps,[X,Y,Z]=point(t),s=point(t-.001),e=point(t+.001)
    const dx=e[0]-s[0],dy=e[1]-s[1],dz=e[2]-s[2],len=Math.hypot(dx,dy,dz)
@@ -201,6 +203,12 @@ function tree(p,x,z,rand){
      .003+h*Math.min(.494,1.75*r),.997-t*Math.min(.494,.167*Math.hypot(length,rise)),shade)
     if(k&&j)indices.push(id-n-2,id-n-1,id,id-n-2,id,id-1)
    }
+  }
+  // Reuse the same bark UVs and branch tips. Only fine twigs inside
+  // the distant canopy disappear. Keep all leaf clusters and their wind.
+  if(n>=5)for(let j=0;j<steps;j+=2)for(let k=0;k<n;k+=2){
+   const a=first+j*(n+1)+k,b=a+min(2,n-k),d=min(2,steps-j)*(n+1)
+   coarse.push(a,b,b+d,a,b+d,a+d)
   }
   return point
  }
@@ -235,9 +243,18 @@ function tree(p,x,z,rand){
    }
   }
  }
- mesh(root,wood,indices,grove,0x9faeb7)
- mesh(wind,sprays,leaves,grove,0xa5b8bb,1)
- return wind
+ const trunkMesh=mesh(root,wood,indices,grove,0x9faeb7)
+ const crown=mesh(wind,sprays,leaves,grove,0xa5b8bb,1)
+ const far=mesh(root,[],coarse,grove,trunkMesh.color)
+ // The distant index buffer addresses the same immutable vertex stream.
+ far.v=trunkMesh.v;far.n=trunkMesh.n;far.vertices=trunkMesh.vertices
+ crown.resident=trunkMesh.resident=far.resident=true
+ trunkMesh.reflectionMesh=far
+ return (s,time,i)=>{
+  far.visible=quality==='auto'&&Math.hypot(x-s,z-2)>17
+  trunkMesh.visible=!far.visible
+  wind.rotation.z=.006*sin(time*1.37+i)+.003*cos(time*2.93+i*3)
+ }
 }
 function plantBed(hedge,rand){
  for(let j=0;j<3;j++)for(let i=-2;i<=2;i++){
@@ -267,10 +284,11 @@ function pennant(p,v,phase){
   }
  }
 }
-function street(root){
+function* street(root){
  let seed=21041
  const random=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296)
  const street=group(root),trees=[],flags=[]
+ street.visible=false
  // Surface level is y=0, so the real reflected camera follows the road.
  for(let i=-2;i<=6;i++){
   const x=top+5+i*10
@@ -387,6 +405,7 @@ function street(root){
     }
    }
   }
+  yield
  }
  for(let i=0;i<13;i++)box(street,45,.018,-1.74-1.194*i,5.384,.009,.527,0xb3bfbe)
  for(let k=0;k<2;k++){
@@ -410,32 +429,51 @@ function street(root){
   street.visible=s>15
   if(!street.visible)return
   for(const flap of flags)flap(time)
-  for(const [i,tree] of trees.entries())tree.rotation.z=.006*sin(time*1.37+i)+.003*cos(time*2.93+i*3)
+  for(const [i,tree] of trees.entries())tree(s,time,i)
   for(const update of cars)update(s,time)
  }
 }
 let root,walkway,scene,saved,skyMount
 export function leaveAvenue(){
  if(!saved)return
- transferHall(null);root.visible=false
+ transferHall(null);seats.visible=true;root.visible=false
  skyMount.add(storm)
  for(const [o,v] of saved)o.visible=v
  saved=null
 }
-export function onAvenue(path,time,mobs){
+// Horizontal field with padding for arms, shadows and camera roll.
+// Do not use the bind-pose bounds of a moving skeleton.
+function inView(x,z,r,yaw){
+ const dx=x-cam.position.x,dz=z-cam.position.z
+ const forward=-dx*sin(yaw)-dz*cos(yaw)
+ const side=dx*cos(yaw)-dz*sin(yaw)
+ const slope=dims.w/(2*dims.f)+.18
+ return forward>=-r&&Math.abs(side)<forward*slope+r*Math.hypot(1,slope)
+}
+export function onAvenue(path,time,mobs,yaw){
  if(!root){
   root=group(city);root.rotation.y=U;root.visible=false
   walkway=group(root,0,-2*height)
-  concourse(root);scene=street(root)
+  concourse(root)
+  // Build one block per frame while underground. Never show partial rows.
+  const build=street(root)
+  scene=(s,time)=>{
+   let step
+   do{step=build.next()}while(!step.done&&s>15)
+   if(step.done){scene=step.value;scene(s,time)}
+  }
  }
- if(!saved){
+ const entering=!saved
+ if(entering){
   saved=[...city.children,...main.children,view].map(o=>[o,o.visible])
   for(const [o] of saved)o.visible=false
   skyMount=storm.parent;city.add(storm)
   root.visible=true
  }
- transferHall(walkway,path,time)
- witness({seated:true},{},time)
+ const guideVisible=path.fight>=0||inView(2,-path.guide,2.45,yaw)
+ transferHall(walkway,path,time,guideVisible)
+ seats.visible=path.s<12&&inView(3.92,0,2,yaw)
+ if(entering||seats.visible)witness({seated:true},{},time)
  scene(path.s,time)
  storm.position.copy(cam.position);storm.rotation.y=.023*sin(time*.18)
  const t=path.fight
@@ -444,6 +482,7 @@ export function onAvenue(path,time,mobs){
   m.p.visible=path.s>23&&!path.safe&&dead<1
   if(!m.p.visible)continue
   const x=-1.98-i*1.25+min(1.93,max(0,t)*.48),z=-38.76-i*.62+max(0,t)*.82
+  if(!inView(x,z,2,yaw)){m.p.visible=false;continue}
   m.p.position.set(x,0,z)
   m.p.rotation.y=Math.atan2(1.56-x,-36-z)
   m.pose(time,.87,t>shots[i]-.6?.68:0,dead)

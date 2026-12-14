@@ -1,11 +1,11 @@
 // Same ink, thumb and cuff atlas as the talisman grip, with a separately
 // bound thumb. Hardware and screen artwork are all resolution-independent.
-import {tex,art,group,view,mesh,xy,glow,dims,smooth,PI,clamp} from './engine.js?v=16'
-import {readRig} from './fingers.js?v=16'
-import {switchOn} from './incident.js?v=16'
+import {tex,art,group,view,mesh,xy,glow,dims,smooth,PI,clamp} from './engine.js?v=17'
+import {readRig} from './fingers.js?v=17'
+import {switchOn} from './incident.js?v=17'
 const pivot=group(view),body=group(pivot,-.164,.247,.009)
 body.scale.set(.81,.81,1)
-const response=await fetch('./phone-grip.bin?v=16')
+const response=await fetch('./phone-grip.bin?v=17')
 if(!response.ok)throw Error('Missing grip binding')
 const grip=readRig(pivot,2,new Int16Array(await response.arrayBuffer()))
 // Only the thumb's island moves. Keep the curled fingers behind the

@@ -1,9 +1,9 @@
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=16'
-import {buildSurface,surfaceMesh} from './surface-mesh.js?v=16'
-import {SKIN,CLOTH} from './finish.js?v=16'
+import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=17'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=17'
+import {SKIN,CLOTH} from './finish.js?v=17'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)

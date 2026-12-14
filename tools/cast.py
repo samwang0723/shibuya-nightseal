@@ -104,7 +104,44 @@ def portrait(v,oda):
     mask&=(abs(u-400)<127+np.clip((d-398)*.14,0,11))
     return coords,mask
 
-def write(name,data):
+def locomotion(path,v,w):
+    # Export both original local TRS tracks and the full skin, keeping
+    # the point order of the subdivided performance mesh. No retargeting.
+    j,acc,_=decode(path,sources['officer'])
+    skeleton=j['skins'][0]
+    joints=skeleton['joints']
+    n=len(joints)
+    parent=np.full(n,-1,dtype='<i4')
+    for i,k in enumerate(joints):
+        for child in j['nodes'][k].get('children',[]):
+            if child in joints:parent[joints.index(child)]=i
+    assert parent[0]==-1 and np.all(parent[1:]>=0) and np.all(parent<np.arange(n))
+    def motion(name):
+        clip=next(a for a in j['animations'] if a['name']==name)
+        times=acc(clip['samplers'][0]['input']).ravel()
+        assert np.allclose(times,np.arange(len(times))/30,atol=1.e-5)
+        frames=np.full((len(times),n,7),np.nan,dtype='<f4')
+        for ch in clip['channels']:
+            samp=clip['samplers'][ch['sampler']]
+            assert np.array_equal(times,acc(samp['input']).ravel())
+            key=ch['target'];i=joints.index(key['node'])
+            a=acc(samp['output'])
+            if key['path']=='translation':frames[:,i,:3]=a
+            elif key['path']=='rotation':frames[:,i,3:]=a
+            else:assert np.allclose(a,1,atol=1.e-4)
+        assert np.isfinite(frames).all()
+        return frames
+    run,walk=motion('Running'),motion('Walking')
+    ids=np.argsort(-w,axis=1)[:,:4]
+    weights=np.take_along_axis(w,ids,axis=1)
+    weights/=weights.sum(1)[:,None]
+    with open('docs/officer-motion.bin','wb') as out:
+        out.write(struct.pack('<4I',len(v),n,len(run),len(walk)))
+        for a in (parent,acc(skeleton['inverseBindMatrices']),run,walk,
+                  np.rint(v*16000).astype('<i2'),np.c_[ids,np.rint(255*weights)].astype('u1')):
+            out.write(a.tobytes())
+
+def write(name,data,source_path=None):
     v,q,uv,w,bones,_=data
     oda=name=='officer'
     # Detach the short accidental bridges from the uniform to the radio.
@@ -153,6 +190,14 @@ def write(name,data):
     for _ in range(3):v+=smoothing*(filt@v-v)
     assert len(v)<65536,len(v)
     x,y,z=v.T
+    if oda:
+        # Reattach orphaned seam vertices to their adjacent sleeve ring.
+        for _ in range(4):
+            missing=w.sum(1)<1.e-7
+            if not np.any(missing):break
+            w[missing]=(filt@w)[missing]
+        assert np.all(w.sum(1)>0)
+        locomotion(source_path,v,w)
     guide,patch=portrait(v,oda)
     detail=patch[q].all(1)
     # Direct surface UVs. Portrait channels get separate islands on the
@@ -162,7 +207,7 @@ def write(name,data):
     # independently by grasp.js. Clavicle and toes follow chest and boot.
     target=np.array([0,1,1,1,1,2]+[1,9]+[10]*8+[1,3]+[4]*8+[12,13,14,14,6,7,8,8])
     weight=np.stack([w[:,target==i].sum(1) for i in range(15)],1)
-    scale=.966 if oda else .859
+    scale=1 if oda else .859
     def world(v):return (v-bones[0])*scale
     pos=world(v)
     bind=[np.eye(4),np.eye(4)]
@@ -183,9 +228,9 @@ def write(name,data):
     weight[m,1]=1-head[m];weight[m,2]=head[m]
     for s,start,arm,leg in [(-1,3,17,30),(1,9,7,26)]:
         a,b,c=world(bones[arm:arm+3])
-        bone(a,b,.262 if oda else .238)
-        bone(b,c,.25 if oda else .235);bone(c)
-        h,k,f=world(bones[leg:leg+3]);bone(h,k,.436 if oda else .38);bone(k,f,.399 if oda else .35);bone(f)
+        bone(a,b,np.linalg.norm(a-b) if oda else .238)
+        bone(b,c,np.linalg.norm(b-c) if oda else .235);bone(c)
+        h,k,f=world(bones[leg:leg+3]);bone(h,k,np.linalg.norm(h-k) if oda else .38);bone(k,f,np.linalg.norm(k-f) if oda else .35);bone(f)
         # The coat is a single closed surface over two moving knees. Mix
         # both thighs at the centre seam, then turn the hem over the shins.
         if not oda:
@@ -241,8 +286,10 @@ def materials(tmp,path):
     shader=tmp/'cast'
     run(['g++','-O3','-fopenmp','-std=c++17','tools/cast-skin.cpp','-o',shader],check=True)
     palm=layer('docs/art/chapter02/portrait.webp',tmp/'palm')
-    with open(tmp/'out','wb') as f:run([shader,palm,*refs],stdout=f,check=True)
+    seal=layer('production/concepts/fire-approved.webp',tmp/'seal.rgb')
+    with open(tmp/'out','wb') as f:run([shader,palm,*refs,seal],stdout=f,check=True)
     encode(tmp,'cast',2732)
+    if '--portraits-only' in sys.argv:return
     run(['g++','-O3','-std=c++17','tools/mesh-bake.cpp','-o',shader],check=True)
     for name,ref in zip(sources,refs):
         v,q,uv,_,_,images=load(path,name)
@@ -270,6 +317,6 @@ def materials(tmp,path):
 if __name__=='__main__':
     path=Path(sys.argv[1])
     if '--textures-only' not in sys.argv:
-        for name in sources:write(name,load(path,name))
+        for name in sources:write(name,load(path,name),path)
     if '--mesh-only' not in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:materials(Path(tmp),path)

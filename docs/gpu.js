@@ -8,14 +8,23 @@ layout(location=2) in vec4 tint;
 layout(location=3) in vec3 normal;
 out vec3 surfaceNormal;
 uniform vec3 projection;
+uniform mat4 localToEye;
+uniform vec4 instanceColor;
+uniform bool resident;
 out vec3 eye;
 out vec2 vUV;
 out vec4 vTint;
 void main(){
- gl_Position=vec4(pos.xy*projection.xy,pos.z-2.*projection.z,pos.z);
- eye=pos;surfaceNormal=normal;
+ eye=pos;
+ surfaceNormal=normal;
  vUV=uv;
  vTint=tint;
+ if(resident){
+   eye=(localToEye*vec4(pos,1.)).xyz*vec3(1.,1.,-1.);
+   surfaceNormal=mat3(localToEye)*normal;
+   vTint=vec4(instanceColor.rgb*tint.x,instanceColor.a);
+ }
+ gl_Position=vec4(eye.xy*projection.xy,eye.z-2.*projection.z,eye.z);
 }`
 const cameraFS=`#version 300 es
 precision highp float;
@@ -110,6 +119,9 @@ void main(){
    c=mix(cloth,face,skin);
   }else if((flags&256)!=0){
    float fill=smoothstep(-.56,1.,key);
+   // Her portrait already has nose and lip occlusion. Lift only the
+   // bounce term so inclining the head cannot put a stripe on her jaw.
+   if((flags&65536)!=0)fill=.61+.39*fill;
    float oils=.55+sampleColor.r*.43;
    c*=mix(vec3(.56,.56,.65),vec3(1.13,1.105,1.09),fill);
    c+=vec3(.13,.109,.095)*(pow(gloss,36.)*.52+pow(gloss,117.)*.52)*oils;
@@ -347,13 +359,55 @@ export function createGPU(){
  let verts=new Float32Array(12*65536),indices=new Uint32Array(180000)
  let v=0,j=0,lastTex=-1,lastFlags=-1
  const batches=[]
- function begin(pass,w,h,f,fog,ride=null,m=null){
+ // Keep immutable local vertices on the GPU. A moving tree crown and
+ // multiple cars can reuse a buffer across both views and every frame.
+ const resident=new WeakMap()
+ let frameId=0
+ function geometry(o){
+  const key=o.resident?o.geometryKey??o:o
+  let cached=resident.get(key)
+  if(cached){
+   if(!o.resident&&cached.frame!==frameId){
+    cached.frame=frameId
+    gl.bindBuffer(gl.ARRAY_BUFFER,cached.buffer)
+    gl.bufferData(gl.ARRAY_BUFFER,o.vertices,gl.STREAM_DRAW)
+    if(o.normals){
+     gl.bindBuffer(gl.ARRAY_BUFFER,cached.normal)
+     gl.bufferData(gl.ARRAY_BUFFER,o.normals,gl.STREAM_DRAW)
+    }
+   }
+   return cached.layout
+  }
+  const layout=gl.createVertexArray()
+  gl.bindVertexArray(layout)
+  function store(target,data){
+   const buffer=gl.createBuffer()
+   gl.bindBuffer(target,buffer)
+   gl.bufferData(target,data,target===gl.ELEMENT_ARRAY_BUFFER||o.resident?gl.STATIC_DRAW:gl.STREAM_DRAW)
+   return buffer
+  }
+  cached={layout,frame:frameId,buffer:store(gl.ARRAY_BUFFER,o.vertices)}
+  for(const [id,size,start] of [[0,3,0],[1,2,12],[2,1,20]]){
+   gl.vertexAttribPointer(id,size,gl.FLOAT,false,24,start)
+   gl.enableVertexAttribArray(id)
+  }
+  if(o.normals){
+   cached.normal=store(gl.ARRAY_BUFFER,o.normals)
+   gl.vertexAttribPointer(3,3,gl.FLOAT,false,12,0)
+   gl.enableVertexAttribArray(3)
+  }
+  store(gl.ELEMENT_ARRAY_BUFFER,o.indices)
+  gl.bindVertexArray(vao)
+  resident.set(key,cached)
+  return layout
+ }
+ function begin(pass,w,h,f,fog,ride=null,m=null,avenue=false,lightMirror=false){
   if(gl.isContextLost())throw Error('GPU context lost')
   if(canvas.width!==w)canvas.width=w
   if(canvas.height!==h)canvas.height=h
-  if(pass===0)reflection.activate(w/2,h/2)
+  if(pass===0){const divisor=lightMirror?4:2;reflection.activate(w/divisor,h/divisor)}
   if(pass===1)scene.activate(w,h)
-  if(pass===0||pass===1)for(const [n,x,y,b] of animated){
+  if(!avenue&&(pass===0||pass===1))for(const [n,x,y,b] of animated){
    bind(0,textures[n]);gl.texSubImage2D(tex2,0,0,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,b)
   }
   gl.bindVertexArray(vao)
@@ -375,6 +429,11 @@ export function createGPU(){
   lastTex=lastFlags=-1;v=j=batches.length=0
  }
  function push(o,m,r,g,b){
+  if(o.resident||o.streamLocal){
+   batches.push([o.tex,o.flags,j,geometry(o),o.count,new Float32Array(m),r,g,b,o.possession??o.opacity])
+   lastTex=lastFlags=-1
+   return
+  }
   const data=o.vertices,base=v/12
   if(v+12*o.n>verts.length){const a=new Float32Array((v+12*o.n)*2);a.set(verts);verts=a}
   if(j+o.count>indices.length){const a=new Uint32Array((j+o.count)*2);a.set(indices);indices=a}
@@ -403,7 +462,8 @@ export function createGPU(){
   gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
   gl.bufferData(gl.ARRAY_BUFFER,verts.subarray(0,v),gl.STREAM_DRAW)
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices.subarray(0,j),gl.STREAM_DRAW)
-  let state=-1
+  let state=-1,fixed=false
+  gl.uniform1i(world.resident,0)
   for(let i=0;i<batches.length;i++){
    const [n,flag,start]=batches[i],end=batches[i+1]?.[2]??j
    if(state!==flag){
@@ -414,10 +474,23 @@ export function createGPU(){
      gl.blendFunc(gl.SRC_ALPHA,(flag&4)?gl.ONE:gl.ONE_MINUS_SRC_ALPHA)
     }else{gl.depthMask(true);gl.disable(gl.BLEND)}
    }
-   bind(0,textures[n]);gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
+   bind(0,textures[n])
+   const batch=batches[i],layout=batch[3]
+   if(fixed!==!!layout){
+    fixed=!!layout
+    gl.uniform1i(world.resident,+fixed)
+    if(!fixed)gl.bindVertexArray(vao)
+   }
+   if(layout){
+    gl.bindVertexArray(layout)
+    gl.uniformMatrix4fv(world.localToEye,false,batch[5])
+    gl.uniform4f(world.instanceColor,batch[6],batch[7],batch[8],batch[9])
+    gl.drawElements(gl.TRIANGLES,batch[4],gl.UNSIGNED_INT,0)
+   }else gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
   }
  }
  function post(ctx,w,h,amount,tint,hurt){
+  frameId++
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(null)
   bloom.activate(w/8,h/8)
   gl.useProgram(lights.program);bind(0,scene.color)

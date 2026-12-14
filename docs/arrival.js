@@ -1,10 +1,10 @@
 // Omotesando is in the same moving track frame as the cab. X follows the
 // line. Z measures distance from the platform edge, toward the tiled wall.
-import {PI,group,mesh,xy,box,flat,rod,light,glow} from './engine.js?v=16'
-import {stairs,tread,flights,top,riser} from './avenue-path.js?v=16'
-import {officer,atlas} from './oda.js?v=16'
-import {spacing} from './crossing.js?v=16'
-import {grid,CLOTH} from './finish.js?v=16'
+import {PI,group,mesh,xy,box,flat,rod,light,glow} from './engine.js?v=17'
+import {stairs,tread,flights,top,riser} from './avenue-path.js?v=17'
+import {officer,atlas} from './oda.js?v=17'
+import {spacing} from './crossing.js?v=17'
+import {grid,CLOTH} from './finish.js?v=17'
 const S=PI/2
 export const seats=group()
 export let transferHall
@@ -109,7 +109,7 @@ export function omote(parent,tile){
  box(seats,0,.317,-.101,2.38,.088,.094,0x243036)
  shadow(hall,0,3.82,4.282,1.791)
  const shade=flat(hall,0,.021,0,1.48,1.13,glow,0x031015,8)
- transferHall=(walkway,path,time)=>{
+ transferHall=(walkway,path,time,visible=true)=>{
   if(!walkway){
    parent.add(hall);hall.visible=false
    for(const part of overshoot)part.visible=true
@@ -120,7 +120,9 @@ export function omote(parent,tile){
    hall.visible=true
    for(const part of overshoot)part.visible=false
   }
-  const pos=animate(0,time,true,path)
+  const pos=animate(0,time,true,path,visible)
+  shade.visible=visible
+  if(!visible)return
   pos.y-=walkway.position.y
   shade.position.copy(pos)
   const start=flights.find(d=>pos.x>d&&pos.x<d+stairs*tread)
@@ -135,6 +137,6 @@ export function omote(parent,tile){
   if(!hall.visible)return
   hall.position.x=-2*spacing+ride.remaining
   const pos=animate(ride.exit,ride.t,ride.seated)
-  shade.scale.x=1;shade.position.set(pos.x,.021,pos.z)
+  shade.visible=true;shade.scale.x=1;shade.position.set(pos.x,.021,pos.z)
  }
 }

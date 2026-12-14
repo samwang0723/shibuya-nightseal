@@ -1,18 +1,18 @@
-import {opening,entranceEnd} from './prologue.js?v=16'
-import {witness} from './witness.js?v=16'
-import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=16'
-import {evacuate} from './crowd.js?v=16'
-import {t,localize} from './locale.js?v=16'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=16'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=16'
-import {environment} from './city.js?v=16'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=16'
-import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=16'
-import {phone} from './phone.js?v=16'
-import {hands,zombie} from './actors.js?v=16'
-import {ritual,layers,flashColors} from './ritual.js?v=16'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=16'
-import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=16'
+import {opening,entranceEnd} from './prologue.js?v=17'
+import {witness} from './witness.js?v=17'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=17'
+import {evacuate} from './crowd.js?v=17'
+import {t,localize} from './locale.js?v=17'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=17'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=17'
+import {environment} from './city.js?v=17'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=17'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=17'
+import {phone} from './phone.js?v=17'
+import {hands,zombie} from './actors.js?v=17'
+import {ritual,layers,flashColors} from './ritual.js?v=17'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=17'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=17'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -79,10 +79,10 @@ function update(){
  $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=run.done
 }
 function reset(){
- if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=16')}
+ if(route){leaveAvenue();route=null;frames=cost=0;resize();show('goOut',false);history.replaceState(null,'',location.pathname+'?v=17')}
  duelMode(false);trainRun=null;caption()
  cue('railsOff')
- if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=16')}
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=17')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -547,8 +547,8 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=16'
-import {flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=16'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=17'
+import {advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=17'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'
@@ -564,7 +564,8 @@ function toStreet(ready=false){
  if(!ready){unlock();cue('railsOff')}
  duelMode(false);caption()
  lookX=lookY=damage=clock=bob=yaw=0;pitch=-.148;auto=false
- route={s:0,x:0,distance:0,pace:0,fight:-1,safe:false,age:0}
+ route={s:0,x:0,guide:leadStart,distance:0,pace:0,fight:-1,safe:false,age:0}
+ frames=cost=raiseAfter=0
  materials.avenue();prepareSpeech(['follow','hide','knees','keepup'])
  stateTo(ready?'meet':'avenue');streetText()
  if(!ready)caption('entrust',4.55,'follow')
@@ -577,6 +578,7 @@ function avenueTick(dt){
  p.age+=dt
  audioState(false,1-smooth((p.s-20.5)/4.45))
  if(state==='avenue'){
+  advanceGuide(p,dt)
   const turn=+keys.has('arrowleft')-keys.has('arrowright')
   let dy=+(keys.has('w')||keys.has('arrowup'))-+(keys.has('s')||keys.has('arrowdown'))-moveY
   let dx=+keys.has('d')-keys.has('a')+moveX
@@ -594,11 +596,10 @@ function avenueTick(dt){
   // A full push on the mobile stick has the same effect as Shift.
   const sprint=auto||keys.has('shift')||Math.hypot(moveX,moveY)>.78
   const old=p.distance,s=p.s,encounter=strideAlong(p,dy,dx,yaw,dt,sprint)
-  p.sprint=lerp(p.sprint??0,+sprint,1-Math.exp(-12*dt))
   p.pace=lerp(p.pace,clamp((p.distance-old)/Math.max(.00001,dt*3.1)),Math.min(1,dt*10))
   if(Math.floor(gaitClock(s))!==Math.floor(gaitClock(p.s)))cue('step')
   if(p.s>=14.51&&s<14.51)cue('gate')
-  if(encounter){
+  if(encounter&&p.guide>=checkpoint){
    p.fight=0;stateTo('cover');caption('standBack',3.24,'hide');cue('groan')
   }else if(p.s>=endOfWalk){
    stateTo('avenueEnd');auto=false;caption('nextPart',99)
@@ -616,7 +617,7 @@ function avenueTick(dt){
   pitch+=(-.15-.122*collapse+.114*returning-pitch)*Math.min(1,dt*5.6)
   p.x=lerp(p.x,0,Math.min(1,dt*4.36))
   if(t>=recovery){
-   p.safe=true;p.fight=-1;p.pace=0;lookY=0
+   p.safe=true;p.guide=checkpoint+.43;p.fight=-1;p.pace=0;lookY=0
    stateTo('avenue');streetText()
   }
  }
@@ -626,9 +627,9 @@ function avenueDraw(){
  const beat=PI*gaitClock(p.s)
  const bump=.026*walking*Math.sin(beat*2)
  player.set(2.01+p.x,1.565+elevation(p.s)+bump,-p.s)
- const act=onAvenue(p,elapsed,mobs)
+ const act=onAvenue(p,elapsed,mobs,yaw)
  cam.rotation.set(pitch+.012*act.kick,yaw,.009*walking*sin(beat),'YXZ')
- paint(elapsed,act.flash*.082,[255,188,104],0,p.s<top-.12,false,null)
+ paint(elapsed,act.flash*.082,[255,188,104],0,p.s<top-.12,false,null,true)
  layers(elapsed,0,0,p.s>top+.08,target)
  present()
 }
@@ -894,7 +895,7 @@ function setPad(e){
 stick.onpointerdown=e=>{pad=e.pointerId;stick.setPointerCapture(pad);setPad(e)}
 stick.onpointermove=e=>{if(e.pointerId===pad)setPad(e)}
 stick.onlostpointercapture=()=>{pad=null;moveX=moveY=0;knob.style.transform=''}
-let last=performance.now(),cost=0,frames=0
+let last=performance.now(),cost=0,frames=0,raiseAfter=0
 function frame(now){
  const realDt=Math.max(0,(now-last)/1000),dt=Math.min(realDt,.115);last=now
  if(!orient.matches&&!document.hidden&&!languageMenu.open&&(!paused||renderNeeded)){
@@ -902,14 +903,21 @@ function frame(now){
   const before=performance.now()
   if(!['win','lost'].includes(state)||renderNeeded||damage>0){draw();renderNeeded=false}
   const ms=performance.now()-before
-  if(ms>1&&quality==='auto'&&!paused){
-   cost+=ms;frames++
-   if(frames>=(state==='escape'||state==='boarding'?12:24)&&!['win','lost'].includes(state)){
-     const travel=state==='escape'||state==='boarding'
-     const limit=state==='ready'?66:40,avg=cost/frames
-     const min=accelerated()?(travel?.72:.84):(travel?.4:.72)
-     if(avg>limit+7&&dims.scale>min)resize(Math.max(min,dims.scale*Math.sqrt(limit/avg)))
-     else if(avg<limit*.48&&dims.scale<.99&&!travel&&!moving&&!drag)resize(Math.min(1,dims.scale*1.13))
+  if((ms>1||route)&&quality==='auto'&&!paused){
+   // Include GPU back-pressure in automatic mode. A single shader
+   // compile or returning from the background must not force a resize.
+   const travel=!!route||state==='escape'||state==='boarding'
+   cost+=route?Math.min(72,Math.max(ms,realDt*1000)):ms;frames++
+   if(frames>=(travel?12:24)&&!['win','lost'].includes(state)){
+     const limit=route?27:state==='ready'?66:40,avg=cost/frames
+     const min=accelerated()?(route?.62:travel?.72:.84):(travel?.4:.72)
+     if(avg>limit+7&&dims.scale>min){
+      resize(Math.max(min,dims.scale*Math.sqrt(limit/avg)))
+      raiseAfter=now+1800
+     }else if(dims.scale<.99&&!drag&&(route?avg<19&&ms<13&&now>raiseAfter:avg<limit*.48&&!travel&&!moving)){
+      resize(Math.min(1,dims.scale*1.13))
+      raiseAfter=now+700
+     }
      frames=cost=0
    }
   }
