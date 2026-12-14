@@ -36,11 +36,12 @@ const mobileLevels=new Map([
  [battleRoad,['officer','keyaki','grove','sedan','paving']],
  [motorRoad,['mudra','cast','infected-suited','infected-female','infected-overalls']]
 ])
+const openingStreet=['roppongi','officer','neon','store','grove']
 const fourth=['roppongi','officer','neon','mudra','cast']
 const trial=['master','roppongi','mudra','cast','officer']
 const rescue=['bluebird','airliner','officer','hero','aerial']
 const elevations=['bars','marche','karaoke','hakata','cement']
-const streetHD=[...fourth,...elevations],trialHD=[...trial,'neon',...elevations]
+const streetHD=[...fourth,'store','grove',...elevations],trialHD=[...trial,'neon','store','grove',...elevations]
 const flightHD=[...rescue,'roppongi','neon',...elevations]
 const fourthAssets=['roppongi','master','bluebird','aerial','airliner','neon',...elevations]
 const none=[]
@@ -226,8 +227,8 @@ export function stream(api,memory,entries,gpu,mobile=false){
   residents.length=0
   select(none)
  }
- return {area,prefetch,onTrain,fallback,avenue:enterAvenue,fourth:(boss=false,flying=false)=>select(!mobile&&gpu()
-   ?(flying?flightHD:boss?trialHD:streetHD):(flying?rescue:boss?trial:fourth)),
+ return {area,prefetch,onTrain,fallback,avenue:enterAvenue,fourth:(boss=false,flying=false,wave=false)=>select(!mobile&&gpu()
+   ?(flying?flightHD:boss?trialHD:streetHD):(flying?rescue:boss?trial:wave?fourth:openingStreet)),
   road:traffic=>select(gpu()?(traffic?motorRoad:battleRoad):roadCPU),
   arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),
   get revision(){return batch},get ready(){return ready},get blocking(){return !mobile&&!ready},get total(){return target.length},get loaded(){return target.length-pending}}

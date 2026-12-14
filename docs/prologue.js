@@ -1,3 +1,5 @@
+import {boardingPose,cabin,heroMetres} from './sequence.js?v=22'
+import {bendLeg} from './avenue-path.js?v=22'
 import {jaw} from './sound.js?v=22'
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
@@ -30,11 +32,12 @@ const one=new Vector3(1,1,1),eye=new Vector3(),offset=new Vector3()
 const {rest,skin}=data
 root.visible=false
 export const entranceEnd=6.8
-export function opening(show,time,player){
+export function opening(show,time,player,pose=null){
  shade.visible=true;root.visible=show
+ root.scale.setScalar(pose?heroMetres:1)
  if(!show)return
  const stop=3.55,dt=max(0,min(.64,time-stop))
- const path=min(time,stop)+dt*(1-dt/1.28)
+ const path=pose?time:min(time,stop)+dt*(1-dt/1.28)
  const phase=((path*28.6+4)%(frames-1)),a=phase%1
  const turn=smooth((time-3.31)/1.33)
  const listen=smooth((time-5.1)/.72)
@@ -52,8 +55,13 @@ export function opening(show,time,player){
   if(parents[i]>=0)b.world.premultiply(bones[parents[i]].world)
   b.deform.multiplyMatrices(b.world,b.inverse)
  }
+ const mouth=pose?.sit?jaw("heroReply"):0
  let lowest=Infinity
- const blink=Math.exp(-(((time-4.88)/.069)**2))
+ if(pose&&pose.blend){
+  if(pose.blend<1)for(const bone of bones)bone.original.copy(bone.deform)
+  climb(pose)
+ }
+ const blink=pose?pose.sit*Math.exp(-(((pose.s-9.48)/.069)**2)):Math.exp(-(((time-4.88)/.069)**2))
  for(let i=0,k=0,b=0,h=0;i<data.count;i++,k+=6,b+=8,h+=4){
   const x=rest[h]/16000,y=rest[h+1]/16000,z=rest[h+2]/16000
   let X=0,Y=0,Z=0,total=0
@@ -71,10 +79,12 @@ export function opening(show,time,player){
    Y-=100*total*blink*delta*.87*smooth((.019-Math.abs(Math.abs(x+.009)-.029))/.008)*smooth((.012-Math.abs(delta))/.005)
   }
   vertices[k]=X/(total*100);vertices[k+1]=Y/(total*100);vertices[k+2]=Z/(total*100)
+  if(mouth&&z>.05)vertices[k+1]-=mouth*.008*smooth((y-1.422)/.044)*smooth((1.548-y)/.035)
   lowest=min(lowest,vertices[k+1])
  }
  update()
- actor.position.y=.009-lowest
+ actor.position.y=(.009-lowest)*(1-(pose?.blend??0))
+ if(pose)return
  root.position.set(.46-.113*path,0,5.16-path*1.31)
  root.rotation.set(0,PI+.086,0)
  if(time<3.39){
@@ -91,27 +101,74 @@ export function opening(show,time,player){
  return [yaw,-.019+.014*press]
 }
 
-// Use the same skinned hero as the alley. Bend at hips and knees as the
-// passenger settles, keeping the upper body and the seat pan together.
+// Overlay the boarding performance on the supplied rig. Rest pivots are in
+// metres, animation transforms in centimetres. The weights and UVs never change.
+const joints=bones.map(b=>new Vector3().setFromMatrixPosition(b.inverse.clone().invert()))
+const pivot=new Matrix4(),move=new Matrix4(),pitch=new Matrix4(),turnTo=new Matrix4()
+const from=new Quaternion(),to=new Quaternion(),a=new Vector3(),b=new Vector3(),scale=new Vector3()
+function turnBone(i,axis,amount){
+ const p=a.setFromMatrixPosition(bones[i].world)
+ pivot.makeTranslation(p.x,p.y,p.z)
+ pivot.multiply(axis==='x'?pitch.makeRotationX(amount):turnTo.makeRotationY(amount))
+ pivot.multiply(move.makeTranslation(-p.x,-p.y,-p.z))
+ for(let j=i;j<n;j++){
+  let k=j
+  while(k>i)k=parents[k]
+  if(k===i)bones[j].world.premultiply(pivot)
+ }
+}
+function climb({s,blend,sit,hipHeight,turn,duck,lean,feet}){
+ if(!blend)return
+ const twist=sin(PI*turn),breath=.011*sin(5.7*s)*sit
+ const drop=.748-hipHeight/heroMetres
+ const base=a.setFromMatrixPosition(bones[0].world)
+ move.makeTranslation(-base.x,(105-drop*100+breath*100)-base.y, -base.z)
+ for(const bone of bones)bone.world.premultiply(move)
+ turnBone(1,'x',lean-.045+breath*1.8)
+ turnBone(3,'y',.28*twist-.27*sit)
+ turnBone(head,'x',-.42*lean+.06*duck)
+ turnBone(head,'y',.44*twist-.46*sit)
+ for(const side of [-1,1]){
+  const arm=side>0?9:13
+  const reach=side>0?duck:0
+  turnBone(arm,'x',-.36*reach-(side<0?.22:.43)*sit+.29*side*sin(s*6.3)*duck)
+  turnBone(arm+1,'x',-.54*reach-(side<0?.72:1.05)*sit)
+  turnBone(arm,'y',-side*(side<0?.56:.4)*sit)
+  const i=side>0?16:20,foot=feet[+(side>0)]
+  const thigh=joints[i],knee=joints[i+1],ankle=joints[i+2]
+  const l=Math.hypot(knee.y-thigh.y,knee.z-thigh.z),m=Math.hypot(ankle.y-knee.y,ankle.z-knee.z)
+  const h=thigh.y-drop+breath
+  const [u,v]=bendLeg(foot.ahead/heroMetres,h-.192-foot.up/heroMetres,foot.toe,l,m)
+  // Correct the GLB's slightly flexed bind angles before solving the chain.
+  let y=h,z=0
+  for(let j=0;j<3;j++){
+   const point=joints[i+j],next=joints[i+j+1]
+   const angle=j===2?foot.toe:(j?u+v:u)+Math.atan2(next.z-point.z,point.y-next.y)
+   const mat=bones[i+j].deform
+   mat.makeTranslation(100*point.x,100*y,100*z).multiply(pitch.makeRotationX(angle))
+   mat.multiply(move.makeTranslation(-100*point.x,-100*point.y,-100*point.z))
+   mat.scale(scale.setScalar(100))
+   if(j===2)bones[i+3].deform.copy(mat)
+   else {y-=cos(j?u+v:u)*(j?m:l);z-=sin(j?u+v:u)*(j?m:l)}
+  }
+ }
+ for(let i=0;i<n;i++){
+  const bone=bones[i]
+  if(i<16)bone.deform.multiplyMatrices(bone.world,bone.inverse)
+  if(blend<1){
+   bone.deform.decompose(b,to,scale)
+   bone.original.decompose(a,from,scale)
+   bone.deform.compose(a.lerp(b,blend),from.slerp(to,blend),scale)
+  }
+ }
+}
+for(const bone of bones)bone.original=new Matrix4()
 export function boardHero(t,x,z){
  if(t==null){root.visible=false;return}
- const walk=Math.max(0,Math.min(2.71,t-2.86))
- const step=smooth((t-5.19)/.31)+smooth((t-5.50)/.34)
- const turn=smooth((t-5.91)/.59),sit=smooth((t-6.12)/.48)
- opening(true,walk*1.2,offset)
- root.position.set(x+walk*2.51+smooth((t-5.57)/.73)*2.04,.59*step,z+.26)
- root.rotation.y=PI/2-PI*turn-.62*smooth((t-8.6)/1.1)
- root.rotation.x=.16*smooth(walk/.25)*(1-smooth((t-5.42)/.4))
- shade.visible=!step
- if(sit){
-  const mouth=jaw("heroReply"),breath=.013*sin(5.7*t)
-  for(let i=0;i<data.count;i++){
-   const k=i*6,y=vertices[k+1],base=rest[i*4+1]/16000
-   const leg=smooth((.94-base)/.51)
-   vertices[k+1]-=sit*.44*(1-leg)
-   vertices[k+1]+=breath*smooth((base-.89)/.51)-mouth*.008*smooth((base-1.422)/.044)*smooth((1.548-base)/.035)*smooth((rest[i*4+2]/16000-.05)/.04)
-   if(Math.abs(rest[i*4]/16000)<.31)vertices[k+2]+=sit*leg*.398
-  }
-  update()
- }
+ const pose=boardingPose(t,true)
+ const {s,run,blend,heading}=pose
+ opening(true,(4*(frames-1)+1-4)/28.6*run,offset,pose)
+ root.position.set(x+8.4+pose.x,pose.y,z-.2+pose.z)
+ root.rotation.set(.125*smooth(run*6)*(1-blend),PI/2+heading-.12*smooth((t-cabin)/.93),0,'YXZ')
+ shade.visible=s<.02
 }

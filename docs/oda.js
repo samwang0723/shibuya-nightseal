@@ -1,3 +1,4 @@
+import {cabin} from './sequence.js?v=22'
 import {jaw} from './sound.js?v=22'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
@@ -63,7 +64,7 @@ export function officer(parent){
   leg.foot.rotation.x=c
  }
  function follow(path,time){
-  const {t,raise,fall,slump,kick,tired,turn,run,drive:effort,breath,lean,along,localX,lane,y,incline,angle,flash}=partnerFrame(path,time)
+  const {board,t,raise,fall,slump,kick,tired,turn,run,drive:effort,breath,lean,along,localX,lane,y,incline,angle,flash}=partnerFrame(path,time)
   // Use a continuous sole offset along a flight. Snapping the hip to
   // each riser would add an abrupt 16.6 cm jump on top of the clip.
   const floor=incline>.001?.5*incline*.326/.88:ground(along)-y
@@ -115,6 +116,7 @@ export function officer(parent){
    hand.rotation.set(-.083+.034*breath+.16*kick+(l?.66:1.75)*brace,side*.23,side*.1)
    fingers(.41+.08*breath+.26*run+.52*raise-.17*brace)
   }
+  if(board)return board
   const talking=t>=.12&&t<2.34||t>6.71&&t<9.86||t>10.7&&t<12.8||t<0&&path.age<3.73
   perform((talking?.43+.25*sin(time*19)+.18*sin(time*34):.07)+tired*.16,.44+.51*tired+.27*raise,
     max(0,1-abs((time%3.73)-1.24)*12),.35*sin(2*time)-.36*raise)
@@ -123,28 +125,30 @@ export function officer(parent){
   body.visible=visible
   if(!visible)return
   if(path){
-   follow(path,time)
+   const board=follow(path,time)
    if(path.escape!=null){
-    const t=path.escape,turn=smooth((t-4.92)/.7),sit=smooth((t-5.23)/.58)
-    contact.visible=false
-    body.position.y+=.59*(smooth((t-4.05)/.32)+smooth((t-4.37)/.42))+10.1*path.lift
+    const t=path.escape,{s,y,turn,sit,lean,duck,feet,blend}=board
+    contact.visible=s<.03
+    body.position.y+=y+10.1*path.lift
     body.position.x+=3.5*path.lift
     body.position.z+=.9*path.lift
-    body.rotation.y-=PI*turn
-    hip.position.y-=.394*sit
-    if(sit){
-     const look=smooth((t-8.24)/.62)*(1-smooth((t-15.54)/.67))
-     const breath=.018*sin(t*6.2)
-     chest.rotation.x+=sit*(.11+breath*2)
-     chest.rotation.y+=.25*look
-     head.rotation.y=.12+.51*look+.072*sin(t*2)
-     head.rotation.x=-.104+breath+.28*smooth((t-15.92)/.51)
-     perform(.72*jaw('odaAsk','odaRadio'),.62,Math.exp(-(((t-11.08)/.074)**2)))
-    }
+    const look=smooth((t-cabin)/.62)*(1-smooth((t-cabin-7.32)/.67))
+    const breath=.018*sin(t*6.2),twist=sin(PI*turn)
+    const h=board.hipHeight+.0594+.115
+    hip.position.y=lerp(hip.position.y,h,blend)
+    chest.rotation.set(lean+sit*(.139+breath*2),-.31*twist+.25*look,.052*duck*sin(7*s))
+    head.rotation.set(-.46*lean+breath+.28*smooth((t-cabin-7.7)/.51),
+      -.38*twist+sit*(.12+.51*look+.072*sin(t*2)),0)
+    perform(.72*jaw('odaAsk','odaRadio'),.62,exp(-(((t-cabin-2.86)/.074)**2)))
     for(const leg of limbs){
-     leg.thigh.rotation.x=lerp(leg.thigh.rotation.x,-1.58,sit)
-     leg.shin.rotation.x=lerp(leg.shin.rotation.x,1.55,sit)
-     leg.foot.rotation.x=lerp(leg.foot.rotation.x,.03,sit)
+     const {side}=leg,foot=feet[+(side>0)]
+     const [a,b,c]=bendLeg(foot.ahead-.022,h-.0594-.115-foot.up,foot.toe,.4351,.367)
+     leg.thigh.rotation.set(lerp(leg.thigh.rotation.x,a,blend),side*.096*sit,0)
+     leg.shin.rotation.x=lerp(leg.shin.rotation.x,b,blend)
+     leg.foot.rotation.x=lerp(leg.foot.rotation.x,c,blend)
+     const reach=side===1?duck:0
+     leg.arm.rotation.set(-.14-.28*side*sin(6.7*s)*duck-.44*reach-.12*sit,side*(.09-.42*sit),side*(.14+.34*reach))
+     leg.elbow.rotation.set(-.55-.42*reach-.31*sit,-side*(.31+.26*sit),0)
      leg.shade.visible=false
     }
    }else for(const leg of limbs)leg.shade.visible=true

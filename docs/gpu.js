@@ -78,9 +78,29 @@ void main(){
    color=vec4(base*vec3(.68,1.,1.25)+shine*light,1.);
    return;
  }
+ if((flags&33554432)!=0){
+   // Fragment-level wear so wet asphalt still shows through the paint.
+   vec2 st=vUV*vec2(7.,1.);
+   float grain=.57*roadDamp(36.*st)+.43*roadDamp(9.*st);
+   float edge=min(vUV.y,1.-vUV.y);
+   if(grain<.28+.31*(1.-smoothstep(.0,.12,edge)))discard;
+   vec2 at=gl_FragCoord.xy/resolution+vec2(.002,.017)*(grain-.5);
+   color=vec4(vTint.rgb*(.26+.43*grain)*sampleColor.r+.36*texture(reflected,at).rgb,1.);
+   return;
+ }
  float m=(flags & 16)!=0?0.:min(.88,1.-1./(1.+d*d*fog));
  vec3 c=sampleColor.rgb*vTint.rgb;
 
+ if((flags&67108864)!=0){
+   // Along-span stains and oxide at the flange. Use the concrete scan
+   // as the low-frequency colour layer and retain the lamp bounce.
+   vec2 st=vUV*vec2(44.,1.);
+   float stain=roadDamp(st*vec2(11.,1.6));
+   float drip=roadDamp(st*vec2(41.,3.));
+   float wear=roadDamp(st*vec2(3.,7.))*.6+drip*.4;
+   float rust=smoothstep(.42,.91,wear*.65+.35*stain+.24*pow(vUV.y,6.));
+   c*=mix(vec3(.48,.65,.72),vec3(.79,.32,.13),rust)*(.53+.69*stain+.51*drip);
+ }
  if((flags&16384)!=0){
   vec2 screen=gl_FragCoord.xy/resolution;
   float rough=sampleColor.b-1.22*sampleColor.r;
@@ -231,7 +251,7 @@ void main(){
  }
  if((flags&4194304)!=0){
   float tower=smoothstep(.11,.31,c.r-c.b);
-  color.a*=max(tower,smoothstep(.0,.44,vUV.y));
+  color.a*=max(tower,smoothstep(.37,.85,vUV.y));
   color.rgb=mix(c,vec3(.075,.169,.213),(.23+.58*smoothstep(.73,1.,vUV.y))*(1.-tower));
  }
 }`

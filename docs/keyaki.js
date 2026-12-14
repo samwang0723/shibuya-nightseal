@@ -515,10 +515,10 @@ export function onAvenue(path,time,mobs,yaw,mode,age,clock){
   if(!roppongi){
    const bend=group(root,corner-9,0,5.15-(top-20))
    bend.rotation.y=-U
-   roppongi=district(bend)
+   roppongi=district(bend,tree)
    performMaster=masterActor(city)
   }
-  materials.fourth(!!path.master,path.escape!=null)
+  materials.fourth(!!path.master,path.escape!=null,!!path.wave)
  }
  performMaster?.(path,mode,age,clock)
  if(roppongi)roppongi.visible=!!path.fourth

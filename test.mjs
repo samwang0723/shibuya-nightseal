@@ -1066,7 +1066,9 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.road(false);await ready(5)
  s.road(true);await ready(5)
  s.fourth();await ready(5)
- assert(levels.has("roppongi"))
+ assert(levels.has("roppongi")&&levels.has("grove")&&levels.has("store"))
+ s.fourth(false,false,true);await ready(5)
+ assert(levels.has("cast")&&levels.has("mudra"))
  s.fourth(true);await ready(5)
  assert(levels.has("master"))
  s.fourth(true,true);await ready(5)
@@ -1151,7 +1153,7 @@ test('dialogue has localized captions, voice and no overlap before the next shot
  }
  assert.equal(flightTime(departure),cabin)
  assert.equal(flightTime(cabin+1),cabin)
- assert(Math.abs(flightTime(skyCut)-11.34)<.0001)
+ assert(Math.abs(flightTime(skyCut)-cabin-3.12)<.0001)
 })
 test('open airframe and both rotors have complete vertex and index buffers',()=>{
  const buffer=readFileSync('docs/bluebird.bin')
@@ -1166,17 +1168,74 @@ test('open airframe and both rotors have complete vertex and index buffers',()=>
  assert.equal(pos,buffer.length)
 })
 
-import {doorTravel} from './docs/sequence.js'
+import {doorTravel,boardingPose,boardingBeats,doorClose,steps,deck,closeShot,recessInsert,heroMetres} from './docs/sequence.js'
 test('Bluebird slides aft, holds clear of boarding, then seats before liftoff',()=>{
  assert.equal(doorTravel(0),0)
  const travel=doorTravel(4)
  assert(travel>2.312)
- for(let i=1;i<=822;i++){
+ for(let i=1;i<=Math.round(cabin*100);i++){
   const t=i/100,z=doorTravel(t)
   assert(z>=0&&z<=travel)
   if(t<=3.56)assert(z>=doorTravel(t-.01))
-  if(t>=3.56&&t<=6.97)assert.equal(z,travel)
-  if(t>6.97)assert(z<=doorTravel(t-.01))
+  if(t>=3.56&&t<=doorClose)assert.equal(z,travel)
+  if(t>doorClose)assert(z<=doorTravel(t-.01))
  }
- for(const t of [8.01,cabin,cabin+5,departure,skyCut,finishAt])assert.equal(doorTravel(flightTime(t)),0)
+ for(const t of [doorClose+1.04,cabin,cabin+5,departure,skyCut,finishAt])assert.equal(doorTravel(flightTime(t)),0)
+})
+test('Bluebird passengers plant alternate feet on the two steps and enter through the open doorway',()=>{
+ for(const hero of [false,true]){
+  const at=s=>boardingPose(boardingBeats[+hero]+s,hero)
+  const leading=hero?0:1
+  for(const [time,foot,x,y] of [[.28,leading,...steps[0]],[.66,1-leading,...steps[1]],[1.17,leading,-1.03,deck],[1.62,1-leading,-.54,deck]]){
+   for(const d of [0,.012,.026]){
+    const pose=at(time+d),sole=pose.feet[foot]
+    assert(Math.abs(pose.x+sole.ahead-x)<.0001)
+    assert(Math.abs(pose.y+sole.up-y)<.0001)
+   }
+  }
+  const seated=boardingPose(closeShot,hero)
+  assert.equal(seated.sit,1)
+  assert.equal(seated.y,deck)
+  assert.equal(Math.abs(seated.heading),Math.PI)
+  for(let i=0;i<=Math.round(doorClose*100);i++){
+   const t=i/100,p=boardingPose(t,hero),q=boardingPose(t,!hero)
+   assert(Math.hypot(p.x-q.x,p.z-q.z)>.8)
+   if(p.x>=-2.05&&p.x<=-.75){
+    assert.equal(doorTravel(t),2.34)
+    assert(Math.abs(p.z)<.63)
+    assert(p.lean>.18)
+   }
+   if(p.s<0)continue
+   for(const f of p.feet){
+    assert(Math.hypot(f.ahead-(hero?0:.022),p.hipHeight-f.up)<(hero?.768*heroMetres:.803),String(t))
+   }
+  }
+ }
+})
+test('the imported cabin insert stays below the finished floor at all four boots',()=>{
+ const data=readFileSync(new URL('./docs/bluebird.bin',import.meta.url))
+ const n=data.readUInt32LE(0),count=data.readUInt32LE(4)
+ const pos=new Float32Array(data.buffer,data.byteOffset+8,n*6)
+ const ix=new Uint32Array(data.buffer,data.byteOffset+8+n*24,count)
+ // Sample the triangles, including those whose vertices lie outside the lane.
+ function top(x,z){
+  let height=-Infinity
+  for(let j=0;j<count;j+=3){
+   const a=6*ix[j],b=6*ix[j+1],c=6*ix[j+2]
+   const u=pos[b]-pos[a],v=pos[b+2]-pos[a+2],r=pos[c]-pos[a],s=pos[c+2]-pos[a+2]
+   const det=u*s-v*r
+   if(Math.abs(det)<1e-10)continue
+   const dx=x-pos[a],dz=z-pos[a+2],k=(dx*s-dz*r)/det,m=(u*dz-v*dx)/det
+   if(k<0||m<0||m+k>1)continue
+   const y=(1-k-m)*pos[a+1]+k*pos[b+1]+m*pos[c+1]
+   if(y<1.6)height=Math.max(height,y)
+  }
+  return height
+ }
+ assert(top(-.16,.44)>deck+.1)
+ recessInsert(pos)
+ for(const z of [-.56,-.29,.26,.62])for(const x of [-.36,-.22,-.11,0]){
+  const y=top(x,z)
+  assert(Number.isFinite(y)&&y<=deck,'Hull intrusion at '+[x,z,y])
+ }
 })

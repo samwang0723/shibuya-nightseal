@@ -1,3 +1,4 @@
+import {cabin,departure,finishAt} from './sequence.js?v=22'
 // Realtime score, environment and cue synthesis. All sounds are created locally.
 let rolling=false
 let ac,mix,bgm,sfx,wind,rumble,noise,beat=0,next=0,paused=false,inside=0
@@ -105,8 +106,8 @@ export function cue(name,n=0){
   hiss(3100,1280,.61,.24);tone(1240,.09,.123,.034)
   hiss(2700,1750,.41,.3,1.59);break
  case 'rotor':{
-  const level=(.32+.62*Math.min(1,n/2.5))*Math.max(0,Math.min(1,(28.45-n)/6))
-  hiss(250,71,(n>8&&n<18.72?.084:.37)*level,.18,0,.54);tone(81,.28*level,.13,0,'sine',48)
+  const level=(.32+.62*Math.min(1,n/2.5))*Math.max(0,Math.min(1,(finishAt-.09-n)/6))
+  hiss(250,71,(n>cabin-.22&&n<departure?.084:.37)*level,.18,0,.54);tone(81,.28*level,.13,0,'sine',48)
   break
  }
  case 'cover':

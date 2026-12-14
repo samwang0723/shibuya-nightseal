@@ -1,3 +1,4 @@
+import {boardingPose} from './sequence.js?v=22'
 // Path coordinates in metres. s goes toward the trees, x crosses the footway.
 const {min,max,PI,sin,cos,abs}=Math
 const sat=x=>min(1,max(0,x))
@@ -54,11 +55,10 @@ export function partnerFrame(p,time){
   a.kick=Math.exp(-13*wave.since)
  }
  if(p.escape!=null){
-  const t=p.escape,r=ease((t-2.52)/.23)*(1-ease((t-4.23)/.38))
-  const along=roppongiEnd+2.34+min(2.08,max(0,t-2.56))*2.54+1.22*ease((t-4.64)/.65)
-  const point=avenuePoint(along,-1.78+1.17*ease((t-2.56)/1.89))
-  return {...a,active:false,t:-1,run:r,drive:r,breath:sin(t*3),lean:.16*r,along,localX:-point.z,
-   lane:point.x,y:0,incline:0,angle:-.25*(1-ease((t-2.83)/1.6))}
+  const t=p.escape,board=boardingPose(t),r=ease(board.run*7)*(1-board.blend)
+  const along=roppongiEnd+8.4+board.x,point=avenuePoint(along,board.z-.2)
+  return {...a,board,active:false,t:-1,run:r,drive:r,breath:sin(t*3),lean:.16*r,along,localX:-point.z,
+   lane:point.x,y:0,incline:0,angle:board.heading-.4*Math.sin(PI*board.run)}
  }
  const {fall,turn,tired,raise,slump,kick}=a
  const breath=sin(time*2.91+.92*max(0,t)*tired)*(1+.7*tired)

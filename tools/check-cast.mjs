@@ -18,11 +18,11 @@ try{
  'export const quality="auto",art={},tex=()=>1,portrait=2,glow=0,satsuki=3;\n'+slice('export function group','// Immutable')+
  'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,tex,color,flags,tex})}\n'+
  slice('export function xy','const mat=new Matrix4'))
- for(const f of ['sound','infected','infected-motion','oda','oda-motion','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ for(const f of ['sequence','sound','infected','infected-motion','oda','oda-motion','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
  globalThis.fetch=async path=>new Response(readFileSync('docs/'+path.split('?')[0]))
  const load=name=>import(pathToFileURL(tmp+'/'+name+'.js'))
  put('arrival.js',"import {group} from './engine.js';export const seats=group()")
- const {group,main}=await load('engine')
+ const {group,main,Vector3}=await load('engine')
  const {officer}=await load('oda'),{patrol}=await load('patrol')
  const mount=group(),pose=officer(mount)
  const hip=mount.children[0].children[0]
@@ -48,6 +48,55 @@ try{
   console.log('Pose',t,s,Math.sqrt(longest).toFixed(3),'m')
   maxEdge=Math.max(maxEdge,Math.sqrt(longest))
  }
+ // Evaluate both sets of skin weights, including the switch from locomotion
+ // to planted feet, the threshold and pivot, and the reverse dialogue shot.
+ put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot}')
+ const {boardHero,heroRoot}=await load('prologue')
+ const heroMeshes=heroRoot.children[0].children.filter(o=>o.vertices)
+ assert(heroMeshes.length>=2)
+ let boardEdge=0
+ for(const escape of [3.8,4.33,4.71,5.18,5.32,5.94,6.19,6.73,6.88,7.17,7.88,8.51,9.42,12,15.6]){
+  pose(0,escape,false,{escape,guideTime:escape,age:10,lift:0,fight:-1,fourth:true})
+  boardHero(escape,0,0)
+  const longest=Math.sqrt(Math.max(checkSkin(meshes),checkSkin(heroMeshes)))
+  boardEdge=Math.max(boardEdge,longest)
+  assert(Number.isFinite(hip.position.y+heroRoot.position.y))
+ }
+ console.log('Boarding',boardEdge.toFixed(3),'m')
+ assert(boardEdge<.14)
+ // Check actual skinned boots against both treads and the cabin floor,
+ // in each passenger's coordinate frame. Include a frame after each landing.
+ const seatedTops=[]
+ const {boardingPose,boardingBeats}=await load('sequence')
+ const point=new Vector3()
+ for(const hero of [false,true]){
+  const root=hero?heroRoot:hip.parent
+  for(const s of [.28,.30,.66,.68,1.17,1.19,1.62,1.64,3.36,4.03,6.48,9.09]){
+   const t=boardingBeats[+hero]+s
+   if(hero)boardHero(t,0,0)
+   else pose(0,t,false,{escape:t,guideTime:t,age:10,lift:0,fight:-1,fourth:true})
+   root.updateMatrixWorld(true)
+   let high=0
+   const inverse=root.matrixWorld.clone().invert(),low=[Infinity,Infinity]
+   for(const o of hero?heroMeshes:meshes){
+    const local=inverse.clone().multiply(o.matrixWorld)
+    for(let k=0;k<o.vertices.length;k+=6){
+     point.fromArray(o.vertices,k).applyMatrix4(local)
+     const side=+(point.x>0)
+     high=Math.max(high,point.y*root.scale.y)
+     low[side]=Math.min(low[side],point.y*root.scale.y)
+    }
+   }
+   if(s===3.36)seatedTops.push(high)
+   const {feet}=boardingPose(t,hero)
+   for(let j=0;j<2;j++)assert(Math.abs(low[j]-feet[j].up)<.009,
+    'Boot contact drift at '+t+' on foot '+j)
+  }
+ }
+ console.log('Seated crown heights including cap, metres',seatedTops)
+ assert(Math.abs(seatedTops[0]-seatedTops[1])<.08)
+ boardHero(null)
+ assert.equal(heroRoot.visible,false)
  // Sample both sides of the swipe and the transition to the bite.
  const {zombie}=await load('infected')
  for(const type of [0,1,2]){

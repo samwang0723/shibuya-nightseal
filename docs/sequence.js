@@ -4,17 +4,94 @@ export const summons=[
  [11.61,'masterTrap',3.12],[14.99,'masterReveal',3.14]
 ]
 export const duelAt=18.37
+export const doorOpen=2.51,closeShot=8.91,doorClose=9.34,cabin=10.62
+export const departure=cabin+10.5,skyCut=departure+3.12,finishAt=skyCut+6.70
 export const flight=[
- [0,'airlift',2.85],[8.91,'odaAsk',3.13],[12.24,'heroReply',2.38],
- [14.96,'odaRadio',3.53],[23.99,'radioEcho',2.42]
+ [0,'airlift',2.85],[cabin+.69,'odaAsk',3.13],[cabin+4.02,'heroReply',2.38],
+ [cabin+6.74,'odaRadio',3.53],[skyCut+2.15,'radioEcho',2.42]
 ]
-export const cabin=8.22,departure=18.72,skyCut=21.84,finishAt=28.54
 export function flightTime(t){
  return t<cabin?t:cabin+Math.max(0,t-departure)
 }
-// The starboard door rides one straight double rail. Positions in metres,
-// measured towards the tail (screen right in both exterior shots).
+const clamp=x=>Math.max(0,Math.min(1,x))
+const ease=x=>clamp(x)**2*(3-2*clamp(x))
 export function doorTravel(t){
- const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
- return 2.34*ease((t-2.51)/1.04)*(1-ease((t-6.97)/1.03))
+ return 2.34*ease((t-doorOpen)/1.04)*(1-ease((t-doorClose)/1.03))
+}
+// Coordinates in metres, relative to the aircraft centre. Both actors use
+// the same fixed treads but separate lanes, lead feet, and boarding beats.
+export const steps=[[-1.98,.305],[-1.55,.608]],deck=1.205
+// The imported hull includes a raised insert up to 1.351 m. Recess
+// only its hidden top under the finished footwell, leaving the sill intact.
+export function recessInsert(va){
+ for(let i=0;i<va.length;i+=6){
+  const x=va[i],y=va[i+1],z=va[i+2]
+  if(x>-1.08&&x<.76&&Math.abs(z)<1.22&&y>deck-.012&&y<1.375)va[i+1]=deck-.012
+ }
+}
+export const heroMetres=1.062
+const plants=[
+ [[-.2,-2.40,0],[.66,...steps[1]],[1.62,-.54,deck]],
+ [[-.5,-2.97,0],[.28,...steps[0]],[1.17,-1.03,deck],[1.99,-.14,deck]]
+]
+export const boardingBeats=[4.04,5.54]
+export const stepSounds=boardingBeats.flatMap(t=>[.28,.66,1.17,1.62,1.99].map(k=>t+k))
+function shoe(s,track){
+ const keys=plants[track]
+ let [,x,y]=keys[0],toe=0
+ for(let i=1;i<keys.length;i++){
+  const [end,px,py]=keys[i],start=(track?[0,-.14,.705,1.66]:[0,.31,1.205])[i]
+  const k=clamp((s-start)/(end-start)),arc=Math.sin(k*Math.PI)
+  x+=(px-x)*ease(k)
+  y+=(py-y)*ease(k*1.53)+arc*.108
+  toe+=.28*arc*Math.cos(k*Math.PI)
+ }
+ return {x,y,toe}
+}
+// Cubic Hermite interpolation gives the pelvis continuous velocity through
+// each weight transfer. Do not restart a smoothstep at every stair.
+const path=[[0,-2.44,0],[.28,-2.16,.045],[.66,-1.74,.31],[1.17,-1.29,.674],[1.62,-.82,1.205],[1.99,-.34,deck],[2.25,-.135,deck],[2.72,.106,deck],[3.36,.391,deck]]
+function travel(s,j){
+ const last=path.length-1
+ if(s>=path[last][0])return path[last][j]
+ let i=0
+ while(s>path[i+1][0])i++
+ const a=path[i],b=path[i+1],h=b[0]-a[0],u=clamp((s-a[0])/h)
+ function speed(k){
+  if(k===0)return j===1?1.42:0
+  if(k===last)return 0
+  const l=path[k-1],m=path[k],r=path[k+1]
+  if((m[j]-l[j])*(r[j]-m[j])<=0)return 0
+  return (r[j]-l[j])/(r[0]-l[0])
+ }
+ return a[j]+(b[j]-a[j])*ease(u)+h*u*(1-u)*((1-u)*speed(i)-u*speed(i+1))
+}
+export function boardingPose(t,hero=false){
+ const s=t-boardingBeats[+hero],duration=hero?2.71:1.48
+ const run=clamp(1+s/duration),start=hero?-8.4:-6.06
+ const x=s<0?start+(-2.44-start)*run+(duration*1.42+2.44+start)*run*run*(run-1):travel(s,1)
+ const y=travel(s,2),lane=hero?.44:-.43
+ const z=lane+((hero?.2:-1.58)-lane)*(1-ease(run))
+ const turn=ease((s-1.94)/.85),sit=ease((s-2.69)/.67)
+ const duck=ease((s+.3)/.94)*(1-ease((s-1.57)/.62))
+ const lean=.1+.38*duck+.26*Math.sin(Math.PI*sit)-.046*sit
+ const blend=ease((s+.43)/.45)
+ const feet=[-1,1].map(side=>{
+  const k=+(side===(hero?-1:1)),f=shoe(s,k)
+  const p=clamp((s-1.9-k*.42)/.407),arc=Math.sin(Math.PI*p)
+  // Two short pivot steps, then plant the soles and lower the hips.
+  const ahead=(f.x-x)*(1-ease(p))+(x+.10+side*.057)*ease(p)
+  return {ahead,up:f.y-y+.128*arc,toe:f.toe+.108*arc}
+ })
+ // Lower the pelvis just enough to keep the trailing heel planted.
+ // Segment lengths come from each rig's bind pose, with knee clearance.
+ const span=hero?.765*heroMetres:.799,offset=hero?0:.022,twist=Math.sin(Math.PI*turn)
+ const desired=hero?.748*heroMetres-.142*duck-.068*twist-.407*sit:
+   .949-.0594-.115-.112*duck-.054*twist-.389*sit
+ let hipHeight=desired
+ for(const f of feet){
+  const reach=Math.sqrt(Math.max(0,span*span-(f.ahead-offset)**2))
+  hipHeight=Math.min(hipHeight,f.up+reach)
+ }
+ return {s,x,y,z,turn,sit,hipHeight,lean,duck,feet,blend,run,heading:(hero?1:-1)*turn*Math.PI}
 }

@@ -100,7 +100,7 @@ def check(browser, url, options):
             ev("qa.until('quiz')")
     ev("qa.until('evac')")
     last = 0
-    for tick in [59,98,129,150,162,204,266,328,402,464,576]:
+    for tick in [59,87,94,104,118,124,135,146,162,184,197,211,248,312,376,450,512,622]:
         ev(f"qa.step({tick-last})")
         snap(f"flight-{tick:03d}")
         last=tick

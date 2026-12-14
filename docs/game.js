@@ -1,5 +1,5 @@
 import {Attack,spells,loadoutFor,lightning,spellName,recoil} from './combat.js?v=22'
-import {summons,duelAt,flight,cabin,departure,skyCut,finishAt} from './sequence.js?v=22'
+import {summons,duelAt,flight,cabin,closeShot,doorOpen,doorClose,stepSounds,departure,skyCut,finishAt} from './sequence.js?v=22'
 import {challenge,hitHero,hitMaster,startAttack} from './duel.js?v=22'
 import {arena,range} from './master.js?v=22'
 import {extraction} from './rescue.js?v=22'
@@ -627,7 +627,7 @@ function toStreet(ready=false,fourth=false){
  frames=cost=raiseAfter=0
  if(fourth){
   Object.assign(route,{fourth:true,safe:true,cleared:true,s:escapeEnd,guide:escapeEnd+leadStart})
-  yaw=-PI/2;pitch=.086
+  yaw=-PI/2;pitch=.151
  }else materials.avenue()
  prepareSpeech(['follow','hide','knees','keepup'])
  stateTo(ready?'meet':'avenue');streetText()
@@ -737,11 +737,12 @@ function masterTick(dt,realDt){
   if(age>=3.65){stateTo('evac');route.escape=route.lift=0;streetText();dialogue(flight,0,1)}
  }else if(state==='evac'){
   route.escape=age;route.lift=smooth((age-departure)/3.65);route.guideTime+=dt
-  for(const start of [2.51,6.97])if(age>=start&&age-dt<start)cue('slide')
+  for(const start of [doorOpen,doorClose])if(age>=start&&age-dt<start)cue('slide')
+  for(const at of stepSounds)if(age>=at&&age-dt<at)cue('step')
   if(age-dt<=0||Math.floor(age*7)!==Math.floor((age-dt)*7))cue('rotor',age)
   dialogue(flight,age,dt)
-  for(const at of [6.65,7.51,8.43,11.87,14.48])if(age>=at&&age-dt<at)cue('pant',at<9?1:.54)
-  if(age>=23.74&&age-dt<23.74)cue('radio')
+  for(const at of [closeShot,doorClose+.5,cabin+.21,cabin+3.65,cabin+6.26])if(age>=at&&age-dt<at)cue('pant',at<cabin+.8?1:.54)
+  if(age>=skyCut+1.9&&age-dt<skyCut+1.9)cue('radio')
   if(age>=finishAt){stateTo('avenueEnd');caption('crossingEnd',999);streetText()}
  }
 }
@@ -761,13 +762,13 @@ function waveTick(dt,realDt){
 function avenueTick(dt,realDt){
  const p=route
  p.age+=dt
- audioState(false,p.escape!=null?smooth((p.escape-7.2)/.8):1-smooth((p.s-20.5)/4.45))
+ audioState(false,p.escape!=null?smooth((p.escape-doorClose-.23)/.8):1-smooth((p.s-20.5)/4.45))
  if(p.wave){waveTick(dt,realDt);return}
  if(p.master){masterTick(dt,realDt);return}
  if(state==='crossfade'){
   if(age>=.9&&!p.fourth){
    p.fourth=true;p.s=escapeEnd;p.guide=p.s+3.08;p.x=0;p.pace=0
-   yaw=-PI/2;pitch=.086;lookY=0;streetText()
+   yaw=-PI/2;pitch=.151;lookY=0;streetText()
   }
   if(age>=3.35){stateTo('avenue');streetText()}
   return
@@ -781,7 +782,7 @@ function avenueTick(dt,realDt){
   if(auto&&(drag||turn||dx||dy))auto=false
   yaw+=turn*dt*1.95
   const slope=(elevation(p.s+3.4)-elevation(p.s))/3.4
-  if(!drag&&(!lookY||auto))pitch+=((p.fourth?.086:-.149+slope*.857+.14*smooth((p.s-22)/2.7))-pitch)*Math.min(1,dt*6.8)
+  if(!drag&&(!lookY||auto))pitch+=((p.fourth?.151-.065*smooth((p.s-escapeEnd)/9):-.149+slope*.857+.14*smooth((p.s-22)/2.7))-pitch)*Math.min(1,dt*6.8)
   if(auto){
    // On leaving A2, glance across the crossing, then toward the storefronts.
    const glance=heading(p.s)+.71*smooth((p.s-23)/4)*(1-smooth((p.s-27)/4))-.27*smooth((p.s-37)/4)*(1-smooth((p.s-42)/4))
@@ -843,7 +844,9 @@ function avenueDraw(){
  if(p.escape!=null)[yaw,pitch]=extraction(p.escape,player)
  const act=onAvenue(p,elapsed,mobs,yaw,state,age,clock)
  const shake=damage*.034+recoil(clock,spell)
- cam.rotation.set(pitch+.012*act.kick+shake*sin(elapsed*53),yaw+shake*sin(elapsed*41),.009*walking*sin(beat),'YXZ')
+ // Frame the tower right of centre, returning to the play axis by the fight.
+ const frameLeft=(p.fourth&&!p.wave&&!p.master) ? .151*(1-smooth((p.s-escapeEnd)/12)):0
+ cam.rotation.set(pitch+.012*act.kick+shake*sin(elapsed*53),yaw+frameLeft+shake*sin(elapsed*41),.009*walking*sin(beat),'YXZ')
  view.visible=!!(p.wave||p.master)&&!['summon','fallen','evac','avenueEnd','lost'].includes(state)
  if(view.visible)phone(null)
  const flash=view.visible?castView(0,state==='quiz'?.55:state==='bite'?2.8*smooth(age/.35):0):ritual(0,spells[spell].effect,target)
@@ -851,7 +854,7 @@ function avenueDraw(){
  if(p.escape>=cabin&&p.escape<departure)dims.f*=1.64
  paint(elapsed,flash||act.flash*.082,flash?flashColors[spells[spell].effect]:[255,188,104],damage,p.s<top-.12||p.escape>=skyCut,false,null,true)
  dims.f=lens
- layers(elapsed,clock,spells[spell].effect,p.s>top+.08,target,!(p.escape>=6.61&&p.escape<departure||p.escape>=skyCut))
+ layers(elapsed,clock,spells[spell].effect,p.s>top+.08,target,!(p.escape>=closeShot&&p.escape<departure||p.escape>=skyCut))
  if(state==='crossfade'){
   ctx.save();ctx.globalAlpha=Math.min(smooth(age/.83),smooth((3.35-age)/.89))
   ctx.fillStyle='#04060a';ctx.fillRect(0,0,can.width,can.height);ctx.restore()
