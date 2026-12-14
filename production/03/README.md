@@ -2,7 +2,7 @@
 
 [小田與巡邏車的 Meshy 網格、材質及實拍](../03/meshy.md)
 
-[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=14&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
+[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=15&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
 
 第二章結束後選「第三章」，跟著小田離開車站。第一人稱視角保持在男主身上。用方向鍵、WASD 或左側搖桿走動，拖曳轉頭。按「自動前往」會跟著小田走，移動或轉向就能接手。
 
@@ -43,3 +43,14 @@
 ```sh
 node tools/keyaki.mjs /tmp/iansui.ttf
 ```
+
+## 第十五版的表參道
+
+[實機與獨立素材](../../docs/omote/index.html)　[構圖稿](../concepts/omote15/)
+
+室內橫幅採用 Poly Haven 的 8192 × 4096 全景，以透視投影取出窗後空間。每張獨立輸出 4096 × 2160，遊戲把四個店面的視角收進一張方形圖集。人行道以 4096 方圖的顏色、法線與粗糙度烘焙。樹幹、分枝和護欄是實體網格。樹葉與灌木使用帶透明度的枝簇。旗面以 SVG 繪製，兩幅旗共用一張 4096 方圖。實機圖集內各物件只使用自己的區域。
+
+- [咖啡店](https://polyhaven.com/a/comfy_cafe)、[家飾店](https://polyhaven.com/a/decor_shop)、[餐館](https://polyhaven.com/a/warm_restaurant_night)、[商場入口](https://polyhaven.com/a/newman_lobby)
+- [日本櫸樹皮](https://polyhaven.com/a/japanese_zelkova_bark)、[鋪面](https://polyhaven.com/a/concrete_pavement_03)、[植栽](https://polyhaven.com/a/shrub_01)
+
+在專案根目錄執行 `python3 tools/avenue-assets.py /tmp/nightseal-avenue` 可下載原始掃描並重製。需有 curl、ImageMagick、Inkscape、C++17 編譯器和 Node。已經有材質時可直接執行 `node tools/avenue-plates.mjs` 單獨輸出樹木與護欄。

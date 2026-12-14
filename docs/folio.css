@@ -1,4 +1,4 @@
-@font-face{font-family:Iansui;src:url(./fonts/Iansui.woff2);font-display:swap}
+@font-face{font-family:Iansui;src:url(./fonts/Iansui-folio.woff2);font-display:swap}
 *{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#efcb89;--ink:#ebe7db;--dim:#abb9c3;--line:#334149;--red:#953927}
 body{font:17px/1.5 Iansui,serif;margin:auto;max-width:1510px;padding:0 max(4vw,env(safe-area-inset-left)) max(32px,env(safe-area-inset-bottom));background:#0b1015;color:var(--ink)}
