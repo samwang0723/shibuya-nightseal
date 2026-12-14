@@ -1,0 +1,1 @@
+title,0 landing,5.5 exit,3.2 sprint,2.4 hCall,2 mark,1.41 mark,3.52 torch,2.36 stairs,2,0 cover,0.85,3 descend,1,4 breach,1.7 hSee,1 lab,2 hKing,1 collect,4.6 return,1.8 board,3 cure,2 mist,4 heal,1.1 hSaved,1 hTogether,1 king,7.03 king,14.02 heal,5.7 hHome,1

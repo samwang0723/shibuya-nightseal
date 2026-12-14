@@ -1,16 +1,22 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=32)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=33)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
 這是第一人稱 3D 乘法生存遊戲。點擊地球圖示，可選繁體中文、簡體中文、日本語或 English。手機請橫放，直向會顯示轉向提示。四幕序章可逐幕閱讀或直接跳過。
 
+## 第六章・東京綜合病院
+
+[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=33)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=33)　[製作紀錄](production/06/README.md)
+
+從上野起飛後，小田接到醫院來電。兩人沿停電的逃生梯下四層，在中央研究室尋找疫苗。小田會支援三次。殭屍王舉手時，答對就能打斷攻擊。先以言靈補國字，再以金剛掌選出注音。
+
 ## 原聲帶與配音
 
-[五章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=31)　[四語角色試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=32#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=32)
+[六章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=33)　[四語角色試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=33#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=33)
 
-點地球圖示可一起切換介面、字幕和配音。日文、繁中、簡中與英文各有 64 段錄音。設定裡的原聲帶連結會開啟當下曲目。遊戲依探索、交戰、對話與撤離切換 12 首樂曲，對白開始時音樂會自動降低。詳見[配音製作](tools/dub/README.md)與[樂譜和取樣](tools/score/README.md)。
+點地球圖示可一起切換介面、字幕和配音。日文、繁中、簡中與英文各有 84 段錄音。設定裡的原聲帶連結會開啟當下曲目。遊戲依探索、交戰、對話與撤離切換 15 首樂曲，對白開始時音樂會自動降低。詳見[配音製作](tools/dub/README.md)與[樂譜和取樣](tools/score/README.md)。
 
 ## 角色與場景
 
@@ -24,7 +30,7 @@
 
 ## 第四章　六本木
 
-[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=32)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[踏上第二級](docs/flight/boarding4k.jpg)　[跨過門檻](docs/flight/threshold4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
+[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=33)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[踏上第二級](docs/flight/boarding4k.jpg)　[跨過門檻](docs/flight/threshold4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
 
 和小田清掉路口的十隻殭屍後，師父提起車上假冒優太母親的聲音。十二年前的鈴聲再次響起，這次，那個聲音盯上了男主。上機後，小田聽到無線電裡傳出男主的聲音。兩人決定改飛上野東照宮，尋找教過師父辨認假聲的住持。師傅有 100 點生命。封魔符扣 10 點、業火扣 20 點、天雷扣 30 點。每題限時 6 秒。答錯、超時或連續命中兩次，師傅就會交替施放幻術和火攻。主角第一次降到 30 點生命時，自動以天雷反擊一次，接著回到原本選取的術式。
 
@@ -52,7 +58,7 @@
 
 ## 第三章　表參道
 
-[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=32)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
+[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=33)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
 
 自動畫質會依裝置耗時調節內部繪製解析度。手動選取 4K 時保留完整的樹枝、遠車和倒影細節。
 

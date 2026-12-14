@@ -12,7 +12,10 @@ export const album={
  duel:[4,'十二年前的來電',120,4,32],
  flight:[4,'七號機',84,4,12],
  shrine:[5,'唐門夜雨',64,4,16],
- practice:[5,'掌中一字',96,3,24]
+ practice:[5,'掌中一字',96,3,24],
+ signal:[6,'紅燈下的脈搏',80,4,16],
+ onyx:[6,'黑印之王',128,4,24],
+ reprieve:[6,'黎明以前',72,4,12]
 }
 export function loopSeconds(id){
  const [,,bpm,beats,bars]=album[id]
@@ -40,6 +43,13 @@ export function chapterMusic(state,route,duel){
 export function shrineMusic(scene){
  if(scene==='end'||scene==='title')return null
  return ['uWord','uBind','trial','cast','uPulse','uSound','uPalm'].includes(scene)?'practice':'shrine'
+}
+
+export function hospitalMusic(key){
+ if(['title','end'].includes(key))return null
+ if(['breach','hSee','hLock','lab','rise','hKing','king','fall'].includes(key))return 'onyx'
+ if(['hShow','hTruth','hFirst','cure','hClear','hRain','lift','mist','heal','hHome','hSaved','hTogether'].includes(key))return 'reprieve'
+ return 'signal'
 }
 
 // Keep the output on the same mobile audio session as speech. Bound the size

@@ -49,12 +49,24 @@ const fourthAssets=['roppongi','master','bluebird','aerial','airliner','neon',..
 const thunderAreas=new Set([gpuBattle,cleared,gpuTrain,battleRoad,motorRoad,streetHD,trialHD,fourth,trial])
 const localArt=['karamon','cedars','ishi','hinoki','abbot','kotodama','prajna']
 export const uenoArt=[...localArt,'grove','hero','bluebird','airliner']
-const outsideGate=['karamon','bluebird','airliner','hero','abbot','ishi']
+const escort=['officer','oda','lacquer','cast']
+uenoArt.push(...escort)
+const outsideGate=['karamon','bluebird','hero','officer','cast','abbot']
+export const hospitalArt=['ward','hero','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna','evacuees','infected-suited',...variants,...escort,'paving','keyaki','cement','neon','bars']
+const zones={
+ air:['hero','officer','cast','airliner','bluebird','aerial'],
+ roof:['ward','bluebird','officer','hero','aerial','cement'],
+ stair:['ward','lock','cast','officer','infected-suited','mudra',...variants,'thunder'],
+ lab:['ward','cast','officer','hero','infected-suited',...variants,'mudra','thunder','kotodama','prajna'],
+ dawn:['evacuees','paving','keyaki','infected-suited','infected-female','aerial']
+}
+const mobileZones=Object.fromEntries(Object.entries(zones).map(([k,v])=>[k,v.slice(0,6)]))
 const insideGate=['hinoki','kotodama','prajna','abbot','hero','ishi']
 const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
+ if(name==='ward')return './art/'+(mobile?'mobile':'chapter06')+'/ward.webp?v=33'
  if(localArt.includes(name))return './art/'+(mobile?'mobile':'chapter05')+'/'+name+'.webp?v=27'
  if(!mobile&&name==='thunder')return './art/chapter01/thunder.jpg?v=27'
  if(fourthAssets.includes(name))return './art/'+(mobile?'mobile':'chapter04')+'/'+name+'.webp?v=23'
@@ -200,7 +212,7 @@ export function stream(api,memory,entries,gpu,mobile=false){
    residents.length=0
    for(const name of target)residents.push(previous.has(name)?name:null)
   }else if(residents.length>selected.length)residents.length=selected.length
-  const order=mobile||selected.length<6||selected===uenoArt||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
+  const order=mobile||selected.length<6||selected===uenoArt||Object.values(zones).includes(selected)||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
    :selected===motorRoad?[13,14,15,16,12,6,0,4,10,9,11,3,1,7,8,2,5]
    :(selected===gpuAvenue||selected===battleRoad)?[13,7,6,0,4,11,10,12,3,1,8,9,2,5]
    :selected===gpuStreet?[8,1,3,6,7,2,4,5,0]
@@ -239,7 +251,7 @@ export function stream(api,memory,entries,gpu,mobile=false){
   residents.length=0
   select(none)
  }
- return {area,prefetch,onTrain,fallback,ueno:inside=>select(!gpu()?none:!mobile?uenoArt:inside?insideGate:outsideGate),avenue:enterAvenue,fourth:(boss=false,flying=false,wave=false)=>select(!mobile&&gpu()
+ return {area,prefetch,onTrain,fallback,hospital:name=>select(!gpu()?none:(mobile?mobileZones:zones)[name]),ueno:inside=>select(!gpu()?none:!mobile?uenoArt:inside?insideGate:outsideGate),avenue:enterAvenue,fourth:(boss=false,flying=false,wave=false)=>select(!mobile&&gpu()
    ?(flying?flightHD:boss?trialHD:streetHD):(flying?rescue:boss?trial:wave?fourth:openingStreet)),
   road:traffic=>select(gpu()?(traffic?motorRoad:battleRoad):roadCPU),
   arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),

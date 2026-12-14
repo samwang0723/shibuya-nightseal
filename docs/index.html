@@ -90,7 +90,7 @@
  <label class="range"><span data-msg="music">背景音樂</span><input id="music" type="range" min="0" max="100" value="54"></label>
  <label class="range"><span data-msg="effects">動作音效</span><input id="effects" type="range" min="0" max="100" value="72"></label>
  <a href="./flight/credits.html?v=31" target="_blank" rel="noopener" data-msg="photoCredits" style="color:#dcc8a4;font-size:14px">街景攝影與素材授權</a>
- <a href="./music/?v=31" id="albumLink" target="_blank" rel="noopener" data-msg="soundtrack" style="margin-inline-start:1em;color:#efcb89;font-size:14px">原聲帶</a>
+ <a href="./music/?v=33" id="albumLink" target="_blank" rel="noopener" data-msg="soundtrack" style="margin-inline-start:1em;color:#efcb89;font-size:14px">原聲帶</a>
  <div class="actions"><button id="reset" data-msg="restart" hidden>重設試煉</button><button class="red" id="resume">返回</button></div>
 </dialog>
 <div id="speech" role="status" hidden></div>
@@ -112,6 +112,7 @@
  <h2 data-msg="rotate">請將手機橫放</h2><p data-msg="rotateHint">橫向遊玩，才能看見完整的戰鬥畫面</p>
  <button class="language" data-label="language" aria-haspopup="dialog" aria-controls="languages" aria-label="切換語言"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18M5 6.3Q12 10 19 6.3M5 17.7Q12 14 19 17.7"/></svg><span data-msg="short">繁中</span></button>
 </section>
-<script type="module" src="boot.js?v=32"></script>
+<script type="importmap">{"imports":{"./score.js?v=31":"./score.js?v=33","./engine.js?v=27":"./engine.js?v=33","./oda.js?v=32":"./oda.js?v=33","./prologue.js?v=31":"./prologue.js?v=33","./infected.js?v=27":"./infected.js?v=33","./crowd.js?v=32":"./crowd.js?v=33"}}</script>
+<script type="module" src="boot.js?v=33"></script>
 </body>
 </html>

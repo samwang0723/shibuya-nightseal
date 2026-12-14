@@ -55,6 +55,10 @@ export function officer(parent){
  }
  const {perform,suit}=rig(data,albedo,hip,chest,head,limbs,true)
  const clip=locomotion(data,hip,limbs)
+ const receiver=group(limbs[1].hand,-.012,-.094,.012)
+ box(receiver,0,0,0,.018,.168,.081,0x101323)
+ box(receiver,.011,.02,0,.004,.095,.066,0x307587)
+ receiver.visible=false
  const prop=group(limbs[0].hand,0,-.067,.035)
  // Wet lacquer and soft highlights, then the three additive effects from
  // the lower strip. Keep translucent sprites out of the platform scene.
@@ -157,10 +161,40 @@ export function officer(parent){
  return (t,time,resting,path=null,visible=true)=>{
   body.visible=visible
   if(!visible)return
+  receiver.visible=false
+  if(path?.blocking){
+   const {x,z,y=0,yaw=PI,stride=0,push=0,watch=0,assist=0,crouch=0}=path
+   const beat=sin(11*time),breath=sin(time*2.46)
+   body.position.set(x,y,z);body.rotation.y=yaw
+   clip.sample(0,time,stride,0,0)
+   hip.position.set(.012*stride*beat,.951+.024*stride*Math.abs(beat)-.16*crouch,0)
+   hip.rotation.set(0,0,0);chest.rotation.set(.08+.174*stride+.19*push+.31*crouch,.11*beat*stride,.018*breath)
+   chest.scale.set(1,1+.007*breath,1)
+   head.rotation.set(.17*watch-.085*stride,-.08+.082*breath,-.03*watch)
+   prop.visible=assist>0;contact.visible=true;contact.position.set(0,.012,0)
+   flare.opacity=spark.opacity=streak.opacity=spill.opacity=assist
+   smoke.opacity=0
+   for(const leg of limbs){
+    const {side,arm,elbow,hand,thigh,shin,foot,fingers}=leg,k=beat*side*stride
+    const press=side<0?push:0
+    thigh.rotation.set(-.62*k-.52*crouch,0,.072*side)
+    shin.rotation.x=.98*crouch+.83*max(-k,0);foot.rotation.x=-.45*crouch
+    arm.rotation.set(-.15+.68*k-1.36*press-1.1*assist,-side*.09,side*(.114+.12*watch))
+    elbow.rotation.set(-.28-.85*stride-.86*watch,-.18*side,0)
+    hand.rotation.set(1.31*press,.11*side,0)
+    leg.shade.visible=false;fingers(press?.075:.36+.29*stride)
+   }
+   perform(.67*jaw('hDown','hPush','hLock'),.54,exp(-(((time%3.45-2)/.08)**2)))
+   suit(0,0,0,clip);return body.position
+  }
   if(path){
    const board=follow(path,time)
    if(path.escape!=null){
     const t=path.escape,{s,y,turn,sit,lean,duck,feet,blend}=board
+    if(path.local){
+     body.position.set(board.x,0,board.z)
+     body.rotation.y=PI/2+board.heading
+    }
     contact.visible=s<.03
     body.position.y+=y+10.1*path.lift
     body.position.x+=3.5*path.lift
@@ -173,7 +207,7 @@ export function officer(parent){
     chest.rotation.set(lean+sit*(.139+breath*2),-.31*twist+.25*look,.052*duck*sin(7*s))
     head.rotation.set(-.46*lean+breath+.28*smooth((t-cabin-7.7)/.51)*(1-answer),
       -.38*twist+sit*(.12+.51*look+.072*sin(t*2)),0)
-    perform(.72*jaw('odaAsk','odaRadio','odaWhere','odaWho','divert'),.62,exp(-(((t-cabin-2.86)/.074)**2)))
+    perform(.72*jaw('odaAsk','odaRadio','odaWhere','odaWho','divert','uPilot','uCall','hPick','hHide','hTruth','hClear','hRain'),.62,exp(-(((t-cabin-2.86)/.074)**2)))
     for(const leg of limbs){
      const {side}=leg,foot=feet[+(side>0)]
      const [a,b,c]=bendLeg(foot.ahead-.022,h-.0594-.115-foot.up,foot.toe,.4351,.367)
@@ -184,6 +218,17 @@ export function officer(parent){
      leg.arm.rotation.set(-.14-.28*side*sin(6.7*s)*duck-.44*reach-.12*sit,side*(.09-.42*sit),side*(.14+.34*reach))
      leg.elbow.rotation.set(-.55-.42*reach-.31*sit,-side*(.31+.26*sit),0)
      leg.shade.visible=false
+     if(path.local){
+      const k=path.call||0
+      if(side>0&&k){
+       leg.arm.rotation.set(-.35*k-.35,-.26,.09)
+       leg.elbow.rotation.set(-.43-2.09*k,.11,-.29)
+       leg.hand.rotation.set(-.11,-.13,.12)
+       leg.fingers(.67)
+       receiver.visible=k>.15
+      }
+      if(path.look)head.rotation.x+=path.look
+     }
     }
    }else for(const leg of limbs)leg.shade.visible=true
    suit(0,0,0,clip);return body.position

@@ -38,15 +38,16 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=27'
+import {stream} from './materials.js?v=33'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
 const districtArt=new Set(['roppongi','master','bluebird','aerial','airliner','neon','cement','bars','marche','karaoke','hakata'])
-import {uenoArt} from './materials.js?v=27'
+import {uenoArt,hospitalArt} from './materials.js?v=33'
+const hospital=new URLSearchParams(location.search).get('chapter')==='6'
 const inUeno=new URLSearchParams(location.search).get('chapter')==='5'
-const artNames=inUeno?uenoArt:['store','distance','mudra','thunder','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall',...districtArt]
+const artNames=hospital?hospitalArt:inUeno?uenoArt:['store','distance','mudra','thunder','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall',...districtArt]
 // Keep simultaneous image decode jobs bounded even when the cache is hot.
 const pendingArt=artNames.values()
 async function loadArt(){
@@ -60,7 +61,7 @@ async function loadArt(){
 }
 await Promise.all(Array.from({length:mobile?4:8},loadArt))
 export function tex(src,mask=false,mips=true){
-  if(!src&&inUeno)return 0
+  if(!src&&(hospital||inUeno))return 0
   const no=nt++,w=src.width,h=src.height
   let c=canvas(w,h,x=>x.drawImage(src,0,0)),lev=0
   if(mask){

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>夜行｜東京綜合病院・分鏡</title>
+<link rel="stylesheet" href="../folio.css">
+<style>
+@font-face{font-family:Hospital;src:url(../fonts/Iansui-hospital.woff2?v=33)}
+body{font-family:Hospital,Iansui,serif}
+header{position:sticky;top:0;background:#0b1016ef;z-index:1}
+.grid{gap:20px 26px}.grid img{border-radius:3px}
+h2{border-top:1px solid var(--line);padding-top:20px}small,.eyebrow{color:#84e9db}
+nav a{padding:6px 12px}p a{color:var(--gold)}.materials{display:flex;flex-wrap:wrap;gap:16px}
+</style>
+<header><a href="../?v=33">夜行　／　澀谷封魔錄</a><nav><a href="../music/?v=33#signal">原聲帶</a><a class="cta" href="../?chapter=6&amp;v=33">進入第六章</a></nav></header>
+<main>
+<div class="intro"><small>第六章　／　實機分鏡</small>
+<h1>東京綜合病院</h1>
+<p>小田接起電話，聽見那頭傳來兩聲敲門聲。他把袖口往下拉了拉，轉頭望向窗外。</p>
+<p>以下含結局。點選分鏡開啟 3840 × 2160 原圖。</p></div>
+<section id="gallery"></section>
+<h2>場景與模型</h2>
+<p>本章為虛構故事。停機坪、逃生梯、研究室與門板依鏡頭動線建模，共用一張 4096 × 4096 材質圖。疫苗箱以 Blender 製作，特寫用同一組網格。殭屍王目前沿用連身工作服感染者的骨架，另加黑晶頭冠和肩甲。</p>
+<div class="materials"><a class="link" href="Seven-4K.png">疫苗箱　4096 × 2304</a><a class="link" href="../art/chapter06/ward.webp">醫院材質圖</a><a class="link" href="https://github.com/samwang0723/shibuya-nightseal/tree/main/production/concepts/06">建模設定圖</a></div>
+<h2>配樂與語音</h2>
+<p><a href="../music/?v=33#signal">紅燈下的脈搏</a>、<a href="../music/?v=33#onyx">黑印之王</a>、<a href="../music/?v=33#reprieve">黎明以前</a> 為本章原創配樂。繁中、簡中及英語配音由 Kokoro 合成。日文男主採用 VOICEVOX:玄野武宏，小田、院方與市民採用 <a href="https://voicevox.hiroshiba.jp/nemo/">VOICEVOX Nemo</a> 男声3、女声3、男声1。</p>
+<p>沿用第一章街道行人、第二章手機、第三章小田與感染者、第四章七號機及東京夜景、第五章手勢與筆跡。<a href="../flight/credits.html">夜景攝影與素材授權</a>　<a href="../ueno/credits.html">手勢、筆跡與字體</a></p>
+</main>
+<footer><a href="../?chapter=5&amp;v=33">第五章・上野東照宮</a><a href="../?chapter=6&amp;v=33">第六章・東京綜合病院</a></footer>
+<script>
+const acts=[
+ ['一　七號機',['5-depart-1','從上野起飛'],['6-hCall-2','研究室的來電'],['6-mark-1.41','蔓延的黑印'],['6-mark-3.52','不能讓他發現']],
+ ['二　屋頂',['6-title-0','飛抵東京綜合病院'],['6-landing-5.5','降落停機坪'],['6-exit-3.2','離開機艙'],['6-sprint-2.4','奔向逃生門']],
+ ['三　停電',['6-torch-2.36','手機照明'],['6-stairs-2-0','第一段階梯'],['6-cover-0.85-3','小田支援'],['6-descend-1-4','折返往下']],
+ ['四　中央研究室',['6-breach-1.7','一人一邊，一起推'],['6-hSee-1','白色的箱子'],['6-lab-2','二十名感染者'],['6-hKing-1','黑印之王'],['6-king-7.03','第一擊'],['6-king-14.02','反手揮擊']],
+ ['五　先救小田',['6-collect-4.6','取回疫苗'],['6-return-1.8','返回屋頂'],['6-board-3','一起登機'],['6-cure-2','黑印開始退去']],
+ ['六　黎明以前',['6-mist-4','飛越東京'],['6-heal-1.1','街上的人影'],['6-heal-5.7','恢復人形'],['6-hHome-1','我聽得見你了'],['6-hSaved-1','終於得救了'],['6-hTogether-1','雨後的街道']]
+]
+for(const [act,...items] of acts){
+ const title=document.createElement('h2'),grid=document.createElement('div')
+ title.textContent=act;grid.className='grid'
+ for(const [id,label] of items){
+  const a=document.createElement('a'),pic=new Image(),span=document.createElement('span')
+  pic.loading='lazy';pic.decoding='async';pic.alt=span.textContent=label
+  pic.src=a.href='../film/C'+id+'.jpg';a.append(pic,span);grid.append(a)
+ }
+ document.querySelector('#gallery').append(title,grid)
+}
+</script>
+</html>

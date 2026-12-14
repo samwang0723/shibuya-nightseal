@@ -116,5 +116,5 @@ export function zombie(type,far=false){
    o.color=fall>.15?0xff915e:0xd4e6eb
   }
  }
- return {p,pose,type,mouth}
+ return {p,pose,type,mouth,socket,points,eyes,draws,body}
 }

@@ -7,8 +7,11 @@ import {passenger,visitShrine,boardHero} from '../prologue.js?v=31'
 import {doorTravel,heroMetres} from '../sequence.js?v=31'
 import {lines} from './lines.js?v=31'
 const {sin,cos,atan2,hypot,exp}=Math
+import {officer} from '../oda.js?v=33'
+import {group} from '../engine.js?v=33'
 const helicopter=airframe(),X=-13.24,Z=9.25
 const {hull,rotor,fan,door,beacon,lamp,shadow,contacts}=helicopter
+const seat=group(hull),oda=officer(seat)
 const search=light(hull,-.92,1.61,-2.81,1.66,1.11,0xfff1be,.96)
 const pool=flat(main,0,.012,0,8.4,5.7,glow,0xffdfae,4)
 pool.noReflect=true
@@ -37,6 +40,9 @@ function flight(key,t,time){
  pool.position.set(x-3,.013,z+2.1);pool.opacity=.77/(1+.36*lift)
  pool.scale.setScalar(1+lift*.135)
  contacts.forEach((o,j)=>o.opacity=board||away?smooth((s-(j<2?6.64:8.14))/.61):0)
+ // The officer stays in the far seat while the hero visits the abbot.
+ oda(0,time,false,{local:true,escape:12+time%2,guideTime:0,lift:0,fight:-1})
+ contacts[0].opacity=contacts[1].opacity=1
  if(board||away)passenger(hull,Math.min(10.52,s))
  if(arrival){
   shot(-4.33+t*.32,1.62-.044*t,27.75-.205*t,-7.36,3.61+d*4.53,3,1.32*Math.min(1,dims.aspect/1.96))
@@ -45,7 +51,8 @@ function flight(key,t,time){
   if(t<5.8)shot(X-4.53+1.46*f,1.27+.51*f,Z+8.29-2.42*f,X,1.11+1.04*f,Z+4.1-3.18*f,1.13)
   else shot(X-1.04,2.35,Z+4.18,X+.12,2.04,Z,1.4)
  }else if(away){
-  shot(-3.7+3*u,1.41,25.2,-7.58-11*u,3.18+13.61*u,5,1.17)
+  if(t<1.96)shot(x-.87,lift+2.46,z+.01,x+.3,lift+2.39,z,.89)
+  else shot(-3.7+3*u,1.41,25.2,-7.58-11*u,3.18+13.61*u,5,1.17)
  }
 }
 function rain(time,amount){
@@ -173,7 +180,7 @@ export function film(key,t,time,q){
   break
  case 'uCall':case 'uReply':
   visitShrine(X,Z+8.34,PI,time)
-  if(key==='uCall')shot(X+4.71,1.77,Z+10.6,X,1.74,Z+3.6,1.25)
+  if(key==='uCall')shot(X-.54,2.45,Z+.47,X+.34,2.415,Z-.42,1.34)
   else shot(X+.36,1.663,Z+7.32,X-.03,1.563,Z+8.26,1.37+.038*u)
   break
  case 'trial':case 'cast':{

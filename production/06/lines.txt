@@ -1,0 +1,20 @@
+hPick|oda|2.6|我是小田。你說慢一點。|我是小田。你说慢一点。|オダです。ゆっくり話して。|Oda here. Slow down.|wo3 shi4 xiao3tian2. ni3 shuo1 man4 yi4 dian3.|ˈOdɑ hˈɪɹ. slˈO dˈWn.
+hCall|station|5.4|東京綜合病院。研究室裡還有一箱疫苗。|东京综合医院。研究室里还有一箱疫苗。|東京総合病院です。研究室にワクチンが一箱残っています。|Tokyo General Hospital. We have one case of vaccine left in the lab.|dong1jing1 zong4he2 bing4yuan4. yan2jiu4shi4 li3 hai2 you3 yi4 xiang1 yi4miao2.|tˈOkiO ʤˈɛnəɹəl hˈɑspɪtəl. wi hæv wˈʌn kˈAs əv væksˈin lˈɛft ɪn ðə lˈæb.
+hRoute|station|4.9|從屋頂往下四層。聽見敲門聲，千萬別回應。|从屋顶往下四层。听见敲门声，千万别回应。|屋上から四階下です。ノックが聞こえても、答えないで。|Four floors below the roof. If you hear knocking, don't answer.|cong2 wu1ding3 wang3 xia4 si4 ceng2. ting1jian4 qiao1men2 sheng1, qian1wan4 bie2 hui2ying4.|fˈɔɹ flˈɔɹz bɪlˈO ðə ɹˈuf. ɪf ju hˈɪɹ nˈɑkɪŋ, dˈOnt ˈænsəɹ.
+hAsk|hero|2.85|小田，你的手怎麼了？|小田，你的手怎么了？|オダ、その手、どうした？|Oda, what happened to your hand?|xiao3tian2, ni3 de5 shou3 zen3me5 le5?|ˈOdɑ, wʌt hˈæpənd tə jʊɹ hˈænd?
+hHide|oda|4.15|沒事。剛才擦了一下。先救人。|没事。刚才擦了一下。先救人。|かすり傷だ。先にみんなを助けよう。|Just a scratch. Let's get those people out.|mei2shi4. gang1cai2 ca1 le5 yi2 xia4. xian1 jiu4ren2.|ʤˈʌst ə skɹˈæʧ. lɛts ɡˈɛt ðOz pˈipəl ˈWt.
+hDown|oda|3.7|停電了。把手機的燈打開，跟緊我。|停电了。把手机的灯打开，跟紧我。|停電だ。スマホのライトをつけて、ついてこい。|Power's out. Turn on your phone light. Stay close.|ting2dian4 le5. ba3 shou3ji1 de5 deng1 da3kai1, gen1jin3 wo3.|pˈWəɹz ˈWt. tˈɜɹn ɑn jʊɹ fˈOn lˈIt. stˈA klˈOs.
+hKnock|hero|4.1|兩下……跟優太一樣。它還記得。|两下……跟优太一样。它还记得。|二回。ゆうたと同じだ。覚えてるんだ。|Two knocks. Just like Yuta. It remembers.|liang3 xia4 ~ gen1 you1tai4 yi2yang4. ta1 hai2 ji4de5.|tˈu nˈɑks. ʤʌst lˈIk jˈutə. ɪt ɹɪmˈɛmbəɹz.
+hPush|oda|3.35|別出聲。一人一邊，一起推！|别出声。一人一边，一起推！|声を出すな。左右に分かれて、押すぞ！|Quiet. Take the other side. Push!|bie2 chu1sheng1. yi4ren2 yi4bian1, yi4qi3 tui1!|kwˈIət. tˈAk ðə ˈʌðəɹ sˈId. pˈʊʃ!
+hSee|hero|3.84|看到了！最後面那間，白色的箱子。|看到了！最后面那间，白色的箱子。|見えた！一番奥の部屋、白いケースだ。|I see it! The white case in the back room.|kan4dao4 le5! zui4 hou4mian4 na4 jian1, bai2se4 de5 xiang1zi5.|I sˈi ɪt! ðə wˈIt kˈAs ɪn ðə bˈæk ɹˈum.
+hLock|oda|3.65|我的手……快不聽使喚了。你去拿！|我的手……快不听使唤了。你去拿！|手が、言うことをきかない。頼んだぞ！|My hand… I can't move it. Get the case!|wo3 de5 shou3 ~ kuai4 bu4 ting1 shi3huan4 le5. ni3 qu4 na2!|mI hˈænd ~ I kˈænt mˈuv ɪt. ɡˈɛt ðə kˈAs!
+hKing|hero|5.45|那是殭屍王！用言靈定住它，再用金剛掌打碎黑印。|那是僵尸王！用言灵定住它，再用金刚掌打碎黑印。|ゾンビの王だ！ことだまで動きを封じ、こんごうしょうで印を砕く！|The king! Bind it with Word Seal. Break the mark with Diamond Palm.|na4 shi4 jiang1shi1 wang2! yong4 yan2ling2 ding4 zhu4 ta1, zai4 yong4 jin1gang1 zhang3 da3sui4 hei1yin4.|ðə kˈɪŋ! bˈInd ɪt wɪð wˈɜɹd sˈil. bɹˈAk ðə mˈɑɹk wɪð dˈIəmənd pˈɑm.
+hGrab|hero|3.35|疫苗拿到了。小田，回屋頂！|疫苗拿到了。小田，回屋顶！|ワクチンを確保した。オダ、屋上へ！|Got the vaccine! Oda, back to the roof!|yi4miao2 na2dao4 le5. xiao3tian2, hui2 wu1ding3!|ɡˈɑt ðə væksˈin! ˈOdɑ, bˈæk tə ðə ɹˈuf!
+hShow|hero|3.86|把袖子捲起來。你還想瞞我多久？|把袖子卷起来。你还想瞒我多久？|袖を上げろ。いつまで隠す気だ？|Roll up your sleeve. How long were you going to hide it?|ba3 xiu4zi5 juan3 qi3lai2. ni3 hai2 xiang3 man2 wo3 duo1 jiu3?|ɹˈOl ˈʌp jʊɹ slˈiv. hW lˈɔŋ wəɹ ju ɡˈOɪŋ tə hˈId ɪt?
+hTruth|oda|4.83|表參道那時候……我怕你把我留在那裡。|表参道那时候……我怕你把我留在那里。|表参道でやられた。置いていかれるのが怖くてな。|It happened in Omotesando. I thought you'd leave me behind.|biao3 can1dao4 na4 shi2hou4 ~ wo3 pa4 ni2 ba3 wo3 liu2 zai4 na4li3.|ɪt hˈæpənd ɪn OmOtəsˈɑndO. I θˈɔt jud lˈiv mi bɪhˈInd.
+hFirst|hero|3.16|我說過了，要走一起走。你先。|我说过了，要走一起走。你先。|一緒に帰るって言っただろ。まずお前だ。|We go home together. You first.|wo3 shuo1 guo4 le5. yao4 zou3 yi4qi3 zou3. ni3 xian1.|wi ɡˈO hˈOm təɡˈɛðəɹ. jˈu fˈɜɹst.
+hClear|oda|4.53|手能動了……這次，換我來幫他們。|手能动了……这次，换我来帮他们。|手が動く。今度は俺が、みんなを助ける番だ。|I can move my hand. Now it's my turn to help them.|shou3 neng2 dong4 le5 ~ zhe4 ci4, huan4 wo3 lai2 bang1 ta1men5.|I kæn mˈuv mI hˈænd. nˈW ɪts mI tˈɜɹn tə hˈɛlp ðəm.
+hRain|oda|3.45|七號機，飛往市區。讓疫苗落下來！|七号机，飞往市区。让疫苗落下来！|ななごうき、市街地へ。ワクチンの雨を！|Seven, over the city. Let it rain!|qi1 hao4ji1, fei1 wang3 shi4qu1. rang4 yi4miao2 luo4 xia4lai2!|sˈɛvən, ˈOvɚ ðə sˈɪti. lˈɛt ɪt ɹˈAn!
+hHome|station|2.84|我……我聽得見你了。|我……我听得见你了。|あなたの声が、聞こえる。|I… I can hear you.|wo3 ~ wo3 ting1 de5 jian4 ni3 le5.|ˈI ~ I kæn hˈɪɹ ju.
+hSaved|runner|2.91|終於得救了！|终于得救了！|やっと、助かった！|We're finally safe!|zhong1yu2 de2jiu4 le5!|wɪɹ fˈInəli sˈAf!
+hTogether|station|3.14|終於得救了……|终于得救了……|やっと、助かった。|We're finally safe…|zhong1yu2 de2jiu4 le5…|wɪɹ fˈInəli sˈAf…

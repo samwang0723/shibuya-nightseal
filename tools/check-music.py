@@ -36,7 +36,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str
     page.on('response',lambda r:errors.append(r.url) if r.status>=400 else None)
     page.goto(base+'/music/?v=31')
     page.wait_for_selector('.row')
-    assert page.locator('.row').count()==12
+    assert page.locator('.row').count()==15
     for w,h in [(390,844),(844,390),(1280,880)]:
         page.set_viewport_size({'width':w,'height':h})
         page.evaluate('document.fonts.ready')
@@ -62,7 +62,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str
     page.locator('#toggle').click()
     print('Player controls and layouts OK',flush=True)
     page.evaluate("""async()=>{
-      const {createScore,album,loopSeconds}=await import('../score.js?v=31')
+      const {createScore,album,loopSeconds}=await import('../score.js?v=33')
       const ctx=new AudioContext()
       await ctx.resume()
       const bus=ctx.createGain()

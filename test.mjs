@@ -1457,8 +1457,8 @@ test('Each correct Kotodama answer has a distinct brush outline',()=>{
  }
 })
 
-import {album,chapterMusic,shrineMusic,loopSeconds,createScore,musicURL} from './docs/score.js'
-test('each encounter keeps its cue across questions and casts, all five chapters have separate scores',()=>{
+import {album,chapterMusic,shrineMusic,hospitalMusic,loopSeconds,createScore,musicURL} from './docs/score.js'
+test('each encounter keeps its cue across questions and casts, all six chapters have separate scores',()=>{
  for(const state of ['ready','carReady','meet','lost','win','fallen','avenueEnd','echo'])assert.equal(chapterMusic(state),null)
  const wave={wave:{}},tower={...wave,fourth:true},master={fourth:true,master:{}}
  const cases=[
@@ -1473,14 +1473,17 @@ test('each encounter keeps its cue across questions and casts, all five chapters
   [4,'duel',['summon','quiz','cast','strike'],master],
   [4,'flight',['evac'],master],
   [5,'shrine',['arrive','uWhich','uName','board','depart']],
-  [5,'practice',['uWord','trial','cast','uPulse','uSound','uPalm']]
+  [5,'practice',['uWord','trial','cast','uPulse','uSound','uPalm']],
+  [6,'signal',['ring','torch','stairs','descend','hKnock','collect','board']],
+  [6,'onyx',['breach','lab','rise','king','fall']],
+  [6,'reprieve',['hTruth','cure','mist','heal','hSaved']]
  ]
  assert.equal(chapterMusic('crossfade',{cleared:true}),'tower')
  assert.equal(shrineMusic('title'),null)
  assert.equal(shrineMusic('end'),null)
  assert.deepEqual(cases.map(c=>c[1]),Object.keys(album))
  for(const [chapter,id,states,route,duel] of cases){
-  for(const state of states)assert.equal(chapter===5?shrineMusic(state):chapterMusic(state,route,duel),id,state)
+  for(const state of states)assert.equal(chapter===6?hospitalMusic(state):chapter===5?shrineMusic(state):chapterMusic(state,route,duel),id,state)
   assert.equal(album[id][0],chapter)
   const bytes=readFileSync(new URL(musicURL(id))).length
   // 160 kbps CBR with 200 ms on each side and a few frames of MP3 metadata.
@@ -1539,4 +1542,80 @@ test('four complete voice sets follow the same cue sheet including Oda’s recov
  }
  assert.throws(()=>voiceFile('../not-a-take','en'))
  assert.throws(()=>voiceFile('callBack','unknown'))
+})
+
+import * as hospital from './docs/hospital/chapter.js'
+import {lines as wardLines} from './docs/hospital/lines.js'
+test('hospital: seven encounters over eight flights, Oda covers three, and both doors open only at the bottom',()=>{
+ const {route,wave,confirm,puzzle}=hospital
+ const w=wave('stairs')
+ const flights=[]
+ for(const {key,i} of route){
+  if(key==='descend')flights.push(i)
+  if(key==='hKnock')break
+  if(key==='cover'){
+   assert.equal(confirm(w,0,puzzle(w,0).answer),'partner')
+   assert.equal(confirm(w,null,null,true),'next')
+  }else if(key==='stairs'){
+   assert.equal(confirm(w,null,null,true),'resist')
+   assert.equal(confirm(w,1,puzzle(w,1).answer),i===6?'win':'next')
+  }
+ }
+ assert.equal(w.done,7);assert.equal(w.assists,3)
+ assert.deepEqual(flights,[0,1,2,3,4,5,6,7])
+ assert.equal(confirm(w,0,0),'stop')
+})
+test('hospital: twenty ward enemies, followed by three pairs of word and palm, no legacy damage',()=>{
+ const {wave,puzzle,confirm,needs}=hospital
+ const lab=wave('lab')
+ for(let i=0;i<20;i++){
+  const spell=i%5,q=puzzle(lab,spell)
+  assert.equal(new Set(q.choices).size,4)
+  assert.equal(confirm(lab,spell,q.answer),i===19?'win':'next')
+ }
+ const boss=wave('king')
+ for(let j=0;j<6;j++){
+  const spell=3+j%2
+  assert.equal(needs(boss),spell)
+  for(let other=0;other<5;other++)if(other!==spell){
+   assert.equal(confirm(boss,other,puzzle(boss,other).answer),'resist')
+   assert.equal(boss.done,j)
+  }
+  const q=puzzle(boss,spell)
+  assert(q.line.includes('□'))
+  if(spell===4)assert.match(q.answer,/[ㄅ-ㄩ]/u)
+  else assert.equal(q.glyph,q.answer)
+  assert.equal(confirm(boss,spell,q.answer),j===5?'win':'next')
+ }
+ assert.equal(boss.life,4)
+})
+test('hospital king telegraphs alternating swipes, counts one hit per contact and stops after defeat',()=>{
+ const {wave,attackPose,strike}=hospital
+ const w=wave('king')
+ assert.equal(attackPose(4,0).raise,0)
+ assert(attackPose(6.6,0).warning)
+ assert.notEqual(attackPose(6.8,0).side,attackPose(13.8,0).side)
+ for(const at of [7,14,20]){
+  assert.equal(strike(w,at-.31,at+.11),'hurt')
+  assert.equal(strike(w,at+.11,at+.22),undefined)
+ }
+ assert.equal(w.life,1)
+ assert.equal(strike(w,6.9,7),'lost')
+ assert.equal(strike(w,6.98,7),undefined)
+ w.life=4;w.done=6
+ assert.equal(strike(w,6.98,7),undefined)
+ assert.equal(w.life,4)
+})
+test('hospital: all 20 dialogue cues have four tracks, and treatment precedes the city flyover',()=>{
+ const keys=hospital.route.map(a=>a.key)
+ const plot=['ring','hCall','mark','landing','hDown','torch','stairs','hPush','breach','hSee','lab','rise','king','fall','collect','return','board','hTruth','cure','hClear','lift','mist','heal','hSaved','hTogether','end']
+ for(let i=1;i<plot.length;i++)assert(keys.indexOf(plot[i])>keys.indexOf(plot[i-1]))
+ assert.equal(Object.keys(wardLines).length,20)
+ for(const [key,line] of Object.entries(wardLines)){
+  assert(keys.includes(key));assert.equal(line.text.filter(Boolean).length,4)
+  for(const sub of ['','zh-Hant/','zh-Hans/','en/']){
+   assert(readFileSync('docs/voice/'+sub+key+'.mp3').length>3500)
+  }
+ }
+ assert.equal(wardLines.hSaved.text[0],'終於得救了！')
 })

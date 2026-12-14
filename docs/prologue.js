@@ -55,6 +55,15 @@ export function opening(show,time,player,pose=null,visit=null){
   if(parents[i]>=0)b.world.premultiply(bones[parents[i]].world)
   b.deform.multiplyMatrices(b.world,b.inverse)
  }
+ if(visit?.push){
+  turnBone(1,'x',.22*visit.push)
+  for(const j of [9,13]){
+   turnBone(j,'x',-(j===9?1.42:.43)*visit.push)
+   turnBone(j+1,'x',-.28*visit.push)
+   turnBone(j+2,'x',1.28*visit.push)
+  }
+  for(const bone of bones)bone.deform.multiplyMatrices(bone.world,bone.inverse)
+ }
  const incline=pose?.incline??0,cs=cos(incline),sn=sin(incline)
  let lowest=Infinity
  if(pose&&pose.blend){
@@ -181,9 +190,9 @@ export function passenger(parent,t){
  if(root.parent!==parent)parent.add(root)
  boardHero(t,-8.4,.2)
 }
-export function visitShrine(x,z,angle,t,walk=false,nod=0,metres=1){
+export function visitShrine(x,z,angle,t,walk=false,nod=0,metres=1,push=0){
  if(root.parent!==main)main.add(root)
- opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{t,nod})
+ opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{t,nod,push})
  root.scale.setScalar(metres)
  root.position.set(x,0,z)
  root.rotation.set(0,angle,0)

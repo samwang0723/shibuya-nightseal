@@ -10,7 +10,8 @@ sources={
  'blackout':'production/proof/emergency4k','crimson':'docs/cast/stills/glare-after',
  'mercy':'docs/cast/stills/rest-after','avenue':'production/proof/keyaki4k',
  'horde':'docs/omote/horde','tower':'docs/flight/roppongi4k','duel':'docs/flight/master4k',
- 'flight':'docs/flight/aerial4k','shrine':'docs/ueno/landing4k','practice':'docs/ueno/ink4k'
+ 'flight':'docs/flight/aerial4k','shrine':'docs/ueno/landing4k','practice':'docs/ueno/ink4k',
+ 'signal':'docs/film/C6-stairs-2-0','onyx':'docs/film/C6-hSee-1','reprieve':'docs/film/C6-landing-5.5'
 }
 peaks={}
 for id,path in sources.items():

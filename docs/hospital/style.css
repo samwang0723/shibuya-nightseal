@@ -1,0 +1,36 @@
+@import url('../ueno/style.css?v=30');
+@font-face{font-family:Hospital;src:url(../fonts/Iansui-hospital.woff2?v=33) format('woff2');font-display:swap}
+:root{--serif:Hospital,Ueno,Iansui,"WenKai Extra",serif}
+#scene #heading{bottom:7.8vh;text-shadow:0 3px 12px #031523,0 0 4px #01050a}
+#heading h1{font-weight:500}
+#heading small,#closing small{color:#a1f6e7}
+#scene:before{background:linear-gradient(transparent 62%,#030813b8)}
+#scene[data-state=title]:before{background:linear-gradient(34deg,#021224e0 2%,transparent 56%)}
+#closing{padding:5vh 8vw;background:radial-gradient(ellipse,#040d1aeb 5%,#0209128c 49%,transparent 72%)}
+#closing h2{margin-bottom:4vh}
+#scene #quizPanel{gap:.46vh;padding-top:2vh;padding-bottom:max(2.1vh,env(safe-area-inset-bottom));background:linear-gradient(transparent,#02080dbf 25%,#07131bf5)}
+#training{color:#ffeece;min-height:37px;letter-spacing:.04em;font-size:clamp(14px,2.34vh,24px)}
+#training i{border-color:#f59677}
+#training .lit{background:#f59677;box-shadow:0 0 .6em #f04518}
+#remain{min-width:2em;font-variant-numeric:tabular-nums;color:var(--ink)}
+#sand{position:fixed;top:0;left:0;width:100%;height:3px;transform-origin:left;background:var(--ink)}
+#sand.low{background:#ee543a}
+#arts{display:flex;align-items:center;justify-content:center;gap:.43em}
+#arts button{border-bottom:1px solid #a49a7c8c;border-radius:2px;line-height:1.17;font-size:clamp(14px,2.56vh,26px);padding:.39em min(1.5vw,.91em);min-height:36px;background:#010912bd}
+#arts button[aria-pressed=true]{border-color:var(--ink);background:#105151db;color:var(--ink);box-shadow:0 0 9px #46bebe52}
+#arts button.sealed{color:#bfae9d;background:#140f12bd;text-decoration:line-through}
+#instruction{line-height:1.24}
+#sentence{font-size:clamp(18px,4.7vh,46px)}
+#scene #choices button{font-size:clamp(19px,4.06vh,39px)}
+#scene #choices{width:min(81vw,115vh,920px)}
+#scene #quizPanel.gold #choices{width:min(88vw,135vh,992px)}
+#scene[data-state=cast] #spellTitle{top:5vh}
+@media(max-height:440px){
+ #scene #arts button{min-height:33px}
+ #training{top:14px}
+ #scene #quizPanel{gap:.24vh}
+ #scene #quizPanel.gold #choices button{font-size:clamp(16px,3.14vw,21px)}
+ #scene:lang(en) #arts button{padding:.32em 1vw;font-size:13px}
+ #scene:lang(en) #heading h1{font-size:clamp(20px,4vw,29px)}
+}
+#danger{position:absolute;top:18%;color:#ffdfbe;font-size:clamp(16px,3vh,32px);padding:.21em 1.68em;background:linear-gradient(90deg,transparent,#510d07dd,transparent);text-shadow:0 1px 3px #601206}

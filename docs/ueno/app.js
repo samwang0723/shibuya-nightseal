@@ -1,5 +1,5 @@
 import {shrineMusic} from '../score.js?v=31'
-import {film,interior} from './film.js?v=32'
+import {film,interior} from './film.js?v=33'
 import {impact} from './hands.js?v=27'
 import {lines} from './lines.js?v=31'
 import {tr} from './copy.js?v=32'
@@ -25,7 +25,7 @@ document.body.insertAdjacentHTML('beforeend',`
  </section>
  <div id="spellTitle" hidden></div>
  <div id="closing" hidden><small></small><h2></h2><p></p>
-  <button id="replay" class="red"></button><button id="home"></button>
+  <button id="hospital" class="red"></button><button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
 $('settings').querySelector('[data-msg=photoCredits]').href='./ueno/credits.html?v=32'
@@ -103,6 +103,7 @@ function display(){
  $('closing').querySelector('small').textContent=tr('finish')
  $('closing').querySelector('h2').textContent=tr('shrine')
  $('closing').querySelector('p').textContent=tr('learned')+'　'+tr('word')+'　・　'+tr('palm')
+ $('hospital').textContent=['第六章・東京綜合病院','第六章・东京综合医院','第六章・東京総合病院','Chapter 6 · Tokyo General Hospital'][languages.indexOf(language)]
  $('replay').textContent=tr('replay');$('home').textContent=tr('toStart')
  $('resume').textContent=tr('resume');$('reset').textContent=tr('replay')
  $('pauseTitle').textContent=tr('fifth');$('help').textContent=tr('help')
@@ -145,6 +146,7 @@ function start(){
  round=0;questions=lessons();clock=0
  enter(1)
 }
+$('hospital').onclick=()=>location.assign('./?chapter=6&v=33')
 $('land').onclick=$('replay').onclick=start
 $('home').onclick=()=>location.assign('./?v=32')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
