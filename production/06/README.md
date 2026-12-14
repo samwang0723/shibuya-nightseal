@@ -1,8 +1,14 @@
 # 東京綜合病院
 
-[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=37)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=37)
+[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=38)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=38)
 
 第五章結尾的小田使用機艙座標，男主登機時他已在遠側座位。第六章開場接續同一排座位。兩次手部特寫使用小田的手部骨架，第一次把黑印藏進袖下，第二次讓黑印隨光退去。
+
+## 小田的雙手
+
+第三章表參道、第四章六本木與第六章逃生梯共用[雙手模型](../../docs/oda-pair.bin)。[手勢原畫](../concepts/oda-hands.png) 為 1672 × 941 的構圖參考。遊戲使用立體網格，膚色取自第二章 cast.webp（4096 × 2732），袖口取自 officer.webp（4096 × 4096）。[建模程式](../../tools/oda-pair.py) 依原畫的掌緣、關節與指尖塑形，再將掌紋與指節對應到既有貼圖，烘焙指縫陰影。模型有 7,589 個頂點、15,200 個三角面，雙手合併送繪。
+
+左右手腕共用胸前的動作座標，兩臂分別以反向運動學連到袖口。接電話、推門、坐地與登機時沿用角色原本的手部動作。[側面](../../docs/film/C6-oda-portrait-2.jpg)與[手部近拍](../../docs/film/C6-oda-hands-2.jpg)由逃生梯的同一幀切換檢視鏡頭，隱藏第一人稱前景與感染者。遊戲視角見[樓梯戰鬥](../../docs/film/C6-stairs-2-0.jpg)。
 
 ## 戰鬥與街道鏡頭
 
@@ -28,6 +34,8 @@ python3 tools/hospital/atlas.py
 python3 tools/hospital/meshy.py /path/to/Nightseal-ZombieKing.glb /path/to/Nightseal-VaccineCase.glb
 python3 tools/hospital/dub.py
 python3 tools/hospital/score.py
+python3 tools/oda-pair.py  # NumPy、SciPy、VTK 9.3
+node tools/check-cast.mjs
 HD=1 python3 tools/hospital/shots.py 5 depart,1
 HD=1 python3 tools/hospital/shots.py 6 $(cat production/06/frames.txt)
 python3 tools/score/booklet.py

@@ -4,7 +4,8 @@ import {jaw} from './sound.js?v=32'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
 import {locomotion} from './oda-motion.js?v=27'
-import {rig,wrist} from './cast-rig.js?v=31'
+import {joinedHands,tailoredSleeves,lacquerTrim} from './oda-hands.js?v=38'
+import {rig,wrist} from './cast-rig.js?v=38'
 import {group,xy,flat,glow,tex,art,box,rod,light,PI,lerp,smooth} from './engine.js?v=27'
 import {partnerFrame,shots,release,gait,bendLeg,ground} from './avenue-path.js?v=31'
 import {surfaceMesh} from './surface-mesh.js?v=27'
@@ -12,6 +13,7 @@ const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
 const data=await surfaceMesh('officer',true)
+const fitted=tailoredSleeves(data)
 // Solve the two arms in torso space. One palm bears weight on the paving,
 // the other moves with the raised knee while the shoulders rise and fall.
 const down=new Vector3(0,-1,0)
@@ -89,17 +91,12 @@ export function officer(parent){
  box(receiver,.043,.022,0,.003,.034,.005,0x95a4b6)
  for(const y of [-.071,-.051])rod(receiver,[.028,y,.009],[.028,y,.012],.008,0x273143,16)
  receiver.visible=false
- const prop=group(limbs[0].hand,0,-.067,.035)
+ const pair=joinedHands(chest,limbs,albedo)
+ const prop=group(pair.root,0,.049,.064)
+ prop.rotation.x=-PI/2
  // Wet lacquer and soft highlights, then the three additive effects from
  // the lower strip. Keep translucent sprites out of the platform scene.
- function inlay(y,z,w,h,d,color){
-  const part=box(prop,0,y,z,w,h,d,color,lacquer)
-  const v=part.vertices
-  for(let i=0;i<v.length;i+=6){
-   v[i+4]=.002+.492*v[i+4]
-   v[i+5]*=1.27
-  }
- }
+ const inlay=(...shape)=>lacquerTrim(prop,lacquer,...shape)
  inlay(-.073,0,.04,.205,.056,0xabbacc)
  inlay(-.128,.029,.037,.085,.014,0xd4dfee)
  inlay(-.08,.022,.041,.188,.003,0xf2f6ff)
@@ -145,7 +142,7 @@ export function officer(parent){
   chest.rotation.set(lean-.084*kick,.198*beat+.18*turn-.09*raise,-.058*sway+.389*fall)
   head.rotation.set(-lean*.82+.024*breath+.34*slump+.13*tired-.27*smooth((t-12)/2)*fall,
    -.117*beat+.185*raise+.17*turn+.39*sin(time*1.7)*(1-run)*(1-tired),-.225*slump-.024*breath,'YXZ')
-  prop.visible=raise>.31
+  prop.visible=!board&&raise>.31
   const age=path.wave?.since??(t-max(-10,...shots.filter(start=>start<=t)))
   const drift=smooth(age/.72)
   flare.opacity=.64*flash
@@ -181,9 +178,13 @@ export function officer(parent){
     hip.updateMatrix();chest.updateMatrix();leg.thigh.updateMatrix()
     support(chest,leg,seated)
    }
-   fingers(lerp(.41+.08*breath+.26*run+.52*raise,l?.067:.38,seated))
+   if(!prop.visible)fingers(lerp(.41+.08*breath+.26*run+.52*raise,l?.067:.38,seated))
   }
   if(board)return board
+  if(raise>0){
+   pair.show(prop.visible)
+   pair.pose(raise,kick,breath,false,smooth(raise/.31))
+  }
   const talking=jaw('hide','follow','breather','surrounded','overrun','keepup')
   perform(.06+.63*talking+tired*.12,.44+.51*tired+.27*raise,
     max(0,1-abs((time%3.73)-1.24)*12),.35*sin(2*time)-.36*raise)
@@ -192,12 +193,13 @@ export function officer(parent){
   body.visible=visible
   if(!visible)return
   receiver.visible=false
+  pair.show(false)
   if(path?.blocking){
    const {x,z,y=0,yaw=PI,stride=0,push=0,watch=0,assist=0,crouch=0}=path
    const {guard=false,phase=0,slope=0}=path
    const beat=guard?sin(phase*PI/.42):sin(11*time),breath=sin(time*2.46)
    body.position.set(x,y,z);body.rotation.y=yaw
-   clip.sample(0,time,guard?0:stride,0,0)
+   clip.sample(0,time,guard||assist>0?0:stride,0,0)
    hip.position.set(.012*stride*beat,.951+.024*stride*Math.abs(beat)-.16*crouch,0)
    hip.rotation.set(0,0,0);chest.rotation.set(.08+.174*stride+.19*push+.31*crouch,.11*beat*stride,.018*breath)
    chest.scale.set(1,1+.007*breath,1)
@@ -219,14 +221,16 @@ export function officer(parent){
      const ahead=.203*k,high=.105*max(0,side*cos(phase*PI/.42))*stride
      const [a,b,c]=bendLeg(ahead,.751+slope*ahead-high,.06*high,.4351,.367)
      thigh.rotation.set(a,0,.082*side);shin.rotation.x=b;foot.rotation.x=c
-     arm.rotation.set(-1.15-.14*assist-.21*stride-.095,-.34*side,-.154*side)
-     elbow.rotation.set(-.44,-.28*side,-.09*side)
-     hand.rotation.set(-.085,.2*side,0)
     }
-    leg.shade.visible=false;fingers(guard?.94:press?.075:.36+.29*stride)
+    leg.shade.visible=false
+    if(!prop.visible)fingers(press?.075:.36+.29*stride)
+   }
+   if(prop.visible){
+    pair.show(true)
+    pair.pose(1,assist,breath,true)
    }
    perform(.67*jaw('hDown','hPush','hLock'),.54,exp(-(((time%3.45-2)/.08)**2)))
-   suit(0,0,0,clip);return body.position
+   suit(0,0,0,clip,pair.root.visible?fitted:data.rest);return body.position
   }
   if(path){
    const base=follow(path,time),board=path.exit||base
@@ -273,7 +277,7 @@ export function officer(parent){
      }
     }
    }else for(const leg of limbs)leg.shade.visible=true
-   suit(0,0,0,clip);return body.position
+   suit(0,0,0,clip,pair.root.visible?fitted:data.rest);return body.position
   }
   for(const leg of limbs)leg.shade.visible=true
   prop.visible=false;spill.opacity=0

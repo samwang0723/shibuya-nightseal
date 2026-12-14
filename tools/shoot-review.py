@@ -36,7 +36,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
    if(can.width!==3840||can.height!==2160||!materials.ready)throw Error('canvas or materials');return can.toDataURL('image/jpeg',.96).split(',')[1]
   }"""
   p.route('**/'+file+'*',lambda route:route.fulfill(body=Path(file).read_text().replace('requestAnimationFrame(frame)','void 0')+patch,content_type='application/javascript'))
-  p.goto('http://127.0.0.1:'+str(server.server_port)+'/?chapter='+c+'&v=31',wait_until='domcontentloaded')
+  p.goto('http://127.0.0.1:'+str(server.server_port)+'/?chapter='+c+'&v=38',wait_until='domcontentloaded')
   p.wait_for_function('!!window.probeFrame',timeout=120000)
   for t,name in shots[c].items():
    data=p.evaluate('args=>probeFrame(args)',t)

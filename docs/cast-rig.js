@@ -46,7 +46,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
  function perform(jaw,brow,lids){
   speech=jaw;concern=brow;blink=lids
  }
- function suit(hair=0,tail=0,power=0,motion=null){
+ function suit(hair=0,tail=0,power=0,motion=null,rest=data.rest){
   faceMesh.possession=power*(1-blink)
   for(let i=1;i<transforms.length;i++){
    const t=transforms[i]
