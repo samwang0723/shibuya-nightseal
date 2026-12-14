@@ -59,11 +59,15 @@ export function zone(key){
 export const swings=[7,14,20]
 export function attackPose(t,done){
  const n=swings.findIndex(at=>t>=at-1.8&&t<at+.71)
- if(n<0)return {raise:0,swing:0,side:0,warning:false}
+ if(n<0)return {raise:0,dt:0,weight:0,frame:0,side:0,warning:false}
  const dt=t-swings[n]
  const ease=v=>Math.max(0,Math.min(1,v))**2*(3-2*Math.max(0,Math.min(1,v)))
+ // Native 30 fps clips. Frame 32 is maximal reach, frame 55 is ground contact.
+ const side=(n+done)%2,impact=side?55:32,end=side?90:84
+ const frame=dt<=0?impact*(1+dt/1.8):impact+(end-impact)*dt/.71
+ const weight=ease((dt+1.8)/.27)*ease((.71-dt)/.33)
  return {raise:ease((dt+1.8)/1.12)*(1-ease((dt-.14)/.57)),
-  swing:Math.min(.92,Math.max(0,dt+.43)),side:(n+done)%2,warning:dt<0}
+  dt,frame,weight,side,warning:dt<0}
 }
 export function strike(w,previous,now){
  if(w.key!=='king'||w.done>=kingHP||!w.life||!swings.some(t=>previous<t&&now>=t))return

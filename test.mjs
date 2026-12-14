@@ -1589,7 +1589,7 @@ test('hospital: twenty ward enemies, followed by three pairs of word and palm, n
  }
  assert.equal(boss.life,4)
 })
-test('hospital king telegraphs alternating swipes, counts one hit per contact and stops after defeat',()=>{
+test('hospital king telegraphs alternating attacks, counts one hit per contact and stops after defeat',()=>{
  const {wave,attackPose,strike}=hospital
  const w=wave('king')
  assert.equal(attackPose(4,0).raise,0)
@@ -1669,18 +1669,56 @@ test('hospital lab: an overturned stool rests on both its cushion and a caster',
  assert(stoolHeight<labScale.worktop&&labScale.worktop<.96)
  assert(labScale.wall-labScale.bench>.7&&labScale.wall-labScale.bench<1)
 })
-test('hospital lab: the actual vaccine case touches the tabletop and fits within its edges',()=>{
- const data=readFileSync('docs/hospital/case.bin')
- let lowest=Infinity
- for(let p=0;p<data.length;){
-  const n=data.readUInt32LE(p+4),k=data.readUInt32LE(p+8)
-  const points=new Float32Array(data.buffer,data.byteOffset+p+12,n)
-  for(let i=0;i<n;i+=6){
-   assert(Math.abs(points[i])<labScale.tableWidth/2)
-   assert(Math.abs(points[i+2])<labScale.tableDepth/2)
-   lowest=Math.min(lowest,points[i+1]+caseRestY)
-  }
-  p+=12+4*(n+k)
+test('hospital lab: the Meshy case is grounded, centred and within the table footprint',()=>{
+ const data=readFileSync('docs/hospital/coldcase.bin')
+ const n=data.readUInt32LE(0)
+ assert.equal(data.readUInt32LE(4),1)
+ const points=new Float32Array(data.buffer,data.byteOffset+8,n*3)
+ let lowest=Infinity,highest=0,width=0
+ for(let i=0;i<points.length;i+=3){
+  width=Math.max(width,Math.abs(points[i])*2)
+  assert(Math.abs(points[i])<labScale.tableWidth/2)
+  assert(Math.abs(points[i+2])<labScale.tableDepth/2)
+  lowest=Math.min(lowest,points[i+1]+caseRestY)
+  highest=Math.max(highest,points[i+1])
  }
  assert(Math.abs(lowest-labScale.tableHeight)<1e-6)
+ assert(Math.abs(width-.60)<1e-5)
+ assert(Math.abs(highest-.271)<.001)
+ assert.equal(data.readUInt32LE(8+12*n+8),90000)
+})
+test('hospital: the 52-joint patient contains six native animation clips and valid skinning',()=>{
+ const buf=readFileSync('docs/hospital/patient.bin')
+ const [count,parts,bones,...frames]=new Uint32Array(buf.buffer,buf.byteOffset,9)
+ assert.deepEqual([parts,bones,...frames],[1,52,32,20,85,85,91,67])
+ const parents=new Int32Array(buf.buffer,buf.byteOffset+36,bones)
+ assert.equal(parents[0],-1)
+ assert(parents.every((p,j)=>j===0||p>=0&&p<j))
+ const n=16*bones+frames.reduce((a,f)=>a+7*bones*f,0)
+ const tracks=new Float32Array(buf.buffer,buf.byteOffset+36+bones*4,n)
+ assert(tracks.every(Number.isFinite))
+ const weights=36+(bones+n)*4+count*8
+ for(let j=0;j<count;j++){
+  const off=weights+8*j
+  for(let i=0;i<4;i++)assert(buf[off+i]<bones)
+  assert(Math.abs(buf[off+4]+buf[off+5]+buf[off+6]+buf[off+7]-255)<=2)
+ }
+ assert.equal(buf.readUInt32LE(weights+8*count+8),90000)
+})
+test('hospital: both Meshy impact frames coincide with one damage event per swing',()=>{
+ for(let done=0;done<6;done++){
+  const w={...hospital.wave('king'),done}
+  hospital.swings.forEach((at,i)=>{
+   const {frame,side,weight,warning}=hospital.attackPose(at,done)
+   assert.equal(side,(i+done)%2)
+   assert.equal(frame,side?55:32)
+   assert.equal(weight,1)
+   assert.equal(warning,false)
+   assert(hospital.attackPose(at-.06,done).frame<frame)
+   assert(hospital.attackPose(at+.06,done).frame>frame)
+   assert.equal(hospital.strike(w,at-.06,at),'hurt')
+   assert.equal(hospital.strike(w,at,at+.06),undefined)
+  })
+  assert.equal(w.life,1)
+ }
 })

@@ -38,4 +38,4 @@ export function tippedStool({seatRadius,footRadius,stoolHeight,roller,rimDrop}=l
  const lift=seatRadius*Math.cos(tilt)+(stoolHeight-rimDrop)*Math.sin(tilt)
  return {angle:Math.PI/2+tilt,lift}
 }
-export const caseRestY=labScale.tableHeight+.0005 // Offset of the case's rubber feet below its origin.
+export const caseRestY=labScale.tableHeight // The Meshy origin is directly between the feet.

@@ -1,5 +1,5 @@
 import {mesh,smooth,accelerated} from '../engine.js?v=33'
-import {cuffBoundary,inkCoordinates,coverage} from './binding.js?v=34'
+import {cuffBoundary,inkCoordinates,coverage} from './binding.js?v=35'
 import {polish,SKIN} from '../finish.js?v=27'
 // The open ring of the MPFB hand is stable through all three morph targets.
 // Extrude that exact loop to avoid a ledge where the sleeve crosses the wrist.

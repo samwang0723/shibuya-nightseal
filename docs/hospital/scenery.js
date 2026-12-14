@@ -1,8 +1,9 @@
-import {labScale,caseRestY} from './binding.js?v=34'
+import {labScale,caseRestY} from './binding.js?v=35'
 import {setsReady} from './maps.js?v=34'
 import {gate,laboratory,flights} from './sets.js?v=34'
-import {group,mesh,main,tex,art,xy,PI,rod,flat,box,light,glow,smooth,clamp} from '../engine.js?v=33'
-import {polish,METAL,PAINT} from '../finish.js?v=27'
+import {group,main,tex,art,xy,PI,rod,flat,box,light,glow,smooth,clamp} from '../engine.js?v=33'
+import {PAINT} from '../finish.js?v=27'
+import {surfaceMesh,buildSurface} from '../surface-mesh.js?v=27'
 const ward=tex(art.ward),concrete=tex(art.cement),facade=tex(art.bars),street=tex(art.keyaki),road=tex(art.paving)
 const {sin,cos}=Math
 const uv=(x,y,w,h)=>[(x+4)/4096,(y+4)/4096,(x+w-4)/4096,(y+h-4)/4096]
@@ -154,7 +155,7 @@ tile(stair,0,2.09,0,4.8,9.2,steel,0x57687a)
 for(let i=0;i<7;i++){
  const z=8-i*4.24
  for(const x of [-4.2,0,4.2]){
-  tile(lab,x,-.006,z,4.21,4.25,rubber,0x83a2ac,16384)
+  tile(lab,x,-.006,z,4.21,4.25,rubber,0x7792a4)
   tile(lab,x,4.15,z,4.21,4.25,steel,0x3d4f5a)
  }
  box(lab,0,4.02,z-2,12.6,.22,.22,0x2d3c48)
@@ -194,22 +195,23 @@ box(lab,0,3.58,-10.97,4.2,1.15,.26,0x182c37)
 panel(lab,0,3.56,-10.81,3.72,.89,sign(2))
 panel(lab,0,2,-19.67,13,4.26,wall)
 for(const s of [-1,1])panel(lab,s*3.59,1.84,-19.61,3.69,3.69,uv(2048,0,2048,2048))
-box(lab,0,.55,-14.28,2.66,1.1,1.28,0x617680)
-box(lab,0,1.08,-14.28,2.81,.102,1.38,0x617179)
-led(lab,0,1.016,-13.62,2.4,0x67f7ee,.22)
+const {tableHeight:h,tableWidth:w,tableDepth:d,tableZ:z,thickness}=labScale
+box(lab,0,h-thickness/2,z,w,thickness,d,0x91a6a9)
+for(const s of [-1,1]){
+ const x=s*(w/2-.062)
+ for(const face of [-1,1])box(lab,x,(h-thickness)/2,z+face*(d/2-.052),.045,h-thickness,.045,0x536775)
+ box(lab,x,.165,z,.036,.032,d-.092,0x43545e)
 }
-const data=await (await fetch('./hospital/case.bin?v=33')).arrayBuffer()
-export const restY=setsReady?caseRestY:1.136
+box(lab,0,.165,z-.22,w-.12,.035,.035,0x43545e)
+led(lab,0,h-.06,z+d*.5-.03,w-.18,0x428f9c,.08)
+}
+const data=await surfaceMesh('hospital/coldcase',false,35)
+export const restY=caseRestY
 export const cargo=group(lab,0,restY,labScale.tableZ)
-for(let p=0;p<data.byteLength;){
- const [col,n,k]=new Uint32Array(data,p,3);p+=12
- const v=new Float32Array(data,p,n);p+=4*n
- const ix=new Uint32Array(data,p,k);p+=4*k
- const part=polish(mesh(cargo,v,ix,0,col),col===0xaab5be?METAL:PAINT)
- part.resident=true;part.gain=.61
-}
-const locator=light(cargo,0,.201,.203,.28,.125,0x19faff,1.2)
-export const signal=light(cargo,0,.22,0,1.88,1.5,0x38f6ea,.25)
+const cooler=buildSurface(cargo,data,tex(art.coldcase),[PAINT])
+for(const {o} of cooler.draws){o.resident=true;o.gain=.705}
+light(cargo,0,.208,.22,.144,.06,0x32dafa,.64)
+export const signal=light(cargo,0,.22,0,1.03,.86,0x38f6ea,.22)
 function jacket(i){const u=i%2?.333:0;return [u+.002,.003,u+.33,.328]}
 for(let i=0;i<6;i++){
  const z=7-i*5.4

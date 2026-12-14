@@ -15,7 +15,7 @@ DOCS = ROOT / 'docs'
 OUT = Path(os.getenv('D', ART / 'study')).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 VIEW = """
-import {film} from './hospital/film.js?v=34'
+import {film} from './hospital/film.js?v=35'
 import {cam,can,main,group,paint,present,dims} from './engine.js?v=33'
 import {officer} from './oda.js?v=33'
 import {visitShrine} from './prologue.js?v=33'
@@ -63,8 +63,8 @@ class Camera(SimpleHTTPRequestHandler):
         url = self.path.split('?')[0]
         if url == '/':
             page = (DOCS / 'index.html').read_text()
-            assert 'boot.js?v=34' in page
-            return self.send('text/html', page.replace('boot.js?v=34','viewer.js').encode())
+            assert 'boot.js?v=35' in page
+            return self.send('text/html', page.replace('boot.js?v=35','viewer.js').encode())
         if url == '/viewer.js':
             return self.send('application/javascript', VIEW.encode())
         if self.path == '/hospital/maps.js?v=34':

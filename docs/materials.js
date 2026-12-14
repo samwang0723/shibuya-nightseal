@@ -52,12 +52,12 @@ export const uenoArt=[...localArt,'grove','hero','bluebird','airliner']
 const escort=['officer','oda','lacquer','cast']
 uenoArt.push(...escort)
 const outsideGate=['karamon','bluebird','hero','officer','cast','abbot']
-export const hospitalArt=['ward','hero','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna','evacuees','infected-suited',...variants,...escort,'paving','keyaki','cement','neon','bars']
+export const hospitalArt=['ward','patient','coldcase','hero','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna','evacuees','infected-suited',...variants,...escort,'paving','keyaki','cement','neon','bars']
 const zones={
  air:['hero','officer','cast','airliner','bluebird','aerial'],
  roof:['ward','bluebird','officer','hero','aerial','cement'],
  stair:['ward','lock','cast','officer','infected-suited','mudra',...variants,'thunder'],
- lab:['ward','cast','officer','hero','infected-suited',...variants,'mudra','thunder','kotodama','prajna'],
+ lab:['ward','patient','coldcase','cast','officer','hero','infected-suited',...variants,'mudra','thunder','kotodama','prajna'],
  dawn:['evacuees','paving','keyaki','infected-suited','infected-female','aerial']
 }
 const mobileZones=Object.fromEntries(Object.entries(zones).map(([k,v])=>[k,v.slice(0,6)]))
@@ -66,6 +66,7 @@ const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
+ if(name==='patient'||name==='coldcase')return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=35'
  if(name==='ward')return './art/'+(mobile?'mobile':'chapter06')+'/ward.webp?v=33'
  if(localArt.includes(name))return './art/'+(mobile?'mobile':'chapter05')+'/'+name+'.webp?v=27'
  if(!mobile&&name==='thunder')return './art/chapter01/thunder.jpg?v=27'

@@ -33,4 +33,4 @@
  #scene:lang(en) #arts button{padding:.32em 1vw;font-size:13px}
  #scene:lang(en) #heading h1{font-size:clamp(20px,4vw,29px)}
 }
-#danger{position:absolute;top:18%;color:#ffdfbe;font-size:clamp(16px,3vh,32px);padding:.21em 1.68em;background:linear-gradient(90deg,transparent,#510d07dd,transparent);text-shadow:0 1px 3px #601206}
+#danger{position:absolute;left:max(1.4vw,env(safe-area-inset-left));top:max(15%,56px);max-width:32vw;line-height:1.3;color:#ffdfbe;font-size:clamp(16px,3vh,32px);padding:.28em .7em;border-left:2px solid #ff926f;background:linear-gradient(90deg,#480c05ed,#330a0499);text-shadow:0 1px 3px #601206}

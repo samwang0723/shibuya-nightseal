@@ -25,7 +25,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
   pickRight(){let q=puzzle(round,spell);$('choices').children[q.choices.indexOf(q.answer)].click()}
  }'''
  p.route('**/hospital/app.js*',lambda r:r.fulfill(body=Path('hospital/app.js').read_text().replace('requestAnimationFrame(frame)','void 0')+'\n'+patch,content_type='application/javascript'))
- p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter=6&v=33',wait_until='domcontentloaded',timeout=180000)
+ p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter=6&v=35',wait_until='domcontentloaded',timeout=180000)
  p.wait_for_function('!!window.probe',timeout=140000)
  def snap(k):
   p.screenshot(path=str(D/('QA-'+k+'.jpg')),quality=95)
@@ -49,12 +49,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
     p.locator('#replay').click()
     assert p.evaluate('probe.status()[4]')==4
    if k=='king' and n==0:
-    p.evaluate('probe.tick(6.5)')
+    p.evaluate('probe.tick(6.5);probe.run()');snap('windup')
     assert p.is_visible('#danger')
-    p.evaluate('probe.tick(.55)')
+    p.evaluate('probe.tick(.55);probe.run()');snap('contact')
     assert p.evaluate('probe.status()[4]')==3
     p.evaluate('probe.tick(.06)')
     assert p.evaluate('probe.status()[4]')==3
+    p.evaluate('probe.tick(6.90);probe.run()');snap('slam')
+    assert p.evaluate('probe.status()[4]')==2
+    p.evaluate('probe.tick(6.02);probe.run()');snap('timeout')
+    assert p.evaluate('probe.status()[4]')==1
+    p.evaluate('probe.tick(.08)')
+    assert p.evaluate('probe.status()[4]')==1
     p.locator('#arts button').first.click()
     assert p.evaluate('probe.status()[3]')==3
    if k!='king':p.locator('#arts button').nth(n%5).click()

@@ -1,7 +1,7 @@
 // Hospital model study. Coordinates are landmarks in the 16:9 camera reference.
 // Each material rectangle is tied to its physical surface, including moving doors.
 import {group,mesh,xy,flat,glow,PI,rod,box,light,canvas,tex,smooth,clamp,lerp} from '../engine.js?v=33'
-import {floorAfter,labScale,tippedStool} from './binding.js?v=34'
+import {floorAfter,labScale,tippedStool} from './binding.js?v=35'
 import {roofArt,stairsArt,labArt} from './maps.js?v=34'
 const W=1672,H=941
 function panel(parent,map,x,y,z,w,h,[l,t,r,b],yaw=0,tint=0xffffff){

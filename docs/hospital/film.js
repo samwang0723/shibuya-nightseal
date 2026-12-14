@@ -1,4 +1,4 @@
-import {flat,glow,main,view,group,Vector3,cam,dims,paint,project,ctx,present,materials,rod,light,PI,smooth,lerp,clamp,rnd} from '../engine.js?v=33'
+import {flat,glow,main,view,group,Vector3,cam,dims,paint,project,ctx,present,materials,PI,smooth,lerp,clamp,rnd} from '../engine.js?v=33'
 import {officer} from '../oda.js?v=33'
 import {airframe} from '../bluebird.js?v=27'
 import {passenger,boardHero,visitShrine} from '../prologue.js?v=33'
@@ -10,36 +10,17 @@ import {zombie} from '../infected.js?v=33'
 import {hands} from '../actors.js?v=27'
 import {ritual,layers,flashColors} from '../ritual.js?v=27'
 import {cast,gesture,impact} from '../ueno/hands.js?v=27'
-import {labScale} from './binding.js?v=34'
+import {labScale} from './binding.js?v=35'
 import {ink,setsReady} from './maps.js?v=34'
 const {detail}=await (ink?import('./sleeve.js?v=34'):import('./closeup.js?v=33'))
-import {roof,lab,stair,town,cargo,restY,signal,hatch,push,reds,stairsPoint} from './scenery.js?v=34'
-import {zone,attackPose} from './chapter.js?v=33'
+import {roof,lab,stair,town,cargo,restY,signal,hatch,push,reds,stairsPoint} from './scenery.js?v=35'
+import {zone} from './chapter.js?v=35'
+import {patient as king} from './patient.js?v=35'
 const {sin,cos,atan2,hypot,max,min,exp}=Math
 const {hull,city,rotor,fan,door,beacon,lamp,shadow,contacts}=airframe()
 const seat=group(hull),oda=officer(seat),target=new Vector3()
 const throng=Array.from({length:20},(_,i)=>zombie([0,1,2,1,0,2,0][i%7],i>=4))
-const king=zombie(2),eye=king.points
-// The crown grows from the animated head, in the bind pose of the original rig.
-const crown=group(king.socket,(eye[0]+eye[3])/2,eye[1]+.063,eye[2]-.091)
-for(let i=0;i<13;i++){
- const a=i*2*PI/13,r=.092,y=.14+.092*cos(a*5)+.053*rnd()
- const base=[r*sin(a),-.049,r*cos(a)],mid=[1.36*base[0],.09,1.36*base[2]],tip=[2.29*base[0],y+.072,1.8*base[2]]
- rod(crown,base,mid,.045,0x151324,5,.055)
- rod(crown,mid,tip,.055,0x191628,5,.0001)
- rod(crown,[base[0]*1.49,-.041,base[2]*1.49],[mid[0]*1.43,.093,mid[2]*1.43],.005,0xff8a16,4,.002).gain=2
-}
-// Staggered obsidian growths along the shoulder line.
-for(const s of [-1,1])for(let i=0;i<10;i++){
- const f=i/10,x=s*(.105+.135*f),z=-.075+.018*sin(i*6.21)
- const y=1.438-.042*f,l=.084+.142*sin(PI*f)+.044*cos(i*3.3)
- rod(king.body,[x,y,z],[x+s*.131,y+l,z+.14*cos(i*1.55)],.056,0x121122,5,.002)
- rod(king.body,[x,y,z+.051],[x+s*.093,y+l*.52,z+.079*cos(i*1.55)+.036],.005,0xee620d,4,.001)
-}
-const halo=light(crown,0,.052,-.115,1.23,1.02,0xf55e0b,.47)
-king.eyes.forEach(o=>{o.color=0xffad18;o.scale.setScalar(1.43)})
-// Pool contact shadows, with no per-frame tree mutations.
-const caseShadow=setsReady?flat(lab,0,labScale.tableHeight+.001,labScale.tableZ,.98,.68,glow,0x030c0c,8|16):null
+const caseShadow=flat(lab,0,restY+.001,labScale.tableZ,.96,.68,glow,0x030c0c,8|16)
 const shade=Array.from({length:setsReady?22:0},()=>flat(main,0,0,0,1,1,glow,0x010306,8|16))
 let used=0
 function contact(x,y,z,size=1){
@@ -156,8 +137,8 @@ function ward(key,t,time,c){
  const fight=key==='lab',boss=['rise','king','hKing','fall'].includes(key)
  const move=open?smooth((t-.49)/2.14):before?0:1
  push(move)
- signal.opacity=.32+.13*sin(time*3)
- if(caseShadow)caseShadow.opacity=.94
+ signal.opacity=.19+.06*sin(time*3)
+ caseShadow.opacity=.94
  const dy=restY-1.136
  cargo.position.set(0,restY,labScale.tableZ);cargo.rotation.set(0,0,0)
  if(before||open){
@@ -187,25 +168,21 @@ function ward(key,t,time,c){
    if(front)target.copy(e.p.position)
   }
  }else if(boss){
-  const rise=key==='rise',fall=key==='fall',p=rise?smooth(t/3.85):1
-  const z=-6+9.04*p+1.48*(c.progress||0),dead=fall?smooth(t/3.15):0
-  const {raise,swing,side}=attackPose(key==='king'&&!c.clock?t:0,c.done||0)
-  const lunge=raise*smooth((swing+.07)/.49)
-  contact(0,.012,z+.75*lunge,1.66)
-  king.p.visible=true
-  king.p.position.set(0,-1.18*(1-p),z+.75*lunge)
-  king.p.rotation.y=.19*raise*(side?-1:1)
-  king.pose(time,.72,raise,dead,swing,0,side)
-  king.p.scale.set(1.72,1.577,1.55)
-  for(const {o} of king.draws){o.color=dead>.26?0xf7b45e:0x98c5bb;o.gain=1.15}
-  halo.opacity=.48+.18*sin(time*4.63)+raise*.84
+  const {advance:p,z,power,lunge,headY,slam}=king.pose(key,t,time,c)
   target.set(0,.59,z)
-  if(rise)shot(.91-.8*p,.42+.42*p,4.55+3*p,0,1.05+1.13*p,z,1.29)
-  else if(key==='hKing')shot(-.69+.095*t,1.75,6.14,0,2.42,z,1.39)
-  else shot(0,1.46,8.61+.53*lunge,0,1.38+.31*raise,z,1.04-.11*raise)
+  if(key==='rise')shot(.91-.8*p,.46+.49*p,4.55+3*p,0,1.05+1.01*p,z,1.29)
+  else if(key==='hKing')shot(-.54+.095*t,1.88,5.82,0,headY-.03,z,1.69)
+  else if(key==='fall')shot(-.37*t,1.46+.48*t,8.61-.36*t,0,1.38-.97*smooth(t/1.69),z-1.32*smooth(t/1.72),1.04)
+  else {
+   // The answer controls occupy the lower third on short screens.
+   // Follow the descending fist down to the floor through the impact.
+   const contact=smooth((lunge-.50)/.50)
+   shot(.39*slam,1.42-.47*slam,8.10+.18*power-.35*slam,0,
+    1.19+.29*power-.67*contact-.555*slam*contact,z,1.21-.13*power-.13*contact-.092*slam)
+  }
  }else{
   const f=key==='hGrab'?1:smooth((t-3.22)/2.3),k=key==='hGrab'?1:smooth((t-4.08)/1.54)
-  if(caseShadow)caseShadow.opacity=.94-.74*k
+  caseShadow.opacity=.94-.74*k
   cargo.position.set(.035*k,restY+.26*k,labScale.tableZ+.234*k);cargo.rotation.y=-.059*k
   if(t<3.22&&key==='collect')shot(0,1.61+.029*sin(t*12),6.62-t*5.22,0,1.23+dy,labScale.tableZ,1.23)
   else shot(.85-.41*f,1.798+dy+.22*f,-12.77-.4*f,0,1.31+dy+.21*k,labScale.tableZ+.07+.25*k,1.34)

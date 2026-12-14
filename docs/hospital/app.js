@@ -1,15 +1,15 @@
 import {hospitalMusic} from '../score.js?v=33'
-import {film} from './film.js?v=34'
+import {film} from './film.js?v=35'
 import {lines} from './lines.js?v=33'
 import {tr} from './copy.js?v=33'
-import {route,zone,wave,targetCount,isBattle,needs,valid,puzzle,confirm,attackPose,strike,swings} from './chapter.js?v=33'
+import {route,zone,wave,targetCount,isBattle,needs,valid,puzzle,confirm,attackPose,strike,swings} from './chapter.js?v=35'
 import {impact} from '../ueno/hands.js?v=27'
 import {languages,localize,language} from '../locale.js?v=32'
 import {syncSpeech,selectMusic,unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=32'
 import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=33'
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
-css.rel='stylesheet';css.href='./hospital/style.css?v=33'
+css.rel='stylesheet';css.href='./hospital/style.css?v=35'
 await new Promise((ok,no)=>{css.onload=ok;css.onerror=no;document.head.append(css)})
 document.body.dataset.mode='ueno'
 document.body.insertAdjacentHTML('beforeend',`
@@ -29,7 +29,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=33'
+$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=35'
 $('reset').hidden=false
 $('quality').value=quality
 const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
@@ -51,6 +51,7 @@ $('effects').value=100*levels.effects
 const spells=['spell0','spell1','spell2','word','diamond']
 const name=n=>tr(spells[n])
 let index=0,key='title',elapsed=0,clock=0,prev=0,lastRevision=-1,dirty=true
+let recovering=false
 let round,spell=0,casting=null,miss='',hurt=0,lost=false
 const paused=()=>$('languages').open||$('settings').open||document.hidden||innerWidth<innerHeight
 const limit=()=>key==='king'?20:10
@@ -136,7 +137,7 @@ function display(){
  dirty=true
 }
 function enter(n){
- index=n;key=act().key;elapsed=hurt=0;prev=performance.now()
+ index=n;key=act().key;recovering=false;elapsed=hurt=0;prev=performance.now()
  miss='';wrong.clear();casting=null;lost=false
  if((key==='stairs'&&act().i===0)||key==='lab'||key==='king')round=wave(key)
  if(isBattle(key))spell=key==='king'?needs(round):key==='stairs'&&!act().i?0:spell
@@ -163,7 +164,7 @@ function answer(j){
   cue(lost?'bite':'hurt')
   if(lost)selectMusic(null)
  }else if(state==='next'||state==='win'){
-  casting={done,spell,clock:.001,glyph:q.glyph,progress:elapsed/limit(),last:state==='win'}
+  casting={done,spell,recovering,clock:.001,glyph:q.glyph,progress:elapsed/limit(),last:state==='win'}
   cue(spell===4?'cloth':'seal',spell<3?spell:0)
  }else return
  display()
@@ -238,7 +239,7 @@ function tick(dt){
   if(t>=2.15){
    if(casting.last||key==='stairs')next()
    else {
-    casting=null;elapsed=0;miss='';wrong.clear()
+    casting=null;recovering=false;elapsed=0;miss='';wrong.clear()
     if(key==='king')spell=needs(round)
     display()
    }
@@ -252,12 +253,13 @@ function tick(dt){
  if(trial()){
   timer()
   if(key==='king'){
+   if(elapsed>=.71)recovering=false
    if(swings.some(t=>crossing(t-1.8)))cue('groan')
    if(swings.some(t=>crossing(t-.37)))cue('attack')
    const contact=strike(round,old,elapsed)
    if(contact){
     lost=contact==='lost';hurt=1;miss='struck'
-    if(elapsed>=limit())elapsed=0
+    if(elapsed>=limit()){elapsed=0;recovering=true}
     cue(lost?'bite':'hurt')
     if(lost)selectMusic(null)
     display()
@@ -297,7 +299,7 @@ function frame(now){
    }
   }
   dirty=false;lastRevision=materials.revision
-  film(key,elapsed,clock,act().i,casting||{done:isBattle(key)?round.done:0,hurt,progress:isBattle(key)?elapsed/limit():0})
+  film(key,elapsed,clock,act().i,casting||{recovering,done:isBattle(key)?round.done:0,hurt,progress:isBattle(key)?elapsed/limit():0})
  }
  requestAnimationFrame(frame)
 }
