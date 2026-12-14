@@ -14,7 +14,7 @@ const builders=[
  slice(engine,'export function xy','export function reletter'),
  slice(engine,'export function rod','export function light'),
  slice(street,'const rect=', 'const stone='),
- 'const {PI,sin,cos}=Math,grove=1,lacquer=2',
+ 'const {PI,sin,cos,min,max}=Math,grove=1,lacquer=2',
  slice(street,'function rail(','function plantBed('),
  'return {tree,rail,rod}'
 ].join('\n').replaceAll('export function','function')

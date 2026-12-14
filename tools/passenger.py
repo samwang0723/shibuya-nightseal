@@ -68,8 +68,8 @@ def prepare(data,tmp):
     # Parameterize both lids in face space, with their inner corners
     # toward u=0. Eyelid shading remains continuous across UV seams.
     u=400+x*2500;d=(1.91-y)*2500
-    coords=np.c_[np.where(x>0,(u-441)/94,(351-u)/99),d-np.where(x>0,445,448),smooth((z-.032)/.027),np.sign(x)]
-    detail=(d>377)&(d<518)&(abs(x)<.09)&(z>.025)
+    coords=np.c_[u,d,smooth((z-.032)/.027),z]
+    detail=(d>262)&(d<752)&(abs(x)<.09)&(z>.025)
     t=detail[q].any(1)
     commands=np.dstack((uv[t]*4096-.5,coords[q[t]])).astype('<f')
     shader=tmp/'shader'

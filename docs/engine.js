@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=15'
-import {createGPU} from './gpu.js?v=15'
+import {makeSurface,profiles} from './surface.js?v=16'
+import {createGPU} from './gpu.js?v=16'
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -25,7 +25,7 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=15')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=16')).arrayBuffer())
 // Reserve room for the third chapter after the new head and finger meshes.
 // Growing after creating the typed views would detach the live scene.
 const heap=compiled.instance.exports.memory
@@ -37,14 +37,15 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=15'
+import {stream} from './materials.js?v=16'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
-await Promise.all(['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','shinobi','lock','hero','lacquer','officer','sedan'].map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=15';await img.decode();art[name]=img
- if(progress)progress.value=++received/31
+const artNames=['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall']
+await Promise.all(artNames.map(async name=>{
+ const img=new Image();img.src='./art/'+name+'.webp?v=16';await img.decode();art[name]=img
+ if(progress)progress.value=++received/artNames.length
 }))
 export function tex(src,mask=false,mips=true){
   const no=nt++,w=src.width,h=src.height
@@ -76,7 +77,7 @@ export function tex(src,mask=false,mips=true){
 // low level is also available on software devices with a fixed WASM heap.
 export async function letteringTexture(){
  const img=new Image()
- img.src=gpu?'./art/chapter01/wayfinding.webp?v=15':'./art/wayfinding.webp?v=15'
+ img.src=gpu?'./art/chapter01/wayfinding.webp?v=16':'./art/wayfinding.webp?v=16'
  await img.decode()
  const low=canvas(1536,1024,(c,w,h)=>{
   c.imageSmoothingQuality='high'

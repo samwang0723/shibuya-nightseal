@@ -1,5 +1,5 @@
-import {ctx as c,dims,PI,lerp,smooth,clamp} from './engine.js?v=15'
-import {tips} from './actors.js?v=15'
+import {ctx as c,dims,PI,lerp,smooth,clamp} from './engine.js?v=16'
+import {tips} from './actors.js?v=16'
 const tau=PI*2,colors=['#ffab31','#469fff','#fe4610']
 const hash=n=>{let v=Math.sin(n*17.833+1.37)*44562;return v-Math.floor(v)}
 function line(points,col,w,alpha){

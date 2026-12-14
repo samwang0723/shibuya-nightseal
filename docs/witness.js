@@ -1,13 +1,13 @@
 // The red coat and the passenger share the train's world transform.
 // The cloth, hair, fingers and jaw move in local space, independently of
 // the camera. Distances in metres. Positive Z points down the aisle to car 3.
-import {PI,group,satsuki,rod,flat,glow,smooth,lerp} from './engine.js?v=15'
-import {rig,wrist} from './cast-rig.js?v=15'
-import {surfaceMesh} from './surface-mesh.js?v=15'
-import {pendulum} from './pendulum.js?v=15'
-import {threshold,doorZ,drop} from './path.js?v=15'
-import {womanAt} from './crossing.js?v=15'
-import {makeYuta} from './yuta.js?v=15'
+import {PI,group,satsuki,rod,flat,glow,smooth,lerp} from './engine.js?v=16'
+import {rig,wrist} from './cast-rig.js?v=16'
+import {surfaceMesh} from './surface-mesh.js?v=16'
+import {pendulum} from './pendulum.js?v=16'
+import {threshold,doorZ,drop} from './path.js?v=16'
+import {womanAt} from './crossing.js?v=16'
+import {makeYuta} from './yuta.js?v=16'
 const {sin,cos,abs,max}=Math
 const site=group(undefined,threshold+1.54,.097-drop,doorZ-womanAt)
 function shadow(parent,x,z,w,h){
@@ -15,7 +15,7 @@ function shadow(parent,x,z,w,h){
  o.opacity=.94
  return o
 }
-import {seats} from './arrival.js?v=15'
+import {seats} from './arrival.js?v=16'
 const yuta=makeYuta(site,shadow)
 const root=group(site),hips=group(root),back=group(hips),head=group(back,0,.578,-.009)
 const castShadow=shadow(root,0,.018,1.42,1.75)

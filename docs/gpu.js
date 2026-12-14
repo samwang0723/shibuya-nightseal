@@ -184,7 +184,7 @@ void main(){
  }
  if((flags&524288)!=0){
   float red=smoothstep(-.14,.09,eye.x);
-  c*=mix(vec3(.81,.92,1.07),vec3(1.06,.88,.79),red);
+  c*=mix(vec3(.69,.85,1.04),vec3(1.03,.89,.84),red);
  }
  if((flags&32768)!=0){
   vec3 shoulder=max(c-.67,vec3(0.));
@@ -196,7 +196,7 @@ void main(){
   vec2 eyePoint=pixel-(pixel.x<633.?vec2(453.,455.):vec2(815.,456.));
   float r=length(eyePoint);
   float pupil=(1.-smoothstep(18.,30.,r))*smoothstep(4.,17.,r);
-  c+=vTint.a*(vec3(.30,.018,.011)*pupil + vec3(.132,.008,.006)*exp(-r*r/2000.));
+  c+=vTint.a*(vec3(.38,.039,.018)*pupil + vec3(.099,.008,.006)*exp(-r*r/1800.));
   color=vec4(c,1.);
  }else color=vec4(c,sampleColor.a*vTint.a);
 }`

@@ -1,7 +1,7 @@
 // Meshy Rainbound Resolve. The same skin moves between the aisle and bench.
-import {group,tex,art,PI,smooth} from './engine.js?v=15'
-import {surfaceMesh} from './surface-mesh.js?v=15'
-import {rig} from './cast-rig.js?v=15'
+import {group,tex,art,PI,smooth} from './engine.js?v=16'
+import {surfaceMesh} from './surface-mesh.js?v=16'
+import {rig} from './cast-rig.js?v=16'
 const data=await surfaceMesh('passenger',true),albedo=tex(art.passenger)
 const {sin}=Math
 function response(sec,t){
@@ -45,9 +45,9 @@ export function makeYuta(site,shadow){
   for(const {side,arm,elbow,hand,thigh,shin,foot} of limbs){
    thigh.rotation.set(-.037,.198*side,.061*side)
    shin.rotation.x=.077;foot.rotation.set(.228,.293*side,0)
-   arm.rotation.set(.235,0,.342*side)
-   elbow.rotation.set(.018,-.63*side,.029*side)
-   hand.rotation.set(-.157,-.568*side,.026*side)
+   arm.rotation.set(.103,0,.342*side)
+   elbow.rotation.set(-.034,-.63*side,.029*side)
+   hand.rotation.set(.249,-.568*side,.026*side)
   }
   suit(tap)
  }

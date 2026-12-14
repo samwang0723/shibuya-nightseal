@@ -1,4 +1,4 @@
-import {packPixels} from './texture-worker.js?v=15'
+import {packPixels,readStrip} from './texture-worker.js?v=16'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -11,17 +11,15 @@ const platform=['vinyl','mudra','train','car','surfaces','arcade']
 // The exterior train atlas is no longer needed once inside the tunnel.
 // Keep both faces resident in car 1. On software, move the tunnel to its standard mip.
 const inTrain=['vinyl','mudra','cast','car','passenger','satsuki']
-const gpuTrain=[...inTrain.slice(0,4),'surfaces','satsuki','passenger']
+const gpuTrain=[...inTrain.slice(0,4),'surfaces','satsuki','passenger','lock']
 // After the tenth seal the hands leave the screen. Recycle the
 // same slot for Oda before the platform comes into view.
 const landingCast=names=>names.map(name=>name==='mudra'?'oda':name)
-const arrival=landingCast(inTrain),gpuArrival=[...landingCast(gpuTrain),'officer']
+const arrival=landingCast(inTrain),gpuArrival=[...landingCast(gpuTrain.slice(0,-1)),'officer']
 const avenue=['keyaki','oda','sky','infected-suited','surfaces','cast']
 const variants=['infected-female','infected-overalls']
-const gpuStreet=[...street,...variants,'shinobi','hero'],gpuBattle=[...battle,...variants,'shinobi']
-const gpuAvenue=[...avenue.map(x=>x==='surfaces'?'grove':x),'sedan','officer',...variants,'paving','showcase','lacquer']
-const passageHD=new Map([cleared,shop,entrance,landing,platform].map(a=>[a,[...a,'shinobi']]))
-passageHD.set(gpuTrain,[...gpuTrain,'shinobi','lock'])
+const gpuStreet=[...street,...variants,'hero'],gpuBattle=[...battle,...variants]
+const gpuAvenue=[...avenue.map(x=>x==='surfaces'?'grove':x),'sedan','officer',...variants,'paving','showcase','lacquer','hall']
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function fetchArt(name){
@@ -29,7 +27,7 @@ function fetchArt(name){
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),45000)
   try{
-   const r=await fetch('./art/'+(name==='hero'||name==='shinobi'||name.startsWith('infected-')?'chapter01/':['keyaki','sedan','grove','paving','showcase','lacquer'].includes(name)?'chapter03/':name==='lock'||name==='satsuki'||name==='cast'||name==='passenger'||name==='oda'||name==='officer'?'chapter02/':'4k/')+name+'.webp?v=15',{signal:controller.signal})
+   const r=await fetch('./art/'+(name==='hero'||name.startsWith('infected-')?'chapter01/':['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03/':name==='lock'||name==='satsuki'||name==='cast'||name==='passenger'||name==='oda'||name==='officer'?'chapter02/':'4k/')+name+'.webp?v=16',{signal:controller.signal})
    if(!r.ok)throw Error(name+' unavailable')
    return await r.blob()
   }finally{clearTimeout(timeout)}
@@ -39,7 +37,7 @@ function fetchArt(name){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=15',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=16',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight)=>{
   if(!worker)return null
@@ -104,8 +102,7 @@ export function stream(api,memory,entries,gpu){
     for(let y=0;y<h;y+=64){
      if(!valid())return
      const dy=Math.min(64,h-y)
-     ctx.drawImage(bitmap,0,y,w,dy,0,0,w,dy)
-     slab.set(ctx.getImageData(0,0,w,dy).data)
+     slab.set(readStrip(ctx,bitmap,y,w,dy,current.mask))
      if(current.mask===2)packPixels(slab.subarray(0,w*dy*4),heap,y*w,2)
      else api.pack(scratch,y*w,w*dy,current.mask?1:0)
      if(performance.now()-start>=3){await delay();start=performance.now()}
@@ -145,7 +142,6 @@ export function stream(api,memory,entries,gpu){
   }finally{active=false}
  }
  function select(selected){
-  if(gpu()&&passageHD.has(selected))selected=passageHD.get(selected)
   if(selected===target)return
   // HD textures on WebGL are keyed by texture ID. Carry them across
   // slot changes without deleting a texture just promoted in a new slot.
@@ -156,7 +152,12 @@ export function stream(api,memory,entries,gpu){
    for(const name of selected)residents.push(previous.has(name)?name:null)
   }else if(residents.length>selected.length)residents.length=selected.length
   target=selected
-  const order=selected===passageHD.get(gpuTrain)?[8,3,4,5,0,2,1,6,7]:selected===gpuAvenue?[7,6,0,4,11,10,12,3,1,8,9,2,5]:selected===gpuStreet?[9,1,8,3,6,7,2,4,5,0]:selected===gpuBattle?[1,8,3,6,7,2,4,5,0]:selected.length===8?[7,6,1,0,2,4,3,5]:selected.length===7?[3,4,5,0,2,1,6]:target===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
+  const order=selected===gpuTrain?[7,3,4,5,0,2,1,6]
+   :selected===gpuAvenue?[13,7,6,0,4,11,10,12,3,1,8,9,2,5]
+   :selected===gpuStreet?[8,1,3,6,7,2,4,5,0]
+   :selected===gpuBattle?[1,3,6,7,2,4,5,0]
+   :selected===gpuArrival?[7,6,1,0,2,4,3,5]
+   :selected===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
   waiting=order.filter(i=>target[i]!==residents[i])
   pending=waiting.length;ready=false
   for(let name of selected)fetchArt(name)
@@ -165,9 +166,9 @@ export function stream(api,memory,entries,gpu){
  function area(x,escaping=false){
   // One new 4K level per waypoint. Hysteresis keeps a short step
   // backwards from starting a second decode of the previous material.
-  if(x>(target===platform||target===passageHD.get(platform)?12.7:14.2))select(platform)
-  else if(x>(target===landing||target===passageHD.get(landing)?9.5:11))select(landing)
-  else if(x>(target===entrance||target===passageHD.get(entrance)?5.9:7.25))select(entrance)
+  if(x>(target===platform?12.7:14.2))select(platform)
+  else if(x>(target===landing?9.5:11))select(landing)
+  else if(x>(target===entrance?5.9:7.25))select(entrance)
   else select(escaping||x>4.18?shop:gpu()?gpuStreet:street)
  }
  function prefetch(){

@@ -47,6 +47,7 @@ export const strings={
  spell0:['鎮魂符','镇魂符','鎮魂符','Talisman'],
  spell1:['天雷','天雷','天雷','Lightning'],
  spell2:['業火','业火','業火','Hellfire'],
+ sprint:['跑步','跑步','ダッシュ','Run'],
  move:['移動','移动','移動','Move'],
  look:['滑鼠轉向','鼠标转向','マウスで視点移動','Move mouse to look'],
  question:['第 {i} 題 ／ 共 {n} 題','第 {i} 题 ／ 共 {n} 题','全 {n} 問中 {i} 問目','Question {i} of {n}'],
@@ -79,7 +80,7 @@ export const strings={
  '問題数と術を選ぼう。かけ算の数は両方とも 2〜10。ゾンビが迫ったら、九九に正解して印を結び、撃退しよう。1問10秒。間違いや時間切れで体力が25減るよ。同じ問題に再挑戦しよう。全問正解したら緑の看板の店から地下へ逃げよう。',
  'Choose a round length and a spell. Both factors range from 2 to 10. Solve each multiplication problem to cast it. You have 10 seconds. Mistakes and timeouts cost 25 health. Try again on the same question. Solve them all, then go downstairs in the shop with the green sign.'
  ],
- keys:['WASD 移動　滑鼠轉向　1～3 選法術　Z X C V 選答案　Esc 暫停','WASD 移动　鼠标转向　1～3 选法术　Z X C V 选答案　Esc 暂停','WASD 移動　マウスで視点移動　1〜3 術　Z X C V 解答　Esc 一時停止','WASD to move · Move mouse to look · 1–3 for spells · Z X C V to answer · Esc to pause'],
+ keys:['WASD 移動　Shift 跑步　E 自動前進　滑鼠轉向　1～3 選法術　Z X C V 選答案　Esc 暫停','WASD 移动　Shift 跑步　E 自动前进　鼠标转向　1～3 选法术　Z X C V 选答案　Esc 暂停','WASD 移動　Shift ダッシュ　E 自動移動　マウスで視点移動　1〜3 術　Z X C V 解答　Esc 一時停止','WASD to move · Shift to run · E to auto-run · Move mouse to look · 1–3 for spells · Z X C V to answer · Esc to pause'],
  touch:['左側搖桿移動　右側滑動轉向　輕觸切換法術','左侧摇杆移动　右侧滑动转向　轻触切换法术','左のスティックで移動　右をスワイプして視点移動　タップで術を選択','Move with the left stick. Swipe on the right to look. Tap a spell to select it.'],
  music:['背景音樂','背景音乐','音楽','Music'],
  effects:['動作音效','动作音效','効果音','Effects'],

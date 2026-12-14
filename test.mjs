@@ -212,7 +212,7 @@ test('all fifteen full-size atlases have 4096 columns and fit their texture slot
  }
 })
 
-import {packPixels} from './docs/texture-worker.js'
+import {packPixels,readStrip} from './docs/texture-worker.js'
 import {stream} from './docs/materials.js'
 test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
  const {instance:{exports:r}}=await WebAssembly.instantiate(readFileSync('docs/city.wasm'))
@@ -227,7 +227,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading switches between street, train and avenue textures, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','shinobi','lock','hero','lacquer']
+ const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','lacquer','hall']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -254,22 +254,29 @@ test('staged loading switches between street, train and avenue textures, does no
   assert(s.ready)
   assert.equal(levels.size,total)
  }
- s.area(0);await ready(10)
+ s.area(0);await ready(9)
  assert(levels.has('sky')&&levels.has('evacuees'))
- s.fight();await ready(9)
+ s.fight();await ready(8)
  assert(levels.has('claw')&&levels.has('cast'))
- s.clear();await ready(7)
- s.area(.1,true);await ready(7)
+ s.clear();await ready(6)
+ s.area(.1,true);await ready(6)
  const before=transfers.length
- for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready(7)}
+ for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready(6)}
  assert.deepEqual(transfers.slice(before),['train','vinyl','car'])
- assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade','shinobi']))
- s.onTrain();await ready(9)
- assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','shinobi','lock']))
+ assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
+ s.onTrain();await ready(8)
+ assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','lock']))
  s.arrive();await ready(8);assert(levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
- s.avenue();await ready(13);assert(levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
- s.area(5,true);s.area(0);await ready(10)
- assert.deepEqual(levels,new Set([...names.slice(0,8),'shinobi','hero']))
+ s.avenue();await ready(14);assert(levels.has('hall')&&levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
+ s.area(5,true);s.area(0);await ready(9)
+ assert.deepEqual(levels,new Set([...names.slice(0,8),'hero']))
+})
+
+test('all six player poses use the dedicated first-person mesh, independent of the prologue skeleton',()=>{
+ const actor=readFileSync('docs/actors.js','utf8')
+ assert.match(actor,/\[0,1,1,1,0,1\]\.map\(\(side,k\)=>readRig\(mount\[side\],k\)\)/)
+ assert.doesNotMatch(actor,/shinobi|freeHand|loosePalms/)
+ assert.doesNotMatch(readFileSync('docs/engine.js','utf8'),/'shinobi'/)
 })
 
 test('the message, transit story and preview have four subtitle tracks',()=>{
@@ -799,4 +806,58 @@ test('the character pack supplies all four independent views for each body',()=>
    else assert(h===887&&w>380&&w<1000)
   }
  }
+})
+
+import {flightClock} from './docs/avenue-path.js'
+test('the escape run anchors alternate boots every two risers and keeps the knees in reach',()=>{
+ for(const start of flights){
+  const base=flightClock(start)
+  for(let i=0;i<stairs/2;i++){
+   const s=start+(2*i+1.5)*tread
+   const foot=footPlant(s,(base+i)%2?1:-1,false,true)
+   assert(foot.planted)
+   assert(Math.abs(foot.x-s)<1e-6)
+   assert(Math.abs(foot.y-ground(s))<1e-6)
+  }
+ }
+ for(let s=0;s<endOfWalk;s+=.014){
+  const {height,feet}=gait(s,1,false,true)
+  assert(height>.81&&height<1)
+  for(const {ahead,ankle} of feet){
+   assert(Math.hypot(ahead,height-ankle)<.835)
+   assert(ankle+elevation(s)>=ground(s+ahead)+.073)
+  }
+ }
+})
+test('sprint speeds up both flights and the aisle without bypassing doors or the encounter',()=>{
+ for(const from of [0,6,14,19,29]){
+  const delta=fast=>{
+   const p={s:from,x:0,distance:0,safe:false}
+   ascend(p,1,0,0,.1,fast)
+   return p.distance
+  }
+  assert(delta(true)>1.5*delta(false))
+ }
+ const p={s:ambush-.05,x:0,distance:0,safe:false}
+ assert(ascend(p,1,0,0,.1,true));assert.equal(p.s,ambush)
+ const a=aisle(),b=aisle()
+ moveInTrain(a,.1,0,1,0,true);moveInTrain(b,.1,0,1,0)
+ assert(a.s>b.s)
+ for(let i=0;i<60;i++)moveInTrain(a,.05,0,1,0,true)
+ assert.equal(a.s,doors[0]-.64)
+ assert(openNext(a))
+})
+
+
+test('transparent foliage never inherits opaque pixels from a previous strip',()=>{
+ const row=new Uint8ClampedArray(4),texels=new Uint16Array(2)
+ const ctx={
+  clearRect(){row.fill(0)},
+  drawImage(bitmap,x,y){if(bitmap[y][3])row.set(bitmap[y])},
+  getImageData:()=>({data:row})
+ }
+ const leaves=[[37,85,53,255],[0,0,0,0]]
+ for(let y=0;y<2;y++)packPixels(readStrip(ctx,leaves,y,1,1,2),texels,y,2)
+ assert(texels[0]>0)
+ assert.equal(texels[1],0)
 })

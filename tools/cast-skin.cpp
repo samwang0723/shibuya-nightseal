@@ -2,6 +2,7 @@
 // palm strips, and allocate separate hand and facial charts to both rigs.
 #include "airbrush.h"
 #include <vector>
+#include "satsuki-pigment.h"
 struct RGB{unsigned char c[3];};
 std::vector<RGB> read(const char* path,int n){
  FILE *f=fopen(path,"rb");
@@ -58,7 +59,8 @@ int main(int argc,char **argv){
    const auto &ref=oda?o:s;
    auto get=[&](int a,int b){auto p=ref[b*1254+a];return C{float(p.c[0]),float(p.c[1]),float(p.c[2])};};
    c=mix(mix(get(u,v),get(u+1,v),x-u),mix(get(u,v+1),get(u+1,v+1),x-u),y-v);
-   c=c*(oda?1.095f:1.24f)+(oda?3.f:7.f);
+   if(oda)c=c*1.095f+3.f;
+   else c={pigmentSatsuki(c.r,x,y,0),pigmentSatsuki(c.g,x,y,1),pigmentSatsuki(c.b,x,y,2)};
   }else c=complexion((i-2720)/7.36f,((j%1366)-231)/5.93f,oda);
   int k=0;
   for(float a:{c.r,c.g,c.b})out[j*W+i].c[k++]=clamp(a,0.f,255.f);

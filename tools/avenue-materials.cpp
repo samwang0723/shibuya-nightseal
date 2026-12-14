@@ -124,14 +124,28 @@ struct Plant{
   }else{
    for(int j=0;j<8;j++){
     float t=.13+.13*j;
-    blade(x+(u-x)*t,y+(v-y)*t,angle+(j%2?-1:1)*(.48+rnd()*1.32),50+79*rnd(),br*(.6+.72*rnd()));
+    blade(x+(u-x)*t,y+(v-y)*t,angle+(j%2?-1:1)*(.48+rnd()*1.32),76+104*rnd(),br*(.6+.72*rnd()));
    }
   }
  }
  void draw(Image &page){
   leaf.load("shrub_01-Diffuse.jpg");alpha.load("shrub_01-Alpha.jpg");
-  for(int j=-2;j<=2;j++)branch(2076,3914,-1.57+.39*j,740+170*rnd(),5,.68+.24*rnd());
-  out.save("bough",93);page.quarter(out,0,0);
+  // Four transparent sprays with a common stem pivot. Leave air between
+  // leaflets, since each twig is seen against several others from below.
+  for(int k=0;k<4;k++){
+   fill(out.p.begin(),out.p.end(),Px{});
+   for(int j=-1;j<=1;j++)
+    branch(2048,4020,-1.57+(.38+.04*k)*j,950+195*rnd(),k==3?3:4,.68+.28*rnd());
+   if(k==1)out.save("bough",93);
+   for(int y=0;y<1024;y++)for(int x=0;x<1024;x++){
+    int r=0,g=0,b=0,n=0;
+    for(int j=0;j<16;j++){
+     Px c=out(4*x+j%4,4*y+j/4);
+     if(c.a){r+=c.r;g+=c.g;b+=c.b;n++;}
+    }
+    if(n>=5)page(x+1024*(k%2),y+1024*(k/2))={val(r/n),val(g/n),val(b/n),255};
+   }
+  }
   fill(out.p.begin(),out.p.end(),Px{});
   for(int j=0;j<300;j++){
    float x=315+3440*rnd(),y=3790-2770*rnd()+powf((x-2050)/1750,2)*306;

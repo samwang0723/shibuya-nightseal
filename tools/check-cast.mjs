@@ -78,6 +78,25 @@ try{
  let changed=0
  for(let i=0;i<before.length;i+=6)if(Math.abs(before[i+2]-parts[1].vertices[i+2])>.001)changed++
  assert(changed>5&&changed<before.length/60,'Only the index finger responds')
+ // The vinyl is 4 mm below the witness origin. Include the seams,
+ // both breathing extrema and the two independently timed taps.
+ let lowest=Infinity
+ for(let i=0;i<=48;i++){
+  const sec=15.73+i/75
+  yuta(i*Math.PI/24/2.23,sec,null)
+  const reach=[Infinity,Infinity]
+  for(const part of parts){
+   const v=part.vertices
+   for(let k=0;k<v.length;k+=6){
+    if(Math.abs(v[k])<.267||v[k+1]>.13)continue
+    const j=+(v[k]>0)
+    reach[j]=Math.min(reach[j],body.position.y+v[k+2]+.004)
+   }
+  }
+  lowest=Math.min(lowest,...reach)
+  assert(reach.every(h=>h>=.002&&h<.026),'Fingers clear the floor without floating '+reach)
+ }
+ console.log('Yuta minimum hand clearance',lowest.toFixed(4),'m')
  for(const second of [0,13.45,15.88,16.14,28,0]){
   yuta(second,second,second>26?bench:null)
   assert.equal(body.parent,second>26?bench:aisle)

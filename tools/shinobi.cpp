@@ -67,20 +67,63 @@ C palm(float u,float h,float lateral,int side){
  }
  return c;
 }
+// Repaint in millimetres on the native scan. Distance from the eyes,
+// brow and the mouth drive independent layers across split UV islands.
 C head(C base,float x,float h,float z){
- float t=fade(6,43,base.r-base.b)*fade(70,178,base.r)*fade(1398,1452,h);
- float a=x+4,eye=abs(a)-29.f;
- float s=grain(x+z*.43,h);
- C c=C{base.r*.87f,base.g*.748f,base.b*.71f}+s*.74f;
- if(z>33){
-  c=c+C{1,-11,-10}*(g(eye/21)*g((h-1596)/12)+g(a/17)*g((h-1573)/16));
-  c=c+(-23*g(eye/20)*g((h-1614)/11)-11*g(a/17)*g((h-1548)/3));
-  float jaw=fade(1571,1521,h)*fade(1485,1520,h)+.43*g((h-1551)/6);
-  c=mix(c,C{52,46,49},jaw*(.16*fade(.56,.78,noise(x*2,h*.96))+.063));
-  float r=noise(x*1.3,h*.55);
-  c=c+43*fade(.89,.99,r)*g((h-1602)/67);
+ const float u=x+8,a=abs(u),eye=a-29.6f,v=h-1611.4f;
+ const float face=fade(48,88,z)*fade(1505,1521,h)*fade(1696,1675,h)*fade(68,51,a);
+ const float skin=fade(4,24,base.r-base.b)*fade(50,131,base.r);
+ float s=grain(x+z*.43,h),r=noise(x*1.58,h*1.29);
+ C hair=C{base.r*.28f,base.g*.348f,base.b*.433f}+s*.34f;
+ C c=mix(hair,C{base.r*.822f,base.g*.779f,base.b*.765f}+s*.58f,skin);
+ c=c*(1-.46f*g((h-1500)/23)*fade(116,68,z)*skin);
+ if(z<28||face<=0)return mix(base,c,fade(1400,1470,h));
+ float t=fade(1,13,base.r-base.b)*fade(41,91,base.r);
+ C p=mix(c,C{163,120,103}+s,.24*t);
+ float arch=v-10.3f-4.7f*g((eye-7)/14)-.17f*eye;
+ float line=v-.12f*eye-.65f;
+ float arc=sat(1-sq(eye/15.f));
+ p=p+(-31*g(eye/22)*g((v-2)/10)-21*g((a-12)/5)*g((v+12)/19)
+     +9*g((a-38)/16)*g((v+18)/9)-16*g((a-47)/14)*g((v+42)/16))*t;
+ p=p+C{-13,-23,-15}*(g(eye/19)*g((v+6)/6)*t);
+ p=p+(-18*g((line+6+arc*1.1)/1.7)+7*g((line+8)/1.4))*g(eye/14)*t;
+ float brow=fade(26,17,abs(eye))*g((arch+.48*sin(3*u+v*.92))/(1.46+1.09*arc));
+ p=mix(p,C{22,17,22}+s,.77*brow);
+ p=p+(-29*g((line-4.6*arc)/1.25)-35*g((line-2.65*arc)/.78))*g(eye/15);
+ if(arc>0){
+  float lens=fade(-.9,.33,line+2.98*arc)*fade(-.3,.93,3.11*arc-line);
+  float rad=hypotf(eye+.43,line-.6);
+  C iris=mix(C{132,112,108},C{48,31,24}+s*.77f,fade(6.5,5.2,rad));
+  iris=iris+(-16*g((rad-5.1)/.75)-28*g(rad/3)-24*g((line-2.9*arc)/1.38));
+  iris=iris+184*g((eye+.97)/1.08)*g((line-1.26)/.97);
+  p=mix(p,iris,lens);
  }
- return mix(base,c,t);
+ p=p+C{-3,-17,-18}*(g(eye/25)*g((v+8)/8));
+ p=p+(-23*g((a-4-.21*v)/1.17)*g((v-11)/9)+13*g((v+9)/2)*g(eye/12))*t;
+ float nose=h-1573;
+ p=p+(-25*g((nose+5.7)/3)*g(u/16)-52*g((a-9)/3.1)*g((nose+4.4)/1.5)
+      +37*g(u/4)*g(nose/5)+17*g((u+4)/2)*g((nose-18)/13)-18*g((a-14)/2.5)*g(nose/7))*t;
+ float lip=h-1548+.005*sq(u)-.88*g((a-5)/3.9);
+ float m=fade(24,15,a);
+ p=mix(p,C{115,56,61}+s*.8f+17*g((lip+3)/1.55),.65*m*g(lip/6));
+ p=p+(-55*g(lip/1.03)-20*g((lip+9.4)/3.4)+21*g((lip+3)/1.2))*m;
+ float beard=fade(1566,1529,h)*fade(1504,1518,h)+.65*g((h-1557)/5)*g(a/22);
+ p=mix(p,C{52,46,49},beard*(.22*fade(.56,.79,r)+.079)*t);
+ // Fine rain tracks and separated wet locks, tapered to individual tips.
+ p=p+39*fade(.84,.94,r)*t;
+ // Sweep from the part above the left brow. Thin tips end independently.
+ for(int i=0;i<22;i++){
+  float j=i-10.5f,tip=1615+10*sin(1.37*i)+8*cos(2.65*i);
+  float q=(h-tip)/62,root=9+1.7*j;
+  float end=4.62*j+6*sin(i*2.17);
+  float dx=u-(end+(root-end)*sq(sat(q)) + (4+4*sin(i*.58))*sin(q*4.3+i*.31));
+  float strand=fade(0,.16,q)*fade(1686,1665,h);
+  float w=.16+.73*sat(q)+2.73*sq(sat(q));
+  p=mix(p,C{12,12,17}+s*.45f,strand*g(dx/w));
+  p=p+strand*18*g((dx-w)/.37);
+ }
+ p=mix(p,hair,fade(1622,1656,h)*fade(157,109,z)*.75);
+ return mix(c,p,face);
 }
 struct Point{float u,v,x,h,z;};
 int main(int argc,char**argv){
@@ -115,8 +158,4 @@ int main(int argc,char**argv){
   auto f=fopen(path,"wb");assert(f&&fwrite(a.data(),3,a.size(),f)==a.size());fclose(f);
  };
  write("body.rgb",out);write("finish.rgb",maps);
- #pragma omp parallel for
- for(int j=0;j<W;j++)for(int i=0;i<W;i++)
-  out[j*W+i]=encode(palm((i%2048)*.086f-58,950-j*.105f,1,i/2048));
- write("hands.rgb",out);
 }

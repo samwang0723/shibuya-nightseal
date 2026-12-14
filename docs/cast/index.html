@@ -35,7 +35,7 @@ footer small{display:none}
 @media(max-width:480px){header h1{font-size:15px;letter-spacing:0}header{gap:2px}header aside{gap:3px}}
 </style>
 <article>
-<header><h1>夜行　角色對照</h1><small>第一至三章　／　遊戲實拍　3840 × 2160</small><aside><a href="../yuta/?v=15">優太</a><a href="../models/?v=15">轉面圖</a><a id="play" href="../?chapter=2&amp;v=15">第二章　→</a></aside></header>
+<header><h1>夜行　角色對照</h1><small>第一至三章　／　遊戲實拍　3840 × 2160</small><aside><a href="../yuta/?v=16">優太</a><a href="../models/?v=16">轉面圖</a><a id="play" href="../?chapter=2&amp;v=16">第二章　→</a></aside></header>
 <main><a id="open" aria-label="開啟原尺寸實拍"><img id="picture" alt="紗月車廂近景"></a><output id="status" aria-live="polite"></output></main>
 <footer>
 <nav aria-label="鏡頭"><button data-scene="street">街頭</button><button data-scene="strike0">撲擊</button><button data-scene="bite0">西裝</button><button data-scene="bite1">工裝</button><button data-scene="bite2">女殭屍</button><button data-scene="glare">紗月</button><button data-scene="kneel">甦醒</button><button data-scene="yuta">優太</button><button data-scene="rest">月台</button><button data-scene="oda">小田</button><button data-scene="run">跑步</button><button data-scene="exhausted">坐下</button></nav>
@@ -51,11 +51,11 @@ async function show(){
  const current=++ticket
  const label=buttons.find(b=>b.dataset.scene===scene).textContent
  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.scene===scene||b.dataset.ver===ver))
- const path='./stills/'+scene+'-'+ver+'.jpg?v=15'
+ const path='./stills/'+scene+'-'+ver+'.jpg?v=16'
  const third=scene==='run'||scene==='exhausted'
  const play=document.querySelector('#play')
  const first=/^(street|strike|bite)/.test(scene)
- play.href=first?'../?v=15':'../?chapter='+(third?'3':'2')+'&v=15'
+ play.href=first?'../?v=16':'../?chapter='+(third?'3':'2')+'&v=16'
  play.textContent=(first?'第一章':third?'第三章':'第二章')+'　→'
  const next=new Image()
  next.src=path

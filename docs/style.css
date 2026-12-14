@@ -297,3 +297,8 @@ body[data-mode=story]:has(#beats i:first-child.on) #story{background:linear-grad
 #story:has(#beats i:first-child.on) #beats{visibility:hidden;height:0}
 #story:has(#beats i:first-child.on) #narrative{width:min(57em,92vw);font-size:clamp(14px,2.33vh,26px);line-height:1.36}
 #story:has(#beats i:first-child.on) .story-actions{margin-top:1.15vh}
+
+@media (hover:hover) and (pointer:fine) {
+ #guide::before{content:"E";font:inherit;border:1px solid #dbbf85a0;border-radius:3px;letter-spacing:0;padding:.05em .36em;margin-right:.65em}
+}
+@media (max-width:1120px){#hints .sprint{display:none}}

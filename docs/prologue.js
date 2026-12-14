@@ -1,9 +1,9 @@
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=15'
-import {buildSurface,surfaceMesh} from './surface-mesh.js?v=15'
-import {SKIN,CLOTH} from './finish.js?v=15'
+import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=16'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=16'
+import {SKIN,CLOTH} from './finish.js?v=16'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)
@@ -84,8 +84,8 @@ export function opening(show,time,player){
  const press=smooth((time-3.39)/3.12)
  eye.set(-.01,1.589,.065).applyMatrix4(bones[head].deform).multiplyScalar(.01)
  actor.localToWorld(eye)
- const yaw=PI+.53-.21*press,distance=.488-.107*press
- offset.set(sin(yaw)*distance,.016-.023*press,cos(yaw)*distance)
+ const yaw=PI+.479-.157*press,distance=.488-.107*press
+ offset.set(sin(yaw)*distance,-.024-.02*press,cos(yaw)*distance)
  player.copy(eye).add(offset)
- return [yaw,-.138+.049*press]
+ return [yaw,.037+.027*press]
 }

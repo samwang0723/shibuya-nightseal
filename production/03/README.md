@@ -2,9 +2,9 @@
 
 [小田與巡邏車的 Meshy 網格、材質及實拍](../03/meshy.md)
 
-[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=15&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
+[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=16&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
 
-第二章結束後選「第三章」，跟著小田離開車站。第一人稱視角保持在男主身上。用方向鍵、WASD 或左側搖桿走動，拖曳轉頭。按「自動前往」會跟著小田走，移動或轉向就能接手。
+第二章結束後選「第三章」，跟著小田離開車站。第一人稱視角保持在男主身上。用方向鍵、WASD 或左側搖桿走動，拖曳轉頭。按住 Shift 或把搖桿推到底會加速。按 E 或「自動前往」會跟著小田跑，移動或轉向就能接手。
 
 ## 從車門到櫸樹下
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | [表參道月台](../proof/z024k.jpg) | 「姊弟倆交給站務員吧。」小田轉身領路。左側是剛停下的列車。 |
 | [第一段樓梯](../proof/steps4k.jpg) | 腳步聲從月台移到石階。兩側手扶欄延伸到梯頂，階燈照亮踏面。 |
-| [改札口](../proof/gates4k.jpg) | 通過中間的閘門，沿著導盲磚找到往表參道 Hills 的黃色 A2 指示牌。 |
+| [改札口](../../docs/omote/gates.jpg) | 通過中間的閘門，沿著導盲磚找到往表參道 Hills 的黃色 A2 指示牌。 |
 | [出口](../proof/a24k.jpg) | 出口的拱頂下，開始看見樹梢、商店和天空。上到人行道才會淋到雨。 |
 | [表參道](../proof/keyaki4k.jpg) | 道路在左，店面在右。從[小田的背後](../proof/run4k.jpg)能看見警車燈光和接近的三個身影。 |
 | [巡邏車](../proof/patrol4k.jpg) | 出 A2 向左看，警示燈映在濕路面上。再往前幾步可看見[側窗、輪圈和車門字樣](../proof/saloon4k.jpg)。 |
@@ -35,7 +35,7 @@
 參考玩家提供的表參道照片和[東京 Metro 表參道站構內圖](https://www.tokyometro.jp/station/omote-sando/yardmap/index_print.html)。為了在短距離內看見站內與地面環境，遊戲壓縮了樓層、路程和街區間距。通道與店面採虛構配置。
 
 - [生成程式](../../tools/keyaki.mjs)在 4096 × 4096 畫布繪製石材、指示牌、服飾、書架、植栽和樓面，另輸出載入用縮圖。使用 Node、C++ 編譯器、Inkscape、ImageMagick 和字型檔重製。
-- [小田的步態](../../docs/avenue-path.js)依走過的距離排定腳掌支撐點，兩段樓梯各 18 階。腳跟落下後維持位置，下一步先抬腳再跨階。膝蓋、髖關節由腿長和足踝目標反推，肩膀與骨盆反向旋轉。轉身、跌坐和重新站穩使用獨立的動作時序。
+- [小田的步態](../../docs/avenue-path.js)依走過的距離排定腳掌支撐點，兩段樓梯各 18 階，跑步時每步跨兩階。腳跟落下後維持位置，下一步先抬腳再跨階。膝蓋、髖關節由腿長和足踝目標反推，肩膀與骨盆反向旋轉。轉身、跌坐和重新站穩使用獨立的動作時序。
 - [巡邏車](../../docs/patrol.js)以曲面建立鈑件、輪拱、輪胎、輪圈、前後燈、保險桿、玻璃與後視鏡。四台共用車身頂點和法線，車頂燈各自驅動。車窗以著色器模擬濕玻璃與店面反光，路面則取樣反射相機。車牌為虛構圖案，車身文字取自[小田的原生圖集](../../docs/art/chapter02/oda.webp)。
 - [場景](../../docs/keyaki.js)使用立體樹幹、枝葉、植栽、閘機、巡邏車與建築。兩段樓梯和小田[共用高度曲線](../../docs/avenue-path.js)。[小田的臉、制服](../02/README.md)與月台承接第二章。
 - 沿用第一章的車站磁磚、車廂、殭屍、雨雲全景與即時路面反射。沿用素材保留原尺寸與製作方式。章節截圖由遊戲畫布直接輸出 3840 × 2160，手機視裝置、畫質與載入狀態選用縮圖。
@@ -54,3 +54,9 @@ node tools/keyaki.mjs /tmp/iansui.ttf
 - [日本櫸樹皮](https://polyhaven.com/a/japanese_zelkova_bark)、[鋪面](https://polyhaven.com/a/concrete_pavement_03)、[植栽](https://polyhaven.com/a/shrub_01)
 
 在專案根目錄執行 `python3 tools/avenue-assets.py /tmp/nightseal-avenue` 可下載原始掃描並重製。需有 curl、ImageMagick、Inkscape、C++17 編譯器和 Node。已經有材質時可直接執行 `node tools/avenue-plates.mjs` 單獨輸出樹木與護欄。
+
+## 改札口與樹冠
+
+[改札口圖集](../../docs/art/chapter03/hall.webp)以 Poly Haven 的 [Long White Tiles](https://polyhaven.com/a/long_white_tiles)、[Grey Tiles](https://polyhaven.com/a/grey_tiles) 和 [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles) 的 4096 × 4096 Diffuse JPG 掃描為基底。將三個檔案依序存為 long_white_tiles-Diffuse.jpg、grey_tiles-Diffuse.jpg 和 terrazzo_tiles-Diffuse.jpg，從專案根目錄執行 `bash tools/concourse.sh 掃描檔目錄`。金屬閘機、IC 面板、導盲磚與天花板在 4096 圖集內直接繪製。各部件共用圖集。
+
+櫸樹使用彎曲變徑主幹、八根主枝與多層側枝。葉片從四組獨立枝葉挑選。透明圖層每次分段解碼前都要清除上一段殘影，手機備用材質取自同一母版。

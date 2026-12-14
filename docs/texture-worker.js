@@ -14,6 +14,12 @@ export function packPixels(src,out,start,mask){
   out[start++]=((r&248)<<8)|((g&248)<<3)|((b&248)>>2)|1
  }
 }
+// Transparent pixels must replace the contents of the reusable decode canvas.
+export function readStrip(ctx,bitmap,y,w,rows,mask){
+ if(mask===2)ctx.clearRect(0,0,w,rows)
+ ctx.drawImage(bitmap,0,y,w,rows,0,0,w,rows)
+ return ctx.getImageData(0,0,w,rows).data
+}
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
  self.onmessage=async({data:{blob,mask,maxHeight}})=>{
   let bitmap
@@ -25,8 +31,7 @@ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
    const pixels=new Uint16Array(w*h)
    for(let y=0;y<h;y+=128){
     const rows=Math.min(128,h-y)
-    ctx.drawImage(bitmap,0,y,w,rows,0,0,w,rows)
-    packPixels(ctx.getImageData(0,0,w,rows).data,pixels,w*y,mask)
+    packPixels(readStrip(ctx,bitmap,y,w,rows,mask),pixels,w*y,mask)
    }
    self.postMessage({w,h,pixels},[pixels.buffer])
   }catch(e){self.postMessage({error:e.message})}

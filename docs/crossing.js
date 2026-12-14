@@ -17,9 +17,9 @@ export function openNext(a){
  a.opened++
  return true
 }
-export function moveInTrain(a,dt,side,forward,yaw){
+export function moveInTrain(a,dt,side,forward,yaw,sprint=false){
  for(let i=0;i<a.opened;i++)a.progress[i]=Math.min(1,a.progress[i]+dt/1.03)
- const speed=dt*2.02/Math.max(1,Math.hypot(side,forward))
+ const speed=dt*(sprint?3.6:2.02)/Math.max(1,Math.hypot(side,forward))
  let s=clamp(a.s+(forward*Math.cos(yaw)+side*Math.sin(yaw))*speed,-halfCar+.43,womanAt-1.79)
  let limit=.506
  for(let i=0;i<doors.length;i++){
@@ -32,7 +32,7 @@ export function moveInTrain(a,dt,side,forward,yaw){
  const x=clamp(a.x+(side*Math.cos(yaw)-forward*Math.sin(yaw))*speed,-limit,limit)
  const moved=Math.hypot(s-a.s,x-a.x)
  const prev=a.steps
- a.steps+=moved*4.21
+ a.steps+=moved*(sprint?3.13:4.21)
  a.x=x;a.s=s
  a.bob+=((moved>.0002?Math.sin(a.steps):0)-a.bob)*(1-Math.exp(-12*dt))
  if(a.turn||s>womanAt-3.24)a.turn+=dt

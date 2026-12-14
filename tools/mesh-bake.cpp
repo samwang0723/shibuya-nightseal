@@ -2,6 +2,7 @@
 // face-varying attributes are computed on the 3D mesh in mesh-fit.py.
 #include <algorithm>
 #include <cmath>
+#include "satsuki-pigment.h"
 #include <cstdio>
 #include <vector>
 #include <string>
@@ -67,24 +68,38 @@ int main(int argc,char **argv){
     if(f>.5)for(int k=0;k<3;k++)
      output[t].c[k]=infection(infected,x,y,albedo.c[k],bump,k);
    }else if(passenger){
-    // A closed lid in the UV space of the supplied head. Curves are
-    // measured in the frontal projection. Use the native cheek colour,
-    // a curved crease, soft lash shadow and short individual lashes.
+    // Signed face coordinates in 0.4 mm increments. Shade across the UV
+    // seams, while excluding wet bangs, the ear and underside of the jaw.
+    float side=x>398?1:-1,ox=x;
+    float a=abs(x-398),d=y;
+    auto bell=[](float d,float r){return expf(-d*d/(r*r));};
+    float active=f*smooth(182,127,a)*smooth(276,372,d)*smooth(740,674,d+.0018f*a*a);
+    if(active<=0)continue;
+    x=side>0?(ox-441)/94:(351-ox)/99;
+    y=d-(side>0?445:448);
     float k=clamp01(x),arc=4*k*(1-k);
-    float rim=7-10*k+10*arc;
-    float v=y-rim;
-    float blend=f*smooth(-.24,.007,x)*smooth(1.24,.99,x)*smooth(-42,-20,y-6*abs(k-.5f))*smooth(47,19,y+13*abs(k-.5f));
-    if(blend<=0)continue;
-    auto bell=[](float d,float r){return exp(-d*d/(r*r));};
-    float shade=7*arc-16*bell(v+24,11)-9*bell(v+16,2.6)-18*bell(v-6,8)-12*k;
-    float strand=2.8*sin(126*k+v*.43f+skin*3.5f)+.66f*sin(311*k);
-    float lash=bell(v,1.5+1.4*arc)*.85f + .23f*bell(v-1,4)
-       +smooth(-1,1,v)*smooth(8,2,v)*(.115f+.076f*strand);
-    lash=clamp01(lash)*smooth(-.03,.08,k)*smooth(1,.91,k);
+    float v=y-6+9*k-9*arc;
+    float blend=smooth(-.24,.02,x)*smooth(1.24,.99,x)*smooth(-44,-21,y)*smooth(48,23,y);
+    float shade=5*arc-20*bell(v+23,14)-8*bell(v+15,2.3)-15*bell(v-6,9)-10*k;
+    float strand=sin(122*k+v*.51f+side*2.1f)+.67f*sin(255*k+v*.28f);
+    float lash=bell(v,1.3+1.5*arc)*.86f+.22f*bell(v-1.6,3.9)
+       +smooth(.2,1.8,v)*smooth(9,2,v)*(.17f+.116f*strand);
+    lash=clamp01(lash)*smooth(-.03,.08,x)*smooth(1.02,.91,x);
+    float warm=smooth(1,22,albedo.c[0]-albedo.c[2]);
+    float cheek=bell(a-100,51)*bell(d-526,44);
+    float socket=bell(a-92,67)*bell(y-14,33);
+    float nose=bell(a-35,15)*bell(d-517,58);
+    float lip=bell(a,57)*bell(d-617,17);
+    float glint=bell(a-5,12)*bell(d-518,36)+bell(d-485,9)*bell(a-94,35);
+    float brow=bell(a-88,71)*bell(y+53+.19*(a-93),13);
     for(int c=0;c<3;c++){
-     float lid=(c==0?207:c==1?162:141)+shade+bump*.19f+strand*.48f;
-     float color=lid*(1-lash)+(32-6*c)*lash;
-     output[t].c[c]=clamp(albedo.c[c]+blend*(color-albedo.c[c]),0.f,255.f);
+     float old=albedo.c[c],lid=(c==0?189:c==1?143:124)+shade+bump*.37f+strand*.68f;
+     float color=lid*(1-lash)+(25-4*c)*lash;
+     float skinTone=old*(c==0?.934f:c==1?.923f:.918f)+bump*.34f;
+     skinTone+=-18*socket-14*nose+10*glint-18*brow+(c? -7:3)*cheek-(c?13:3)*lip;
+     float paint=old+warm*(skinTone-old);
+     paint+=blend*(color-paint);
+     output[t].c[c]=clamp(old+active*(paint-old),0.f,255.f);
     }
    }else if(car){
     // Restore the damaged lettering of the right rear door from the
@@ -117,7 +132,7 @@ int main(int argc,char **argv){
      }
      float pigment=.25f*(sample(x-.53f,y-.53f,k)+sample(x+.53f,y+.53f,k)
                          +sample(x-.53f,y+.53f,k)+sample(x+.53f,y-.53f,k));
-     float target=pigment*(red?1.24f:1.095f)+(red?7:3)+bump*.48f;
+     float target=(red?pigmentSatsuki(pigment,x,y,k):pigment*1.095f+3)+bump*.48f;
      output[t].c[k]=clamp(old+f*(target-old),0.f,255.f);
     }
    }

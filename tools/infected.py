@@ -70,7 +70,7 @@ def walking_mesh(j,acc,tag,markers):
     x,y,z=v.T
     a,b,c=markers[2]
     jaw=smooth((b+.018-y)/.034)*smooth((y-b+.094)/.037)*smooth((.069-abs(x-a))/.038)*smooth((z-c+.061)/.041)
-    detail=(y>1.564)&(abs(x)<.18)
+    detail=(y>(1.455 if tag=='hero' else 1.564))&(abs(x)<.18)
     flags=detail[q].all(1).astype(int)
     print(tag,'bones',len(nodes),'vertices',len(v),'triangles',len(q),'max jaw',jaw.max())
     dest=tag if tag=='hero' else 'infected-'+tag

@@ -1,18 +1,18 @@
-import {opening,entranceEnd} from './prologue.js?v=15'
-import {witness} from './witness.js?v=15'
-import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=15'
-import {evacuate} from './crowd.js?v=15'
-import {t,localize} from './locale.js?v=15'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=15'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=15'
-import {environment} from './city.js?v=15'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=15'
-import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=15'
-import {phone} from './phone.js?v=15'
-import {hands,zombie} from './actors.js?v=15'
-import {ritual,layers,flashColors} from './ritual.js?v=15'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=15'
-import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=15'
+import {opening,entranceEnd} from './prologue.js?v=16'
+import {witness} from './witness.js?v=16'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=16'
+import {evacuate} from './crowd.js?v=16'
+import {t,localize} from './locale.js?v=16'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=16'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=16'
+import {environment} from './city.js?v=16'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=16'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=16'
+import {phone} from './phone.js?v=16'
+import {hands,zombie} from './actors.js?v=16'
+import {ritual,layers,flashColors} from './ritual.js?v=16'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=16'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=16'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -79,10 +79,10 @@ function update(){
  $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=run.done
 }
 function reset(){
- if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=15')}
+ if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=16')}
  duelMode(false);trainRun=null;caption()
  cue('railsOff')
- if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=15')}
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=16')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -369,7 +369,7 @@ function rideEvents(dt){
   const fx=+keys.has('d')-keys.has('a')+moveX
   const fy=+(keys.has('w')||keys.has('arrowup'))-+(keys.has('s')||keys.has('arrowdown'))-moveY
   const turn=passage.turn,prior=passage.s
-  if(moveInTrain(passage,dt,fx,fy,lookX))cue('carStep')
+  if(moveInTrain(passage,dt,fx,fy,lookX,keys.has('shift')))cue('carStep')
   if(prior<2&&passage.s>=2&&captionKey==='sweep')caption()
   // Once on the bridge, let the family conversation finish even if
   // the player stops or opens the next door during the last line.
@@ -481,7 +481,8 @@ function move(dt){
     fy=clamp(1-Math.abs(error)*1.08)
    }
  }
- const speed=(state==='escape'?(auto&&player.x>4?2.61:3.12):2.18)*dt/Math.max(1,Math.hypot(fx,fy))
+ const sprint=!auto&&keys.has('shift')
+ const speed=(sprint?4.48:state==='escape'?(auto&&player.x>4?2.61:3.12):2.18)*dt/Math.max(1,Math.hypot(fx,fy))
  let x=player.x+(fx*cos(yaw)-fy*sin(yaw))*speed,z=player.z-(fy*cos(yaw)+fx*sin(yaw))*speed
  const available=run.unlocked&&open>.92
  if(oldx<=3.72){
@@ -492,7 +493,7 @@ function move(dt){
  const l=Math.hypot(x-oldx,z-oldz)
  moving=l>.001
  if(moving){
-  let a=Math.floor(step/PI);step+=l*3.3;if(Math.floor(step/PI)!==a)cue('step')
+  let a=Math.floor(step/PI);step+=l*(sprint?2.59:3.3);if(Math.floor(step/PI)!==a)cue('step')
  }
  bob=lerp(bob,moving?sin(step):0,clamp(dt*10))
  if(state==='escape'){
@@ -546,8 +547,8 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=15'
-import {gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=15'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=16'
+import {flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=16'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'
@@ -590,7 +591,10 @@ function avenueTick(dt){
    yaw-=atan(sin(yaw-glance),cos(yaw-glance))*Math.min(1,dt*6)
    dy=cos(yaw)+p.x*sin(yaw);dx=sin(yaw)-p.x*cos(yaw)
   }
-  const old=p.distance,s=p.s,encounter=strideAlong(p,dy,dx,yaw,dt)
+  // A full push on the mobile stick has the same effect as Shift.
+  const sprint=auto||keys.has('shift')||Math.hypot(moveX,moveY)>.78
+  const old=p.distance,s=p.s,encounter=strideAlong(p,dy,dx,yaw,dt,sprint)
+  p.sprint=lerp(p.sprint??0,+sprint,1-Math.exp(-12*dt))
   p.pace=lerp(p.pace,clamp((p.distance-old)/Math.max(.00001,dt*3.1)),Math.min(1,dt*10))
   if(Math.floor(gaitClock(s))!==Math.floor(gaitClock(p.s)))cue('step')
   if(p.s>=14.51&&s<14.51)cue('gate')
@@ -759,7 +763,7 @@ function draw(){
  environment(elapsed,open,player.x,exterior,trainTime,ride)
  witness(ride,pose,pose?.actorTime??elapsed)
  phone(ride)
- hands(elapsed,shownSpell,clock,go||s==='boarding'?bob:0,(pose?pose.lift+(wait?.48:0):ride?3.12:s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0),damage,sin(transition/.48*PI)**2,go||s==='boarding')
+ hands(elapsed,shownSpell,clock,go||s==='boarding'?bob:0,(pose?pose.lift+(wait?.48:0):ride?3.12:s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0),damage,sin(transition/.48*PI)**2)
  const flash=ritual(clock,spell,target)
  paint(elapsed,flash,flashColors[spell],damage,!exterior,stable&&!shake,ride)
  layers(elapsed,clock,spell,player.x<5.32,target)
@@ -811,6 +815,15 @@ document.addEventListener('keydown',e=>{
   if(['q','w','e'].includes(k)){e.preventDefault();select('qwe'.indexOf(k));return}
   return
  }
+ if(k==='e'&&(state==='escape'||state==='avenue'||state==='meet')){
+  e.preventDefault()
+  if(e.repeat)return
+  if(state==='meet')toStreet()
+  if(!auto)keys.clear()
+  $('guide').click()
+  return
+ }
+ if(k==='shift'){keys.add(k);return}
  if(state==='blackout'&&['e','enter',' '].includes(k)&&canOpen(passage)){
   e.preventDefault();if(!e.repeat)slide();return
  }
@@ -822,7 +835,7 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
-  e.preventDefault();if(state==='ready'){start();return}keys.add(k)
+  e.preventDefault();if(state==='ready'){start();return}if(!e.repeat||!auto)keys.add(k)
  }
  if(!duel&&'123'.includes(k)&&k.length===1)select(Number(k)-1)
  if(state==='quiz'&&'zxcv'.includes(k)&&!e.repeat)$('answers').children['zxcv'.indexOf(k)]?.click()

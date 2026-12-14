@@ -1,9 +1,9 @@
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
-import {rig,wrist} from './cast-rig.js?v=15'
-import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=15'
-import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=15'
-import {surfaceMesh} from './surface-mesh.js?v=15'
+import {rig,wrist} from './cast-rig.js?v=16'
+import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=16'
+import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=16'
+import {surfaceMesh} from './surface-mesh.js?v=16'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
@@ -60,8 +60,8 @@ export function officer(parent){
   leg.foot.rotation.x=c
  }
  function follow(path,time){
-  const {t,raise,fall,slump,kick,tired,turn,run,breath,lean,along,lane,y,incline,angle,flash}=partnerFrame(path,time)
-  const stride=gait(along,run)
+  const {t,raise,fall,slump,kick,tired,turn,run,drive:effort,breath,lean,along,lane,y,incline,angle,flash}=partnerFrame(path,time)
+  const stride=gait(along,run,false,true)
   const {beat,sway}=stride,brace=smooth((fall-.37)/.59),sink=sin(PI*fall)
   const height=lerp(stride.height,.178,fall)
   body.position.set(along,y,lane);body.rotation.y=angle
@@ -88,7 +88,7 @@ export function officer(parent){
   smoke.opacity=.56*smooth(age/.089)*(1-drift)
   for(const leg of limbs){
    const {arm,elbow,hand,fingers,side}=leg
-   const l=side<0,drive=side*(beat-.148*sway)
+   const l=side<0,drive=side*(beat-.26*sway)
    // Oda takes short corrective steps while pivoting, before he sits
    // and again as he turns back to the street.
    const pivot=smooth((t-3.63)/1.46)+smooth((t-12.05)/1.35)+smooth(t/.8)
@@ -102,9 +102,9 @@ export function officer(parent){
    // the feet draw under the pelvis before the extension back to stance.
    placeFoot(leg,stride,side,height,l?.795:.394,l?.14:.116,l?-1.04:-.08,fall,.057+.211*fall)
    const reach=l?.61:-.77
-   const swing=-.118-lean+.596*drive+.39*run-raise*1.06-.15*kick
+   const swing=-.118-lean+(.56+.24*effort)*drive+.52*effort-raise*1.06-.15*kick
    arm.rotation.set(lerp(swing,reach,brace)-.35*sink,side*(.08-.52*raise-.12*brace),side*(.134+.089*run+.27*brace+.315*sink-.292*raise))
-   elbow.rotation.set(lerp(-.273-.91*run-.24*raise-.15*tired-.19*drive,l?-.13:-1.14,brace),-side*(.21+.12*raise),-side*.144*raise)
+   elbow.rotation.set(lerp(-.273-1.095*effort-.24*raise-.15*tired+.15*drive,l?-.13:-1.14,brace),-side*(.21+.12*raise),-side*.144*raise)
    hand.rotation.set(-.083+.034*breath+.16*kick+(l?.66:1.75)*brace,side*.23,side*.1)
    fingers(.41+.08*breath+.26*run+.52*raise-.17*brace)
   }

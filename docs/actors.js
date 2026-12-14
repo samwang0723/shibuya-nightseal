@@ -1,5 +1,5 @@
-export {zombie} from './infected.js?v=15'
-import {view,mesh,group,light,hand,PI,lerp,smooth,clamp,dims} from './engine.js?v=15'
+export {zombie} from './infected.js?v=16'
+import {view,mesh,group,light,hand,PI,lerp,smooth,clamp,dims} from './engine.js?v=16'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow
 // the character atlas, with UVs projected onto the curved surface.
@@ -24,17 +24,15 @@ export function volume(parent,origin,rows,t,thick=1,zOffset=0,shade=.32,atlas={w
 }
 // The first-person rig uses a separate camera, so walking into a storefront
 // cannot push the player's fingers through the wall.
-import {freeHand} from './shinobi.js?v=15'
-import {readRig} from './fingers.js?v=15'
-import {paired} from './signs.js?v=15'
-import {poseAt,sealPhase} from './poses.js?v=15'
+import {readRig} from './fingers.js?v=16'
+import {paired} from './signs.js?v=16'
+import {poseAt,sealPhase} from './poses.js?v=16'
 const mount=[group(view),group(view)]
-const loosePalms=mount.map(freeHand)
-const rigs=[0,1,1,1,0,1].map((side,k)=>k>=3?loosePalms[side]:readRig(mount[side],k))
+const rigs=[0,1,1,1,0,1].map((side,k)=>readRig(mount[side],k))
 const shine=[light(view,-.3,0,-.77,.36,.58,0xffba42,.2),light(view,.3,0,-.77,.36,.58,0xffba42,.2)]
 const palette=[0xffaa25,0x49bcff,0xff4015]
 export const tips=[{},{}]
-export function hands(t,spell,clock,bob,lower,hurt,swap=0,travel=false){
+export function hands(t,spell,clock,bob,lower,hurt,swap=0){
  const a=dims.aspect,h=clamp(a/1.32,.66,1.12),spread=Math.min(.34*a,.79)
  const join=smooth(clock/.72)*(1-smooth((clock-.97)/.43)),thrust=smooth((clock-.91)/.24)*(1-smooth((clock-1.41)/.57))
  const loose=clock>=.998&&clock<1.86
@@ -53,7 +51,7 @@ export function hands(t,spell,clock,bob,lower,hurt,swap=0,travel=false){
     l.color=palette[spell];l.opacity=join*.074+thrust*.085
     continue
   }
-  const slot=travel||spell===2?4+i:!spell&&i?(loose?3:2):i
+  const slot=spell===2?4+i:!spell&&i?(loose?3:2):i
   const rig=rigs[slot]
   rig.root.visible=true
   const home=[side*spread+.014*bob+side*.004*Math.sin(t*1.6+k),
@@ -61,14 +59,7 @@ export function hands(t,spell,clock,bob,lower,hurt,swap=0,travel=false){
    i?-1.06:-1.04,side*(-.024+.018*Math.sin(t*1.24+k)-swap*.15),side*.035,0,.035]
   let [x,y,z,roll,twist,bend,curl]=poseAt(spell,i,clock,home)
   let scale=(i&&!spell?.646:.704)*h
-  if(travel){
-   roll-=side*(.25+.034*Math.sin(t*2.1+k))
-   twist+=side*.28
-   bend-=.28+.07*Math.cos(t*2.2+k)
-   y-=.035+(i?.03:0);x-=side*.043
-   curl+=.09+.055*Math.sin(t*2.1+k)
-  }
-  if(!travel&&!spell&&i){
+  if(!spell&&i){
     y-=recall*.665
     x+=.135*thrust
     // Keep the wrist in the same place while the fingers uncurl. The
@@ -115,7 +106,7 @@ export function hands(t,spell,clock,bob,lower,hurt,swap=0,travel=false){
  }
  // Pin the two tracing fingertips 56% down the paper, just left of the
  // central glyph. Solve in camera space after the paper has fluttered.
- if(!travel&&!spell&&clock>.33&&clock<.997){
+ if(!spell&&clock>.33&&clock<.997){
   const weight=smooth((clock-.33)/.26)*(1-smooth((clock-.933)/.064))
   const a=rigs[0].contact.applyMatrix4(rigs[0].root.matrixWorld)
   const b=rigs[2].contact.applyMatrix4(rigs[2].root.matrixWorld)

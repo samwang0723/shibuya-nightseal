@@ -1,19 +1,20 @@
-import {lacquer} from './oda.js?v=15'
-import {patrol} from './patrol.js?v=15'
+import {lacquer} from './oda.js?v=16'
+import {patrol} from './patrol.js?v=16'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=15'
-import {road,storm} from './city.js?v=15'
-import {surfaces} from './interior.js?v=15'
-import {transferHall} from './arrival.js?v=15'
-import {witness} from './witness.js?v=15'
-import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=15'
+import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=16'
+import {road,storm} from './city.js?v=16'
+import {surfaces} from './interior.js?v=16'
+import {transferHall} from './arrival.js?v=16'
+import {witness} from './witness.js?v=16'
+import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=16'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
 const stone=rect(5,1353,2033,2714),a2=rect(2053,1353,4090,1626),ticket=rect(2053,1648,4090,1920)
 const hills=rect(2053,1940,4090,2167),mark=rect(2055,2190,3073,2718)
 const office=rect(3043,3,4094,1330)
+const hall=tex(art.hall),tile=rect(3,3,2045,2045)
 const steel=0x839198
 function surface(p,x,y,z,w,h,uv,tint=0xffffff,tx=paint){
  const patch=xy(p,x,y,z,w,h,tx,tint,0,uv)
@@ -28,17 +29,17 @@ function stairsWell(p,start,h,last){
  const len=stairs*tread
  for(let i=0;i<stairs;i++){
   const x=start+tread*i,y=h+(i+1)*riser
-  surface(p,x+tread/2,y,2.01,tread+.004,3.07,stone,0x939eab)
-  xy(p,x,y-riser/2,2.01,3.07,riser+.003,paint,0x929fa3,-U,stone)
-  box(p,x+.022,y+.003,2.01,.047,.012,3.064,0xded3ad)
-  box(p,x+.091,y+.003,2.01,.016,.011,3.064,0x233043)
-  box(p,x+.161,y+.007,2.01,.142,.012,.202,0xd6aa53)
+  const step=surface(p,x+tread/2,y,2.01,3.07,tread+.002,rect(3,3586,2045,4094),0xe4e9ef,hall)
+  step.rotation.order='YXZ';step.rotation.y=U
+  xy(p,x,y-riser/2,2.01,3.07,riser+.003,hall,0x859196,-U,rect(5,3860,2044,4092))
+  box(p,x+.011,y+.003,2.01,.022,.009,3.064,0xb3b3a1)
  }
  for(const d of [-1,1]){
   const z=2.01+d*1.541
   for(let i=0;i<3;i++){
    const x=start+len*(i+.5)/3
-   xy(p,x,h+.5*height+(last?0:1.4),z,len/3+.004,last?3.2:6.42,paint,0xbcc4bd,d<0?0:PI,stone)
+   for(let j=0;j<(last?1:2);j++)
+    xy(p,x,h+(last?1.5:1.29+3.21*j),z,len/3+.003,3.21,hall,0xbeceda,d<0?0:PI,rect(4,4,1124,2044))
   }
   for(const r of [.775,.96]){
    const Z=z-.116*d
@@ -90,7 +91,7 @@ function concourse(p){
  for(const d of [-1,1]){
   const z=2.01+2.29*d
   for(const [x,y] of [[5.65,0],[b,height],[end,height]]){
-   xy(apron,x,y+1.56,z,1.52,3.16,paint,0xb1c3c3,-U,stone)
+   xy(apron,x,y+1.56,z,1.52,3.16,hall,0xb1c3c3,-U,rect(8,5,947,2044))
    box(apron,x-.036,y+.28,z,.074,.56,1.52,0x233746)
    box(apron,x-.039,y+1.53,z,.08,.13,1.52,0x245047)
    box(apron,x-.072,y+1.53,z-.693*d,.157,3.11,.138,steel)
@@ -101,25 +102,53 @@ function concourse(p){
  box(apron,-9.54,1.55,1.83,.14,3.13,7.2,0x2b3547)
  box(apron,-1.93,2.91,-.112,15.11,.827,.157,0x2b3547)
  const q=group(p,0,-height)
- for(let i=0;i<4;i++){
-  const x=b+(end-b)*(i+.5)/4
-  surface(q,x,0,2.01,(end-b)/4+.006,4.48,stone,0x899092)
-  box(q,x,3.08,2.01,(end-b)/4+.006,.12,4.53,0x5f686c)
+ const span=end-b
+ for(let i=0;i<2;i++){
+  const x=b+span*(i+.5)/2
   for(const d of [-1,1]){
-   xy(q,x,1.547,2.01+d*2.216,(end-b)/4+.003,3.13,paint,0xbcc3bf,d<0?0:PI,stone)
-   box(q,x,2.986,2+d*.915,1.592,.079,.163,0xfcf9dd).gain=1.47
-   box(q,x,1.45,2.01+d*2.18,(end-b)/4+.01,.122,.1,0x267c6e)
-   if(i===0||i===3)xy(q,x,1.625,2.01+d*2.099,1.538,.806,paint,0xebffd8,d<0?0:PI,mark)
+   surface(q,x,0,2.01+d*1.113,span/2+.002,2.228,rect(2051,3,4093,2045),0xccd6de,hall)
+   const turn=d<0?0:PI
+   xy(q,x,1.525,2.01+d*2.216,span/2+.003,3.05,hall,0xdce6f0,turn,tile)
+   const cx=x+(i?.6:-.6)
+   if(i===(d<0?0:1)){
+    box(q,cx,1.635,2.01+d*2.171,1.237,.655,.08,0x1a2530)
+    xy(q,cx,1.635,2.01+d*2.125,1.195,.617,paint,0xebffd8,turn,mark)
+   }
+   box(q,x,.104,2.01+d*2.193,span/2,.208,.051,0x27323b)
+   box(q,x,2.915,2.01+d*2.189,span/2,.059,.094,0x56686b)
+   box(q,x,1.525,2.01+d*2.177,.032,3.05,.058,0x707f83)
+   const panel=surface(q,x,3.012,2.01+d*1.11,span/2+.003,2.223,rect(3,2051,2045,3069),0xb1bfc9,hall)
+   panel.rotation.x=U
+   const z=2.01+d*.96
+   box(q,x,2.972,z,span/2,.071,.219,0x465157)
+   for(const dir of [-1,1]){
+    box(q,x+dir*span/8,2.929,z,span/4-.082,.034,.139,0xf3fbe8).gain=1.35
+    light(q,x+dir*span/8,2.902,z,1.19,.26,0xd9fff5,.23)
+   }
   }
  }
- for(let i=0;i<35;i++)box(q,b+.212*i,.009,2,.166,.012,.29,0xffbb53)
+ for(let i=0;i<6;i++)surface(q,b+span*(i+.5)/6,.006,2.01,span/6,.317,rect(2,3074,2046,3582),0xd3bf92,hall)
  for(const d of [-1,1])for(let i=0;i<2;i++){
-  const z=2+d*(.608+1.068*i)
-  box(q,14.69,.466,z,1.785,.931,.269,0x70858c)
-  box(q,14.69,.863,z,1.824,.203,.317,0x243546)
-  box(q,13.768,.808,z,.02,.079,.178,0x49ffc9).gain=1.51
-  box(q,14.21,.97,z,.304,.014,.222,0x51d3ee)
-  light(q,13.726,.83,z,.61,.48,0x4ef7b6,.51)
+  const z=2.01+d*(.608+1.068*i)
+  flat(q,14.69,.008,z,2.62,.857,glow,0x020409,8).opacity=.76
+  // Recess the base and the face so the aluminium trim catches light.
+  box(q,14.69,.061,z,1.693,.119,.282,0x111621)
+  box(q,14.69,.521,z,1.819,.837,.318,0x526168)
+  for(const k of [-1,1]){
+   xy(q,14.69,.52,z+k*.162,1.818,.836,hall,0xe3edf5,k<0?PI:0,rect(2050,2050,4094,3070))
+   const face=xy(q,14.69+.914*k,.485,z,.319,.904,hall,0xeefaff,k*U,rect(2050,3074,2430,4094))
+   face.gain=1.07
+   box(q,14.69,.93,z+k*.156,1.798,.019,.021,0xadb3ae)
+   box(q,14.69,.118,z+k*.16,1.788,.025,.016,0x192227)
+  }
+  box(q,14.69,.934,z,1.791,.042,.322,0x141f23)
+  surface(q,14.69,.958,z,1.793,.307,rect(2948,3074,4092,4092),0xd6e4ea,hall)
+  const pad=group(q,14.03,.982,z)
+  pad.rotation.z=.106
+  box(pad,0,0,0,.304,.049,.285,0x182128)
+  const glass=surface(pad,0,.027,0,.278,.268,rect(2434,3315,2942,3840),0xffffff,hall)
+  glass.rotation.order='YXZ';glass.rotation.y=-U;glass.gain=1.34
+  light(q,13.73,.817,z,.36,.31,0x4ef7b6,.4)
  }
  // The stopped silver train stays behind the tactile strip.
  for(let i=-5;i<=1;i++){
@@ -145,54 +174,69 @@ function rail(p,a,b,r){
  }
  return o
 }
-// Root and every branch have one continuous cambium and a tapering section.
-// The tree silhouette comes from the wood, not a single billboard.
+// A single strip per taper, with the section kept perpendicular to its
+// tangent even when the bough turns. Branches grow from points on the
+// parent curve. The canopy is anchored to their smaller lateral shoots.
 function tree(p,x,z,rand){
- const root=group(p,x,0,z),wood=[],indices=[],sprays=[],leaves=[]
- const ht=2.37+rand()*.92,skew=(rand()-.5)*.61,side=(rand()-.5)*.53
- function limb(X,Y,Z,dx,dy,dz,r,tip,n,h){
-  const angle=Math.atan2(dz,dx),a=cos(angle),b=sin(angle)
-  const curl=rand()-.5,phi=rand()*6.28
-  for(let j=0;j<=h;j++){
-   const f=j/h,t=f*(.58+.42*f),w=sin(PI*f),slope=Math.atan2((.58+.84*f)*Math.hypot(dx,dz),dy)
-   const u=X+dx*t+b*curl*w*.39,v=Z+dz*t-a*curl*w*.39
-   const radius=tip+(r-tip)*(1-f)**.76
-   for(let i=0;i<=n;i++){
-    const g=i/n,th=g*PI*2,k=wood.length/6
-    const ridge=cos(5*th+phi+2*f)*.075+sin(8*th+phi-2.1*f)*.041
-    const rad=radius*(1+ridge*(1+2*(1-f)**4))
-    const A=cos(th)*rad,B=sin(th)*rad
-    wood.push(u+a*A*cos(slope)-b*B,Y+f*dy-A*sin(slope),v+b*A*cos(slope)+a*B,
-     .001+g*.498,.999-f*.498,.64+.23*sin(th+angle-.65)+ridge+.16*(1-f))
-    if(i&&j)indices.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
+ const root=group(p,x,0,z),wind=group(root,0,3),wood=[],indices=[],sprays=[],leaves=[]
+ const phase=rand()*6.28,scale=.93+rand()*.22
+ function limb(start,az,length,rise,r,tip,n,steps,arc,turn){
+  const a=cos(az),b=sin(az),phi=rand()*6.28
+  function point(t){
+   const u=t*(length+arc*(1-t)),v=turn*sin(PI*t)+.13*turn*sin(2*PI*t)
+   return [start[0]+a*u-b*v,start[1]+t*(rise-.39*arc*(1-t)),start[2]+b*u+a*v]
+  }
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,[X,Y,Z]=point(t),s=point(t-.001),e=point(t+.001)
+   const dx=e[0]-s[0],dy=e[1]-s[1],dz=e[2]-s[2],len=Math.hypot(dx,dy,dz)
+   const A=dx/len,B=dy/len,D=dz/len,f=1/(1+B)
+   const radius=tip+(r-tip)*(1-t)**.85
+   for(let k=0;k<=n;k++){
+    const h=k/n,th=h*PI*2,id=wood.length/6
+    const ridge=.089*cos(5*th+phi+2*t)+.051*sin(8*th+phi-1.8*t)
+    const rad=radius*(1+ridge*(1+1.37*(1-t)**4)),u=rad*cos(th),v=rad*sin(th)
+    const along=A*u+D*v
+    const shade=.54+.21*sin(th-.65)+ridge+.22*t+.09*cos(th*2+phi)
+    wood.push(X+u-f*along*A,Y-along,Z+v-f*along*D,
+     .003+h*Math.min(.494,1.75*r),.997-t*Math.min(.494,.167*Math.hypot(length,rise)),shade)
+    if(k&&j)indices.push(id-n-2,id-n-1,id,id-n-2,id,id-1)
+   }
+  }
+  return point
+ }
+ function frond([X,Y,Z],az,tilt,size,brightness){
+  const k=Math.floor(rand()*4),u0=.25*(k%2),v0=.25*(k>>1),base=sprays.length/6
+  const a=cos(az),b=sin(az),w=size*(.42+.16*rand())
+  // A slight fold keeps the whole spray from disappearing edge-on.
+  const cant=rand()-.5,flip=rand()<.5
+  for(let j=0;j<3;j++)for(const v of [0,1]){
+   const s=j-1,h=size*(v-.024),u=w*s,d=cos(tilt)*h-.19*Math.abs(u)
+   sprays.push(X+a*d-b*u,Y-3+h*sin(tilt)+cant*u-.16*Math.abs(u),Z+b*d+a*u,
+     u0+.0007+.2486*(flip?1-j*.5:j*.5),v0+.2493-.2486*v,brightness*(.67+.44*v+.07*s))
+  }
+  for(const i of [base,base+2])leaves.push(i,i+1,i+2,i+1,i+3,i+2)
+ }
+ const trunk=limb([0,.19,0],phase,.44,4.83*scale,.342,.119,18,17,-.19,.23)
+ const boughs=8
+ for(let i=0;i<boughs;i++){
+  const a=phase+i*2.4+rand()*.38,t=i/(boughs-1)
+  const base=trunk(.427+.573*t),len=(2.86-1.41*t+rand()*.95)*scale
+  const main=limb(base,a,len,(1.62+1.39*t+rand()*1.3)*scale,.164-.054*t,.033,10,8,.86,.71*(rand()-.5))
+  for(let j=0;j<5;j++){
+   const side=(j%2?1:-1),b=a+side*(j===4?.18:.53+rand()*.79)
+   const twig=limb(main(.32+j*.169),b,.76+.84*rand(),.65+1.26*rand(),.054-.004*j,.007,5,4,.29,.3*(rand()-.5))
+   for(let k=0;k<3;k++){
+    const c=b+(k-1)*.92,tip=twig(.42+.29*k)
+    const secondary=limb(tip,c,.34+rand()*.46,.16+rand()*.59,.021,.004,4,2,.18,.1*(rand()-.5))
+    const size=(1.13+.85*rand())*scale,shade=(.74+.28*rand()+.11*t)*(.83+.12*k)
+    frond(secondary(.24),c,.11+rand()*.67,size,shade)
+    frond(secondary(.81),c+side*(.74+rand()),-.28+rand()*1.29,size*.82,shade*1.12)
+    if(k===1)frond(twig(.21),c-side*.99,-.32+rand()*.52,size*.79,.78)
    }
   }
  }
- limb(0,.12,0,skew,ht,side,.305,.159,18,14)
- const wind=group(root,skew,ht,side)
- for(let i=0;i<7;i++){
-  const angle=i*2.4+rand()*.53,x1=cos(angle),z1=sin(angle)
-  const len=1.37+rand()*2.16,H=.52+rand()*2.84
-  limb(skew,ht-.24,side,x1*len,H+.25,z1*len,.119+rand()*.043,.037,10,7)
-  for(let j=-1;j<=1;j++){
-   const a=angle+j*.93,run=.75+rand()*.67,h=.68+rand()*1.42
-   const X=x1*len,Z=z1*len
-   limb(skew+X,ht+H-.08,side+Z,cos(a)*run,h,sin(a)*run,.049,.009,6,4)
-   for(let k=0;k<2;k++){
-    const t=rand()*PI+k*1.3,size=1.41+rand()*2.48,lean=.86+rand()*1.36
-    const y0=H-.15+k*.48+rand()*.41
-    const base=sprays.length/6
-    for(const [u,v] of [[0,1],[1,1],[1,0],[0,0]]){
-     const offset=(u-.5)*size
-     sprays.push(X+cos(t)*offset+cos(a)*lean*(1-v),y0+size*(1-v)*(.61+.21*k)+(1-v)*(u-.5)*sin(a*17+t)*1.29,
-      Z+sin(t)*offset+sin(a)*lean*(1-v),.001+.498*u,.001+.498*v,.77+.16*k-.14*v)
-    }
-    leaves.push(base,base+1,base+2,base,base+2,base+3)
-   }
-  }
- }
- mesh(root,wood,indices,grove,0xbccada)
- mesh(wind,sprays,leaves,grove,0x91b29b,262145)
+ mesh(root,wood,indices,grove,0x9faeb7)
+ mesh(wind,sprays,leaves,grove,0xa5b8bb,1)
  return wind
 }
 function plantBed(hedge,rand){
@@ -366,7 +410,7 @@ function street(root){
   street.visible=s>15
   if(!street.visible)return
   for(const flap of flags)flap(time)
-  for(const [i,tree] of trees.entries())tree.rotation.z=.017*sin(time*1.69+i)
+  for(const [i,tree] of trees.entries())tree.rotation.z=.006*sin(time*1.37+i)+.003*cos(time*2.93+i*3)
   for(const update of cars)update(s,time)
  }
 }
