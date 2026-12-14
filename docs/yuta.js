@@ -1,7 +1,7 @@
 // Meshy Rainbound Resolve. The same skin moves between the aisle and bench.
-import {group,tex,art,PI,smooth} from './engine.js?v=17'
-import {surfaceMesh} from './surface-mesh.js?v=17'
-import {rig} from './cast-rig.js?v=17'
+import {group,tex,art,PI,smooth} from './engine.js?v=18'
+import {surfaceMesh} from './surface-mesh.js?v=18'
+import {rig} from './cast-rig.js?v=18'
 const data=await surfaceMesh('passenger',true),albedo=tex(art.passenger)
 const {sin}=Math
 function response(sec,t){
@@ -17,7 +17,10 @@ export function makeYuta(site,shadow){
  const {suit}=rig(data,albedo,hip,chest,head,limbs,false,true)
  shadow(site,.265,.14,1.37,3.67)
  shadow(site,.27,.16,1.06,2.77)
- shadow(site,.607,.292,.25,.51)
+ for(const side of [-1,1]){
+  shadow(site,.267+.351*side,.225,.239,.332)
+  shadow(site,.267+.365*side,.269,.178,.175)
+ }
  return (time,sec,bench)=>{
   const parent=bench||site
   if(hip.parent!==parent)parent.add(hip)
@@ -29,9 +32,9 @@ export function makeYuta(site,shadow){
    for(const {side,arm,elbow,hand,thigh,shin,foot} of limbs){
     thigh.rotation.set(-1.49,0,.069*side)
     shin.rotation.x=1.503;foot.rotation.set(-.04,.112*side,0)
-    arm.rotation.set(-.337,0,.142*side)
-    elbow.rotation.set(-.932,.235*side,0,'YXZ')
-    hand.rotation.set(.845,-.84*side,.128*side)
+    arm.rotation.set(-.31,0,.089*side)
+    elbow.rotation.set(-1.047,-.247*side,0,'YXZ')
+    hand.rotation.set(.082,-.91*side,.019*side)
    }
    suit()
    return
@@ -46,8 +49,8 @@ export function makeYuta(site,shadow){
    thigh.rotation.set(-.037,.198*side,.061*side)
    shin.rotation.x=.077;foot.rotation.set(.228,.293*side,0)
    arm.rotation.set(.103,0,.342*side)
-   elbow.rotation.set(-.034,-.63*side,.029*side)
-   hand.rotation.set(.249,-.568*side,.026*side)
+   elbow.rotation.set(.033,-.63*side,.029*side)
+   hand.rotation.set(.018,-.568*side,.026*side)
   }
   suit(tap)
  }

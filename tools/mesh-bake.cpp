@@ -68,6 +68,43 @@ int main(int argc,char **argv){
     if(f>.5)for(int k=0;k<3;k++)
      output[t].c[k]=infection(infected,x,y,albedo.c[k],bump,k);
    }else if(passenger){
+    // Native 4096 UV atlas. The hand chart uses millimetres measured
+    // across the metacarpals, along the fingers and above the palm.
+    if(f>100){
+     float across=x,along=y,height=f-300;
+     auto bell=[](float a,float b){return expf(-a*a/(b*b));};
+     float warmth=smooth(9,34,albedo.c[0]-albedo.c[2])*smooth(84,156,albedo.c[0]);
+     if(warmth<.01)continue;
+     float dorsal=smooth(-14,10,height),fade=smooth(-165,-72,along);
+     float fold=0,ridge=0,bed=0,tip=0,root=0,joint=0;
+     const float axis[]={-48,-23,2,28,63},length[]={167,181,189,181,128};
+     for(int k=0;k<5;k++){
+      float l=length[k]-(skin<0&&k==0?3:0),u=along/l;
+      float line=axis[k]*(.61f+.39f*smooth(42,l,along))+(k==3?6*smooth(150,l,along):0)-(skin<0?1:0);
+      float h=across-line;
+      ridge+=(bell(h,3.1)*5-bell(h+4,2.5)*5)*bell(along-57,41)*dorsal;
+      float width=k==0?5.0f:k==4?7.f:5.7f;
+      float w=h/width,v=(l-along-9.8f)/6.2f;
+      float nail=smooth(1.28,.75,powf(fabsf(w),2.6)+powf(fabsf(v),2.5));
+      float back=smooth(-23,-11,height)*(k==4?.22:1);
+      bed+=nail*back;tip+=nail*smooth(-.4,-.86,v)*back;
+      root+=bell(v-.78+.17*w*w,.17)*bell(w,.99)*back;
+      for(float j:{.54f,.746f,.868f}){
+       float r=along-j*l+.024*h*h+1.05*sin(h*.35+k);
+       float span=bell(h,7.9f);
+       fold+=span*(bell(r,.81)+.54*bell(r+2.12,.65)+.44*bell(r-1.94,.58));
+       joint+=span*bell(r,6.4);
+      }
+     }
+     float pores=1.45f*sinf(6.92f*along+7.19f*across)*cosf(3.24f*height-4.9f*along);
+     for(int c=0;c<3;c++){
+      float old=albedo.c[c],tone=old*(c==0?.936f:c==1?.885f:.848f);
+      tone+=ridge-21*fold+(c==0?1:-8)*joint+pores+.86*bump;
+      tone+=bed*(c==0?14:8)+20*tip-23*root;
+      output[t].c[c]=clamp(old+warmth*fade*(tone-old),0.f,255.f);
+     }
+     continue;
+    }
     // Signed face coordinates in 0.4 mm increments. Shade across the UV
     // seams, while excluding wet bangs, the ear and underside of the jaw.
     float side=x>398?1:-1,ox=x;
@@ -78,13 +115,15 @@ int main(int argc,char **argv){
     x=side>0?(ox-441)/94:(351-ox)/99;
     y=d-(side>0?445:448);
     float k=clamp01(x),arc=4*k*(1-k);
-    float v=y-6+9*k-9*arc;
-    float blend=smooth(-.24,.02,x)*smooth(1.24,.99,x)*smooth(-44,-21,y)*smooth(48,23,y);
-    float shade=5*arc-20*bell(v+23,14)-8*bell(v+15,2.3)-15*bell(v-6,9)-10*k;
-    float strand=sin(122*k+v*.51f+side*2.1f)+.67f*sin(255*k+v*.28f);
-    float lash=bell(v,1.3+1.5*arc)*.86f+.22f*bell(v-1.6,3.9)
-       +smooth(.2,1.8,v)*smooth(9,2,v)*(.17f+.116f*strand);
-    lash=clamp01(lash)*smooth(-.03,.08,x)*smooth(1.02,.91,x);
+    float v=y-4+7*k-9*arc+.7f*sinf(k*5+side);
+    float blend=smooth(-.29,.03,x)*smooth(1.27,.98,x)*smooth(-45,-19,y)*smooth(46,19,y);
+    float strand=sin(133*k+v*.57f+side*2.1f)+.74f*sin(251*k+v*.33f);
+    float crease=bell(v+8+4*arc,1.9)*arc;
+    float shade=8*arc-24*bell(v+23,15)-12*crease-13*bell(v-4,6)-9*k
+               +4*bell(v-11,5)-6*bell(v-20,6);
+    float lash=bell(v,1.06f+.8f*arc)*(.64f+.14f*k)+.14f*bell(v-1.4,3.6)
+       +smooth(.25,1.4,v)*smooth(6+3*k,1.6,v)*(.156f+.112f*strand)*(.53f+k);
+    lash=clamp01(lash)*smooth(-.015,.12,x)*smooth(1.01,.84,x);
     float warm=smooth(1,22,albedo.c[0]-albedo.c[2]);
     float cheek=bell(a-100,51)*bell(d-526,44);
     float socket=bell(a-92,67)*bell(y-14,33);
@@ -93,11 +132,11 @@ int main(int argc,char **argv){
     float glint=bell(a-5,12)*bell(d-518,36)+bell(d-485,9)*bell(a-94,35);
     float brow=bell(a-88,71)*bell(y+53+.19*(a-93),13);
     for(int c=0;c<3;c++){
-     float old=albedo.c[c],lid=(c==0?189:c==1?143:124)+shade+bump*.37f+strand*.68f;
+     float old=albedo.c[c],lid=(c==0?177:c==1?132:110)+shade+bump*.64f+strand*.81f;
      float color=lid*(1-lash)+(25-4*c)*lash;
      float skinTone=old*(c==0?.934f:c==1?.923f:.918f)+bump*.34f;
-     skinTone+=-18*socket-14*nose+10*glint-18*brow+(c? -7:3)*cheek-(c?13:3)*lip;
-     float paint=old+warm*(skinTone-old);
+     skinTone+=-10*socket-8*nose+8*glint-13*brow+(c? -7:3)*cheek-(c?13:3)*lip;
+     float paint=old+warm*(skinTone-old)+warm*(c==1?2:-1);
      paint+=blend*(color-paint);
      output[t].c[c]=clamp(old+active*(paint-old),0.f,255.f);
     }

@@ -86,6 +86,8 @@ C head(C base,float x,float h,float z){
  C hair=C{base.r*.34f,base.g*.41f,base.b*.47f}+s*.33f;
  C neck=mix(hair,C{base.r*.78f,base.g*.71f,base.b*.682f}+s*.36f,skin);
  neck=neck*(1-.46f*g((h-1500)/23)*fade(116,68,z)*skin);
+ float collar=fade(1506,1469,h)*fade(18,53,z)*fade(15,38,a);
+ neck=mix(neck,hair,collar);
  if(z<31||a>82||h<1490||h>1694)return mix(base,neck,fade(1400,1470,h));
  float X=646+u*6.55f-6*fade(3,51,v)+.053f*v;
  float Y=475+v*7.14f-7*g(v/8.f)+.076f*u-8*fade(66,99,v);
@@ -94,7 +96,25 @@ C head(C base,float x,float h,float z){
  // source eyelid, stubble or nose crease out of the portrait.
  float locks=fade(1615,1634,h)+fade(41,55,a)*fade(1598,1619,h);
  float shade=1-.16f*fade(1619,1650,h)-.18f*fade(1525,1502,h);
+ // Compress the nostril cast shadow separately from the septum.
+ float nose=g(u/19)*g((v-40)/13);
+ X+=.67f*u*nose;
+ Y-=2.8f*nose;
  C face=scan(X,Y)*shade;
+ float bounce=g((v-43)/7.1f)*g(u/18)*fade(85,118,z);
+ face=face+C{28,20,17}*(bounce*(.42f+.58f*g(u/5.f)));
+ // Keep the overhanging curls dark even if the original scan assigned
+ // them skin. The UV under the locks transitions at the hairline.
+ float fringe=fade(126,139,z+.21f*a)*fade(1610,1637,h);
+ float temple=fade(47,64,a)*fade(1595,1630,h)*fade(52,96,z);
+ float crown=fade(1661,1681,h)*fade(49,99,z);
+ C black=C{13,15,22}+(s*.29f+2.5f*sin(u*1.16f+h*.4f));
+ float wet=sat(fringe+temple+crown)*skin;
+ neck=mix(neck,black,wet);
+ edge*=1-wet;
+  float front=fade(1631,1646,h-0.46f*(u-20))*fade(4,12,u)*fade(49,34,u)*fade(121,136,z);
+ neck=mix(neck,black,front);
+ edge*=1-front;
  return mix(neck,face,edge*(1-sat(locks)*(1-skin)));
 }
 struct Point{float u,v,x,h,z;};

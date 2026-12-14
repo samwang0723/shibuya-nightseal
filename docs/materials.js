@@ -1,4 +1,4 @@
-import {packPixels,readStrip} from './texture-worker.js?v=17'
+import {packPixels,readStrip} from './texture-worker.js?v=18'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -20,6 +20,9 @@ const avenue=['keyaki','oda','sky','infected-suited','surfaces','cast']
 const variants=['infected-female','infected-overalls']
 const gpuStreet=[...street,...variants,'hero'],gpuBattle=[...battle,...variants]
 const gpuAvenue=[...avenue.map(x=>x==='surfaces'?'grove':x),'sedan','officer',...variants,'paving','showcase','lacquer','hall']
+const battleRoad=[...gpuAvenue.slice(0,-1),'mudra']
+const motorRoad=[...battleRoad.filter(name=>name!=='sedan'),'traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
+const roadCPU=avenue.map(x=>x==='surfaces'?'mudra':x)
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function fetchArt(name){
@@ -27,7 +30,7 @@ function fetchArt(name){
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),45000)
   try{
-   const r=await fetch('./art/'+(name==='hero'||name.startsWith('infected-')?'chapter01/':['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03/':name==='lock'||name==='satsuki'||name==='cast'||name==='passenger'||name==='oda'||name==='officer'?'chapter02/':'4k/')+name+'.webp?v=17',{signal:controller.signal})
+   const r=await fetch('./art/'+(name==='hero'||name.startsWith('infected-')?'chapter01/':name.startsWith('traffic-')||['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03/':name==='lock'||name==='satsuki'||name==='cast'||name==='passenger'||name==='oda'||name==='officer'?'chapter02/':'4k/')+name+'.webp?v=18',{signal:controller.signal})
    if(!r.ok)throw Error(name+' unavailable')
    return await r.blob()
   }finally{clearTimeout(timeout)}
@@ -37,7 +40,7 @@ function fetchArt(name){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=17',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=18',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight)=>{
   if(!worker)return null
@@ -153,7 +156,8 @@ export function stream(api,memory,entries,gpu){
   }else if(residents.length>selected.length)residents.length=selected.length
   target=selected
   const order=selected===gpuTrain?[7,3,4,5,0,2,1,6]
-   :selected===gpuAvenue?[13,7,6,0,4,11,10,12,3,1,8,9,2,5]
+   :selected===motorRoad?[13,14,15,16,12,6,0,4,10,9,11,3,1,7,8,2,5]
+   :(selected===gpuAvenue||selected===battleRoad)?[13,7,6,0,4,11,10,12,3,1,8,9,2,5]
    :selected===gpuStreet?[8,1,3,6,7,2,4,5,0]
    :selected===gpuBattle?[1,3,6,7,2,4,5,0]
    :selected===gpuArrival?[7,6,1,0,2,4,3,5]
@@ -174,6 +178,6 @@ export function stream(api,memory,entries,gpu){
  function prefetch(){
   for(let name of new Set([...battle,...shop,...platform]))fetchArt(name)
  }
- return {area,avenue:()=>select(gpu()?gpuAvenue:avenue),prefetch,onTrain:()=>{fetchArt('oda');if(gpu())fetchArt('officer');select(gpu()?gpuTrain:inTrain)},arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),
+ return {area,road:traffic=>select(gpu()?(traffic?motorRoad:battleRoad):roadCPU),avenue:()=>select(gpu()?gpuAvenue:avenue),prefetch,onTrain:()=>{fetchArt('oda');if(gpu())fetchArt('officer');select(gpu()?gpuTrain:inTrain)},arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),
   get revision(){return batch},get ready(){return ready},get total(){return target.length},get loaded(){return target.length-pending}}
 }

@@ -1,10 +1,10 @@
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
-import {locomotion} from './oda-motion.js?v=17'
-import {rig,wrist} from './cast-rig.js?v=17'
-import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=17'
-import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=17'
-import {surfaceMesh} from './surface-mesh.js?v=17'
+import {locomotion} from './oda-motion.js?v=18'
+import {rig,wrist} from './cast-rig.js?v=18'
+import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=18'
+import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=18'
+import {surfaceMesh} from './surface-mesh.js?v=18'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
@@ -62,7 +62,7 @@ export function officer(parent){
   leg.foot.rotation.x=c
  }
  function follow(path,time){
-  const {t,raise,fall,slump,kick,tired,turn,run,drive:effort,breath,lean,along,lane,y,incline,angle,flash}=partnerFrame(path,time)
+  const {t,raise,fall,slump,kick,tired,turn,run,drive:effort,breath,lean,along,localX,lane,y,incline,angle,flash}=partnerFrame(path,time)
   // Use a continuous sole offset along a flight. Snapping the hip to
   // each riser would add an abrupt 16.6 cm jump on top of the clip.
   const floor=incline>.001?.5*incline*.326/.88:ground(along)-y
@@ -70,7 +70,7 @@ export function officer(parent){
   const stride=gait(along,0,false,true)
   const {beat,sway}=stride,brace=smooth((fall-.37)/.59),sink=sin(PI*fall)
   const height=lerp(.955+ground(along)-y,.196,fall)
-  body.position.set(along,y,lane);body.rotation.y=angle
+  body.position.set(localX,y,lane);body.rotation.y=angle
   contact.visible=incline<.001
   contact.position.y=ground(along)-y+.011
   contact.opacity=.71+.27*fall
@@ -82,7 +82,7 @@ export function officer(parent){
   head.rotation.set(-lean*.82+.024*breath+.34*slump+.13*tired-.27*smooth((t-8)/2)*fall,
    -.117*beat+.185*raise+.17*turn+.39*sin(time*1.7)*(1-run)*(1-tired),-.095*slump-.024*breath,'YXZ')
   prop.visible=raise>.31
-  const age=t-max(-10,...shots.filter(start=>start<=t))
+  const age=path.wave?.since??(t-max(-10,...shots.filter(start=>start<=t)))
   const drift=smooth(age/.72)
   flare.opacity=.64*flash
   spark.opacity=1.56*flash

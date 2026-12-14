@@ -10,7 +10,7 @@ export const stage=s=>s<flights[0]?'z02':s<12?'upstairs':s<18?'ticket':s<top?'hi
 export function walk(p,forward,right,yaw,dt,sprint=false){
  const stair=max(...flights.map(d=>ease((p.s+4.36-d)/1.28)*ease((d+stairs*tread-p.s+1)/2.61)))
  const v=dt*(sprint?4.16-1.86*stair:2.05-.66*stair)/max(1,Math.hypot(forward,right)),last=p.s
- p.s=max(-.44,min(finish,last+(forward*cos(yaw)+right*sin(yaw))*v))
+ p.s=max(p.fourth?escapeEnd:-.44,min(roadLimit(p),last+(forward*cos(yaw)+right*sin(yaw))*v))
  if(!p.safe)p.s=min(p.s,ambush)
  const width=p.s>top+1.9?1.35:abs(p.s-14.69)<1.11?.26:p.s>4.6?.842:1.05
  p.x=max(-width,min(width,p.x+(right*cos(yaw)-forward*sin(yaw))*v))
@@ -30,9 +30,12 @@ export function streetAction(t){
 // Independent progress, measured in metres along the path. Reaching
 // the checkpoint never advances the player's encounter on its own.
 export const leadStart=3.08,checkpoint=ambush+leadStart,lookout=finish+3.51
+function guideGoal(p){
+ return p.safe?roadLimit(p)+(p.extended&&!p.cleared?2.3:3.51):checkpoint
+}
 export function advanceGuide(p,dt){
  if(p.fight>=0)return
- const goal=p.safe?lookout:checkpoint
+ const goal=guideGoal(p)
  const s=p.guide??leadStart
  const slope=flights.reduce((k,a)=>max(k,ease((s-a+1.2)/1.2)*ease((a+stairs*tread+.95-s)/.95)),0)
  const speed=(4.21-1.86*slope)*(.26+.74*ease((goal-s)/1.28))
@@ -44,21 +47,31 @@ export function advanceGuide(p,dt){
 export function partnerFrame(p,time){
  const t=p.fight,active=t>=0
  const a=streetAction(t)
+ const wave=p.wave
+ if(wave){
+  a.raise=ease(wave.time/.46)
+  a.flash=1-ease(wave.since/.14)
+  a.kick=Math.exp(-13*wave.since)
+ }
  const {fall,turn,tired,raise,slump,kick}=a
  const breath=sin(time*2.91+.92*max(0,t)*tired)*(1+.7*tired)
- const stop=p.safe?lookout:checkpoint
- const base=active?checkpoint:p.safe?checkpoint+.43:leadStart
+ const stop=guideGoal(p)
+ const base=active?checkpoint:p.cleared?barricade+2.3:p.safe?checkpoint+.43:leadStart
  const along=active?base+.43*ease(t/.44):min(stop,max(base,p.guide??base))
  const rest=active?0:ease((stop-along)/1.46)
  const run=rest*ease((along-base)/.86)
  const s=along-leadStart
  const x=1.97+.57*sin(s*.35+.2)*(1-ease((s-8)/5))+.57*ease((s-16)/5)-.61*ease((s-27)/3)
+ const road=ease((along-finish)/12)
+ const flank=ease((along-bendEnd)/9)*(1-ease((along-barricade-2.3)/7))
+ const offset=(-.13+.24*sin(s*.53))*(1-flank)-1.78*flank
  const lane=x-1.11*turn+.32*fall-(p.safe&&!active?1.11*(1-ease((s-ambush-.43)/6)):0)
+ const point=avenuePoint(along,(lane-2.01)*(1-road)+offset*road)
  const y=elevation(along),incline=elevation(along+.44)-elevation(along-.44)
- const angle=PI*.5+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-12.04)/1.37)):p.safe?0:.09*cos(s*.35)*run)
+ const angle=PI*.5+heading(along)-(wave?.244:0)+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-12.04)/1.37)):p.safe?0:.09*cos(s*.35)*run)
  const drive=run
  const lean=.046+(.236+.18*incline)*drive+.073*raise+.022*breath+.29*tired-.57*fall+.31*slump+.43*sin(PI*fall)
- return {...a,active,t,run,drive,breath,lean,along,lane,y,incline,angle}
+ return {...a,active,t,run,drive,breath,lean,along,localX:-point.z,lane:point.x,y,incline,angle}
 }
 
 // Gait coordinates measure alternating steps. Integer boundaries coincide
@@ -137,4 +150,19 @@ export function bendLeg(ahead,drop,toe,a=.436,b=.399){
  const hip=-Math.atan2(ahead,drop)-Math.acos((a*a+r*r-b*b)/(2*a*r))
  const knee=Math.acos((r*r-a*a-b*b)/(2*a*b))
  return [hip,knee,toe-hip-knee]
+}
+
+// Continue in metres of arc length. The pavement and the centre of the
+// perpendicular road meet tangentially at both ends of this quarter turn.
+export const radius=10,corner=finish+radius,bendEnd=finish+radius*PI/2
+export const barricade=bendEnd+8,escapeEnd=bendEnd+39,roppongiEnd=bendEnd+55
+export const heading=s=>-min(PI/2,max(0,(s-finish)/radius))
+export function avenuePoint(s,offset=0){
+ if(s<=finish)return {x:2.01+offset,z:-s}
+ const angle=-heading(s),r=radius-offset
+ return {x:2.01+radius-r*cos(angle)+max(0,s-bendEnd),z:-finish-r*sin(angle)}
+}
+export function roadLimit(p){
+ if(!p.extended)return finish
+ return p.fourth?roppongiEnd:p.cleared?escapeEnd:barricade
 }

@@ -73,6 +73,7 @@ void main(){
  }
  float m=(flags & 16)!=0?0.:min(.88,1.-1./(1.+d*d*fog));
  vec3 c=sampleColor.rgb*vTint.rgb;
+
  if((flags&16384)!=0){
   vec2 screen=gl_FragCoord.xy/resolution;
   float rough=sampleColor.b-1.22*sampleColor.r;
@@ -112,6 +113,7 @@ void main(){
    // response continuously at the hairline, visor, collar and wrists.
    float skin=smoothstep(.01,.13,sampleColor.r-sampleColor.b);
    float fill=smoothstep(-.57,1.,key);
+   if((flags&524288)!=0)fill=.34+.66*fill;
    float fibre=pow(gloss,39.)+.26*pow(gloss,8.);
    vec3 cloth=c*(.75+.51*fill)+vec3(.059,.083,.118)*fibre+vec3(.1,.15,.19)*rim;
    vec3 face=c*mix(vec3(.56,.56,.65),vec3(1.06,1.03,1.01),fill)
@@ -122,10 +124,11 @@ void main(){
    // Her portrait already has nose and lip occlusion. Lift only the
    // bounce term so inclining the head cannot put a stripe on her jaw.
    if((flags&65536)!=0)fill=.61+.39*fill;
-   float oils=.55+sampleColor.r*.43;
+   if((flags&2097152)!=0)fill=.43+.57*fill;
+   float oils=(.55+sampleColor.r*.43)*((flags&2097152)!=0?.48:1.);
    c*=mix(vec3(.56,.56,.65),vec3(1.13,1.105,1.09),fill);
    c+=vec3(.13,.109,.095)*(pow(gloss,36.)*.52+pow(gloss,117.)*.52)*oils;
-   c+=vec3(.12,.2,.29)*rim;
+   c+=vec3(.12,.2,.29)*rim*((flags&2097152)!=0?.45:1.);
   }else if((flags&512)!=0){
    c*=.64+.56*smoothstep(-.56,1.,key);
    c+=vec3(.089,.117,.145)*(pow(gloss,38.)+.36*pow(gloss,8.));

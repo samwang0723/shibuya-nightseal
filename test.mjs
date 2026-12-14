@@ -227,7 +227,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading switches between street, train and avenue textures, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','lacquer','hall']
+ const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','lacquer','hall','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -268,6 +268,11 @@ test('staged loading switches between street, train and avenue textures, does no
  assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','lock']))
  s.arrive();await ready(8);assert(levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
  s.avenue();await ready(14);assert(levels.has('hall')&&levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
+ s.road(false);await ready(14);assert(levels.has('sedan')&&levels.has('mudra'))
+ s.road(true);await ready(17)
+ assert(!levels.has('sedan')&&names.slice(-4).every(name=>levels.has(name)))
+ s.road(false);await ready(14)
+ assert(levels.has('sedan')&&names.slice(-4).every(name=>!levels.has(name)))
  s.area(5,true);s.area(0);await ready(9)
  assert.deepEqual(levels,new Set([...names.slice(0,8),'hero']))
 })
@@ -902,4 +907,85 @@ test('transparent foliage never inherits opaque pixels from a previous strip',()
  for(let y=0;y<2;y++)packPixels(readStrip(ctx,leaves,y,1,1,2),texels,y,2)
  assert(texels[0]>0)
  assert.equal(texels[1],0)
+})
+
+import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize,maxAssists} from './docs/wave.js'
+import {avenuePoint,heading,bendEnd,barricade,escapeEnd,roppongiEnd} from './docs/avenue-path.js'
+test('road bends to the right and the encounter gates both exits',()=>{
+ const p={s:endOfWalk,x:0,distance:0,safe:true,extended:true,fight:-1,guide:checkpoint}
+ assert(heading(p.s)===0)
+ for(let i=0;i<500;i++){
+  const prev=avenuePoint(p.s)
+  ascend(p,1,0,0,.025,true);advanceGuide(p,.025)
+  const point=avenuePoint(p.s)
+  assert(Math.hypot(point.x-prev.x,point.z-prev.z)<=.104001)
+ }
+ assert.equal(p.s,barricade)
+ assert.equal(heading(p.s),-Math.PI/2)
+ assert.equal(avenuePoint(p.s).z,avenuePoint(bendEnd).z)
+ assert.equal(p.guide,barricade+2.3)
+ const partner=partnerFrame(p,0)
+ assert(partner.localX> -avenuePoint(p.s).z+1.5)
+ p.cleared=true
+ for(let i=0;i<200;i++)ascend(p,1,0,0,.05,true)
+ assert.equal(p.s,escapeEnd)
+ p.fourth=true
+ for(let i=0;i<200;i++)ascend(p,1,0,0,.05,true)
+ assert.equal(p.s,roppongiEnd)
+})
+test('twenty identities share a single count and a seal cannot be stolen by an assist',()=>{
+ const w=newWave()
+ assert.equal(w.enemies.length,20)
+ assert.equal(totalDown(w),0)
+ const locked=reserveTarget(w)
+ assert.equal(locked,reserveTarget(w))
+ let last=0
+ for(let n=0;n<6000;n++){
+  const victim=advanceWave(w,.01)
+  if(!victim)continue
+  assert.notEqual(victim,locked)
+  assert(w.time-last>=1.999&&w.time-last<=4.011)
+  last=w.time
+ }
+ assert.equal(w.oda,maxAssists)
+ assert.equal(w.oda,12)
+ assert.equal(resolveSeal(w),locked)
+ assert.equal(resolveSeal(w),null)
+ while(totalDown(w)<waveSize){
+  assert(reserveTarget(w));assert(resolveSeal(w))
+ }
+ assert.equal(w.hero,8)
+ assert(w.enemies.every(e=>e.by&&Number.isFinite(e.died)))
+ assert.equal(reserveTarget(w),null)
+ assert.equal(totalDown(newWave()),0)
+})
+test('Oda leaves the last enemy for the player even after fast answers',()=>{
+ const w=newWave()
+ for(let i=0;i<19;i++){reserveTarget(w);resolveSeal(w)}
+ for(let i=0;i<500;i++)assert.equal(advanceWave(w,.02),null)
+ assert.equal(totalDown(w),19)
+ reserveTarget(w);resolveSeal(w)
+ assert.equal(totalDown(w),20)
+})
+
+test('parked models have two grounded LODs with valid UV references and triangle indices',()=>{
+ for(const [kind,length] of Object.entries({van:3.79,sedan:4.79,kei:3.4,taxi:4.43})){
+  let previous=Infinity
+  for(const suffix of ['','-far']){
+   const data=readFileSync('docs/traffic-'+kind+suffix+'.bin')
+   const n=data.readUInt32LE(0),start=8+12*n
+   assert.equal(data.readUInt32LE(4),1)
+   const positions=new Float32Array(data.buffer,data.byteOffset+8,n*3)
+   const x=positions.filter((_,i)=>i%3===0),y=positions.filter((_,i)=>i%3===1)
+   assert(Math.abs(Math.min(...y))<.02)
+   assert(Math.abs(Math.max(...x)-Math.min(...x)-length)<.05)
+   const corners=data.readUInt32LE(start+4),indices=data.readUInt32LE(start+8)
+   assert(corners>0&&corners<65536&&indices>0&&indices<previous&&indices%3===0)
+   previous=indices
+   const uv=start+12,tri=uv+6*corners
+   assert.equal(data.length,Math.ceil((tri+2*indices)/4)*4)
+   for(let j=uv;j<tri;j+=6)assert(data.readUInt16LE(j)<n)
+   for(let j=tri;j<tri+2*indices;j+=2)assert(data.readUInt16LE(j)<corners)
+  }
+ }
 })

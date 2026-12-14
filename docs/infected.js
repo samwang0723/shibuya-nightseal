@@ -1,9 +1,9 @@
 // Native Meshy walking clips. Keep the different hierarchies and bind
 // matrices intact, including finger chains and the extra suit joints.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {group,flat,light,glow,art,tex,clamp,smooth} from './engine.js?v=17'
-import {surfaceMesh,buildSurface} from './surface-mesh.js?v=17'
-import {SKIN,CLOTH} from './finish.js?v=17'
+import {group,flat,light,glow,art,tex,clamp,smooth} from './engine.js?v=18'
+import {surfaceMesh,buildSurface} from './surface-mesh.js?v=18'
+import {SKIN,CLOTH} from './finish.js?v=18'
 const {sin,cos,max}=Math
 function skeleton(read){
  const [n,frames]=read(Uint32Array,2)
@@ -13,8 +13,9 @@ function skeleton(read){
 }
 const source=await Promise.all(['suited','female','overalls'].map(tag=>surfaceMesh('infected-'+tag,skeleton)))
 const textures=['suited','female','overalls'].map(tag=>tex(art['infected-'+tag]))
-export function zombie(type){
- const data=source[type],{rest,skin,count}=data
+const distant=await Promise.all(['suited','female','overalls'].map(tag=>surfaceMesh('wave-'+tag,skeleton)))
+export function zombie(type,far=false){
+ const data=(far?distant:source)[type],{rest,skin,count}=data
  const {n,frames,drivers,parents,points,inverse,clip}=data.clip
  const [hip,spine,head,right,elbowR,left,elbowL]=drivers
  const p=group(),body=group(p)

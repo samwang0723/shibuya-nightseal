@@ -1,18 +1,18 @@
-import {opening,entranceEnd} from './prologue.js?v=17'
-import {witness} from './witness.js?v=17'
-import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=17'
-import {evacuate} from './crowd.js?v=17'
-import {t,localize} from './locale.js?v=17'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=17'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=17'
-import {environment} from './city.js?v=17'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=17'
-import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=17'
-import {phone} from './phone.js?v=17'
-import {hands,zombie} from './actors.js?v=17'
-import {ritual,layers,flashColors} from './ritual.js?v=17'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=17'
-import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=17'
+import {opening,entranceEnd} from './prologue.js?v=18'
+import {witness} from './witness.js?v=18'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=18'
+import {evacuate} from './crowd.js?v=18'
+import {t,localize} from './locale.js?v=18'
+import {view,cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=18'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=18'
+import {environment} from './city.js?v=18'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=18'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=18'
+import {phone} from './phone.js?v=18'
+import {hands,zombie} from './actors.js?v=18'
+import {ritual,layers,flashColors} from './ritual.js?v=18'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=18'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=18'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -72,17 +72,17 @@ function stateTo(s){
  release();renderNeeded=true
 }
 function refreshCount(){
- const n=clampTotal(total.value);$('unit').textContent=t(n===1?'single':'unit');$('max').textContent=duel?10:n;$('less').disabled=n<=1;$('more').disabled=n>=81
+ const n=clampTotal(total.value);$('unit').textContent=t(n===1?'single':'unit');$('max').textContent=route?.wave?waveSize:duel?10:n;$('less').disabled=n<=1;$('more').disabled=n>=81
 }
 function counter(v){total.value=clampTotal(v);refreshCount();save()}
 function update(){
- $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=run.done
+ $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=route?.wave?totalDown(route.wave):run.done
 }
 function reset(){
- if(route){leaveAvenue();route=null;frames=cost=0;resize();show('goOut',false);history.replaceState(null,'',location.pathname+'?v=17')}
+ if(route){document.body.classList.remove('horde');show('chapterFour',false);leaveAvenue();route=null;frames=cost=0;resize();show('goOut',false);history.replaceState(null,'',location.pathname+'?v=18')}
  duelMode(false);trainRun=null;caption()
  cue('railsOff')
- if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=17')}
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=18')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -207,7 +207,7 @@ $('reset').onclick=()=>{resume();reset()}
 $('less').onclick=()=>{counter(+total.value-1);cue('tap')}
 $('more').onclick=()=>{counter(+total.value+1);cue('tap')}
 total.onfocus=()=>total.select();total.onchange=()=>counter(total.value);total.oninput=refreshCount
-$('start').onclick=start;$('again').onclick=()=>{if(duel&&state==='lost')retryDoor();else reset()}
+$('start').onclick=start;$('again').onclick=()=>{if(route?.wave)beginWave();else if(duel&&state==='lost')retryDoor();else reset()}
 function select(n){
  if(!['ready','hunt','attack','quiz'].includes(state)||paused)return
  unlock();if(n!==spell){transition=.48;cue('tap')}
@@ -216,7 +216,7 @@ function select(n){
 }
 spellButtons.forEach((o,i)=>o.onclick=()=>select(i))
 function questionText(){
- $('qnum').textContent=t('question',{i:run.done+1,n:run.problems.length})
+ $('qnum').textContent=route?.wave?t('waveScore',{h:route.wave.hero,o:route.wave.oda}):t('question',{i:run.done+1,n:run.problems.length})
 }
 function updateTime(force=false){
  const n=Math.ceil(timer.remaining)
@@ -229,6 +229,11 @@ function updateTime(force=false){
  $('timebar').firstElementChild.style.transform='scaleX('+(timer.remaining/timer.duration)+')'
 }
 function receiveHit(reason){
+ const w=route?.wave
+ if(w){
+  w.attacker=w.enemies.filter(e=>!e.by).sort((a,b)=>a.depth-b.depth)[0]
+  w.hitAt=w.time
+ }
  hitText=reason;update();damage=0
  capture()
  stateTo(run.hp?'strike':'bite')
@@ -262,7 +267,10 @@ function submitAnswer(v){
  if(good===undefined)return
  if(!good){receiveHit('wrong');return}
  update()
- if(duel)target.set(boarding(finalTime).x+.1,.097+floorAt(player.x),doorZ-womanAt+reachZ)
+ if(route?.wave){
+  const e=reserveTarget(route.wave),origin=avenuePoint(barricade)
+  target.set(origin.x+e.depth,0,origin.z+e.side)
+ }else if(duel)target.set(boarding(finalTime).x+.1,.097+floorAt(player.x),doorZ-womanAt+reachZ)
  else{
   if(run.unlocked)materials.clear()
   target.copy(enemy.p.position)
@@ -427,12 +435,13 @@ function finish(win){
 }
 $('speech').onclick=()=>{if(state==='echo'&&!paused&&!orient.matches){caption();finish(true)}}
 function resultText(win){
+ show('teaser',!route?.wave)
  show('third',duel&&win)
  $('teaser').textContent=t(duel?'repeatTrain':'preview')
- $('again').textContent=t(duel?(win?'toStart':'retryFight'):'again')
+ $('again').textContent=t(route?.wave?'retryFight':duel?(win?'toStart':'retryFight'):'again')
  $('endPlace').textContent=t(duel?(win?'stationArrival':'redWoman'):win?'aboard':'street')
  $('outcome').textContent=t(win?(duel?'sealed':'win'):'lost')
- $('report').textContent=t('report',{d:run.done,n:run.problems.length,e:run.errors,a:run.timeouts})
+ $('report').textContent=route?.wave?t('waveScore',{h:route.wave.hero,o:route.wave.oda}):t('report',{d:run.done,n:run.problems.length,e:run.errors,a:run.timeouts})
 }
 function nextMob(){
  clock=0;enemy.p.visible=false
@@ -547,24 +556,27 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=17'
-import {advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=17'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=18'
+import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=18'
+import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=18'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'
  show('route',state==='avenue')
  show('goOut',start||end)
  $('goOut').textContent=t(end?'toStart':'third')
- $('location').textContent=t(signAt(route.s))
+ $('location').textContent=t(route.fourth?'fourth':route.wave?'hordeName':signAt(route.s))
+ document.body.classList.toggle('horde',!!route.wave)
+ show('chapterFour',state==='crossfade')
  $('world').setAttribute('aria-label',t('third'))
- $('objective').textContent=t(route.safe?'keepGoing':route.s>=top?'followOda':'takeA2')
+ $('objective').textContent=t(route.fourth?'reachCrossing':route.cleared?'clearedRoad':route.safe?(route.s>=bendEnd?'roadMid':'turnRight'):route.s>=top?'followOda':'takeA2')
  $('guide').textContent=t(auto?'stop':'guide')
 }
 function toStreet(ready=false){
  if(!ready){unlock();cue('railsOff')}
  duelMode(false);caption()
  lookX=lookY=damage=clock=bob=yaw=0;pitch=-.148;auto=false
- route={s:0,x:0,guide:leadStart,distance:0,pace:0,fight:-1,safe:false,age:0}
+ route={extended:true,s:0,x:0,guide:leadStart,distance:0,pace:0,fight:-1,safe:false,age:0}
  frames=cost=raiseAfter=0
  materials.avenue();prepareSpeech(['follow','hide','knees','keepup'])
  stateTo(ready?'meet':'avenue');streetText()
@@ -573,10 +585,49 @@ function toStreet(ready=false){
 }
 $('third').onclick=()=>toStreet()
 $('goOut').onclick=()=>{if(state==='avenueEnd')reset();else toStreet()}
-function avenueTick(dt){
+function beginWave(){
+ const p=route
+ p.wave=newWave();p.x=0;p.pace=0;p.s=barricade
+ run=new Run(waveSize);auto=false;clock=transition=damage=0;shownSpell=spell
+ caption();stateTo('rush');streetText();refreshCount();update();cue('groan')
+}
+function waveTick(dt,realDt){
+ if(state==='lost')return
+ const w=route.wave
+ if(advanceWave(w,dt)){
+  cue('cover');update()
+  if(state==='quiz')questionText()
+ }
+ const aim=state==='cast'?atan(player.x-target.x,player.z-target.z):-PI/2
+ yaw+=atan(sin(aim-yaw),cos(aim-yaw))*Math.min(1,dt*6)
+ pitch+=(-.086-pitch)*Math.min(1,dt*6)
+ if(state==='rush'&&age>=1.8)ask()
+ else if(state==='cast'){
+  clock=age*1.15
+  if(clock>=.91&&clock-dt*1.15<.91)cue('launch',spell)
+  if(clock>=1.31&&w.locked){resolveSeal(w);update();cue('hit',spell)}
+  if(clock>=2.36){
+   clock=0
+   if(totalDown(w)===waveSize){
+    route.cleared=true;route.wave=null;lookY=0
+    yaw=-PI/2;stateTo('avenue');streetText();cue('win')
+   }else ask()
+  }
+ }else advanceQuestion(dt,realDt)
+}
+function avenueTick(dt,realDt){
  const p=route
  p.age+=dt
  audioState(false,1-smooth((p.s-20.5)/4.45))
+ if(p.wave){waveTick(dt,realDt);return}
+ if(state==='crossfade'){
+  if(age>=.9&&!p.fourth){
+   p.fourth=true;p.s=escapeEnd;p.guide=p.s+3.08;p.x=0;p.pace=0
+   yaw=-PI/2;pitch=.036;lookY=0;streetText()
+  }
+  if(age>=3.35){stateTo('avenue');streetText()}
+  return
+ }
  if(state==='avenue'){
   advanceGuide(p,dt)
   const turn=+keys.has('arrowleft')-keys.has('arrowright')
@@ -586,25 +637,31 @@ function avenueTick(dt){
   if(auto&&(drag||turn||dx||dy))auto=false
   yaw+=turn*dt*1.95
   const slope=(elevation(p.s+3.4)-elevation(p.s))/3.4
-  if(!drag&&(!lookY||auto))pitch+=(-.149+slope*.857+.14*smooth((p.s-22)/2.7)-pitch)*Math.min(1,dt*6.8)
+  if(!drag&&(!lookY||auto))pitch+=((p.fourth?-.109:-.149)+slope*.857+.14*smooth((p.s-22)/2.7)-pitch)*Math.min(1,dt*6.8)
   if(auto){
    // On leaving A2, glance across the crossing, then toward the storefronts.
-   const glance=.71*smooth((p.s-23)/4)*(1-smooth((p.s-27)/4))-.27*smooth((p.s-37)/4)*(1-smooth((p.s-42)/4))
+   const glance=heading(p.s)+.71*smooth((p.s-23)/4)*(1-smooth((p.s-27)/4))-.27*smooth((p.s-37)/4)*(1-smooth((p.s-42)/4))
    yaw-=atan(sin(yaw-glance),cos(yaw-glance))*Math.min(1,dt*6)
-   dy=cos(yaw)+p.x*sin(yaw);dx=sin(yaw)-p.x*cos(yaw)
+   const relative=yaw-heading(p.s)
+   dy=cos(relative)+p.x*sin(relative);dx=sin(relative)-p.x*cos(relative)
   }
   // A full push on the mobile stick has the same effect as Shift.
   const sprint=auto||keys.has('shift')||Math.hypot(moveX,moveY)>.78
-  const old=p.distance,s=p.s,encounter=strideAlong(p,dy,dx,yaw,dt,sprint)
+  const old=p.distance,s=p.s,encounter=strideAlong(p,dy,dx,yaw-heading(s),dt,sprint)
+  if(!auto)yaw+=heading(p.s)-heading(s)
   p.pace=lerp(p.pace,clamp((p.distance-old)/Math.max(.00001,dt*3.1)),Math.min(1,dt*10))
   if(Math.floor(gaitClock(s))!==Math.floor(gaitClock(p.s)))cue('step')
   if(p.s>=14.51&&s<14.51)cue('gate')
   if(encounter&&p.guide>=checkpoint){
    p.fight=0;stateTo('cover');caption('standBack',3.24,'hide');cue('groan')
-  }else if(p.s>=endOfWalk){
-   stateTo('avenueEnd');auto=false;caption('nextPart',99)
+  }else if(p.s>=barricade&&!p.cleared&&p.guide>=barricade+2.3){
+   beginWave()
+  }else if(p.s>=escapeEnd&&p.cleared&&!p.fourth){
+   stateTo('crossfade');caption()
+  }else if(p.fourth&&p.s>=roppongiEnd){
+   stateTo('avenueEnd');auto=false;caption('crossingEnd',99)
   }
-  if(state!=='avenue'||wasAuto!==auto||signAt(s)!==signAt(p.s))streetText()
+  if(state!=='avenue'||wasAuto!==auto||(s>=bendEnd)!==(p.s>=bendEnd)||signAt(s)!==signAt(p.s))streetText()
  }else if(state==='cover'){
   const t=p.fight+=dt
   const at=q=>t>=q&&t-dt<q
@@ -617,7 +674,7 @@ function avenueTick(dt){
   pitch+=(-.15-.122*collapse+.114*returning-pitch)*Math.min(1,dt*5.6)
   p.x=lerp(p.x,0,Math.min(1,dt*4.36))
   if(t>=recovery){
-   p.safe=true;p.guide=checkpoint+.43;p.fight=-1;p.pace=0;lookY=0
+   materials.road();p.safe=true;p.guide=checkpoint+.43;p.fight=-1;p.pace=0;lookY=0
    stateTo('avenue');streetText()
   }
  }
@@ -626,36 +683,25 @@ function avenueDraw(){
  const p=route,walking=p.fight<0?p.pace:0
  const beat=PI*gaitClock(p.s)
  const bump=.026*walking*Math.sin(beat*2)
- player.set(2.01+p.x,1.565+elevation(p.s)+bump,-p.s)
+ const point=avenuePoint(p.s,p.x)
+ player.set(point.x,1.565+elevation(p.s)+bump,point.z)
  const act=onAvenue(p,elapsed,mobs,yaw)
  cam.rotation.set(pitch+.012*act.kick,yaw,.009*walking*sin(beat),'YXZ')
- paint(elapsed,act.flash*.082,[255,188,104],0,p.s<top-.12,false,null,true)
- layers(elapsed,0,0,p.s>top+.08,target)
+ view.visible=!!p.wave&&state!=='lost'
+ if(view.visible){
+  phone(null)
+  hands(elapsed,shownSpell,clock,0,state==='quiz'?.55:0,damage,sin(transition/.48*PI)**2)
+ }
+ const flash=ritual(clock,spell,target)
+ paint(elapsed,flash||act.flash*.082,flash?flashColors[spell]:[255,188,104],damage,p.s<top-.12,false,null,true)
+ layers(elapsed,clock,spell,p.s>top+.08,target)
+ if(state==='crossfade'){
+  ctx.save();ctx.globalAlpha=Math.min(smooth(age/.83),smooth((3.35-age)/.89))
+  ctx.fillStyle='#04060a';ctx.fillRect(0,0,can.width,can.height);ctx.restore()
+ }
  present()
 }
-function advance(dt,realDt){
- elapsed+=dt;age+=dt;
- if(captionKey&&(captionLeft-=dt)<=0)caption()
- if(route){avenueTick(dt);return}
- if(state==='echo'){
-  if(age>=.98&&age-dt<.98)caption('seven',4.95,'ghost')
-  if(age>=6.42){caption();finish(true)}
- }
- transition=Math.max(0,transition-dt)
- damage=Math.max(0,damage-dt*1.59)
- if(transition<=.24)shownSpell=spell
- if(state==='story'){
-  if(chapter===-1&&!pendingBattle){
-   if(age<3.86&&Math.floor(age*1.86)>Math.floor((age-dt)*1.86))cue('step')
-   if(age>=entranceEnd)turnPage(0)
-  }
-  show('warming',!materials.ready)
-  if(!materials.ready)$('artCount').textContent=Math.round(100*materials.loaded/materials.total)+'%'
-  if(materials.ready&&pendingBattle)battle()
- }
- if(state==='boarding')boardTrain(dt)
- if(state==='blackout')rideEvents(dt)
- if(duel)duelEvents(dt)
+function advanceQuestion(dt,realDt){
  if(state==='quiz'&&age>0){
    const expired=timer.advance(realDt)
    updateTime()
@@ -669,6 +715,31 @@ function advance(dt,realDt){
   if(age>=.82&&age-dt<.82){cue('bite');damage=1}
   if(age>=2.18)finish(false)
  }
+}
+function advance(dt,realDt){
+ transition=Math.max(0,transition-dt)
+ damage=Math.max(0,damage-dt*1.59)
+ if(transition<=.24)shownSpell=spell
+ elapsed+=dt;age+=dt;
+ if(captionKey&&(captionLeft-=dt)<=0)caption()
+ if(route){avenueTick(dt,realDt);return}
+ if(state==='echo'){
+  if(age>=.98&&age-dt<.98)caption('seven',4.95,'ghost')
+  if(age>=6.42){caption();finish(true)}
+ }
+ if(state==='story'){
+  if(chapter===-1&&!pendingBattle){
+   if(age<3.86&&Math.floor(age*1.86)>Math.floor((age-dt)*1.86))cue('step')
+   if(age>=entranceEnd)turnPage(0)
+  }
+  show('warming',!materials.ready)
+  if(!materials.ready)$('artCount').textContent=Math.round(100*materials.loaded/materials.total)+'%'
+  if(materials.ready&&pendingBattle)battle()
+ }
+ if(state==='boarding')boardTrain(dt)
+ if(state==='blackout')rideEvents(dt)
+ if(duel)duelEvents(dt)
+ advanceQuestion(dt,realDt)
  if(state==='hunt'||state==='escape')move(dt)
  if(state==='hunt')chase(dt)
  if(!duel&&(state==='attack'||state==='quiz')){

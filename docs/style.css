@@ -1,4 +1,4 @@
-@font-face{font-family:Iansui;src:url("fonts/Iansui.woff2?v=12") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Iansui;src:url("fonts/Iansui.woff2?v=18") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"WenKai Extra";src:url("fonts/WenKai-extra.woff2?v=12") format("woff2");font-weight:400;font-display:swap}
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{color-scheme:dark;--gold:#e2bf84;--cream:#fff2d0;--line:#bd925c;--pad:clamp(21px,3.9vh,50px);--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--disc:clamp(54px,8.5vh,82px);--base:max(4vh,env(safe-area-inset-bottom));--serif:Iansui,"WenKai Extra",serif}
@@ -302,3 +302,9 @@ body[data-mode=story]:has(#beats i:first-child.on) #story{background:linear-grad
  #guide::before{content:"E";font:inherit;border:1px solid #dbbf85a0;border-radius:3px;letter-spacing:0;padding:.05em .36em;margin-right:.65em}
 }
 @media (max-width:1120px){#hints .sprint{display:none}}
+body.horde :is(#hints,#stick,#spells:before,#spells:after),body[data-mode=crossfade] :is(header,#spells,#stick,#hints,#place,.status){display:none}
+body.horde #quiz{left:auto;right:var(--left);bottom:var(--base);width:min(43vw,480px);transform:none;animation:none;padding:1.7vh 1.5vw}
+body.horde #spells{left:var(--left);transform:none}
+body.horde #spells:before,body.horde #spells:after{display:none}
+#chapterFour{top:45%;font-size:clamp(25px,5vw,68px);color:#f7e5c3;letter-spacing:.14em;white-space:nowrap;animation:fourth 3.35s both}
+@keyframes fourth{0%,19%,97%,100%{opacity:0}36%,68%{opacity:1}}

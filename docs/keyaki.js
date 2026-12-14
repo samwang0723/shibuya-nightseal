@@ -1,13 +1,16 @@
-import {lacquer} from './oda.js?v=17'
-import {patrol} from './patrol.js?v=17'
+import {lacquer} from './oda.js?v=18'
+import {waveSize,enemyType} from './wave.js?v=18'
+import {zombie} from './infected.js?v=18'
+import {fleet} from './traffic.js?v=18'
+import {patrol} from './patrol.js?v=18'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality} from './engine.js?v=17'
-import {road,storm} from './city.js?v=17'
-import {surfaces} from './interior.js?v=17'
-import {transferHall,seats} from './arrival.js?v=17'
-import {witness} from './witness.js?v=17'
-import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=17'
+import {box,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=18'
+import {road,storm} from './city.js?v=18'
+import {surfaces} from './interior.js?v=18'
+import {transferHall,seats} from './arrival.js?v=18'
+import {witness} from './witness.js?v=18'
+import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=18'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
@@ -284,8 +287,42 @@ function pennant(p,v,phase){
   }
  }
 }
-function* street(root){
- let seed=21041
+// Distant landmark over the Roppongi crossing. Taper each truss section
+// independently so its silhouette survives the low mobile render scale.
+function landmark(parent){
+ const frame=group(parent,125,-1,-10)
+ // Overlap the feet with the distant skyline. Use the same 4K office
+ // glass as the avenue, at several setbacks to keep the parallax.
+ for(const [x,z,h,w] of [[112,-10,4,19],[103,-14,5.1,6],[101,-5,4.7,6],[93,-19,9,8],[95,-1,12,8]]){
+  xy(parent,x,h/2-.15,z,w,h+.4,paint,0x536977,-U,office)
+  for(let j=0;j<5;j++)box(parent,x-.02,h*.8,z+j*.67-1.45,.055,.113,.38,j%3?0xffbe79:0x97cdee).gain=1.5
+ }
+ for(let i=0;i<2;i++)flat(parent,102+i*12,0,-9,14.5,16,road,0xffffff,2).noReflect=true
+ const levels=[[0,5],[3,3.15],[6,2.06],[9,1.41],[12,1.09],[14, .87],[16,.57],[18,.42]]
+ for(let i=1;i<levels.length;i++){
+  const [a,u]=levels[i-1],[b,v]=levels[i],tint=i===5||i===7?0xffedcb:0xff4a0b
+  for(const l of [-1,1])for(const r of [-1,1]){
+   const truss=(x,y,w)=>{const o=rod(frame,x,y,w,tint,5);o.gain=2.6}
+   truss([u*l,a,u*r],[v*l,b,v*r],.142)
+   truss([u*l,a,u*r],[v*l,b,-v*r],.055)
+   if(r===1){
+    truss([u*l,a,u],[u*l,a,-u],.071)
+    const mid=(v+u)*.5
+    truss([mid*l,(a+b)/2,mid],[mid*l,(a+b)/2,-mid],.054)
+    truss([mid,(a+b)/2,mid*l],[-mid,(a+b)/2,mid*l],.054)
+   }
+  }
+ }
+ for(const [y,w] of [[9,4.5],[16,2.04]]){
+  box(frame,0,y,0,w,.82,w,0x48251f)
+  for(const n of [-1,1])box(frame,0,y+n*.37,0,w+.14,.12,w+.14,0xffae4b).gain=3
+ }
+ for(let i=0;i<6;i++)rod(frame,[0,18+i,0],[0,19+i,0],.21-.023*i,i%2?0xff4e17:0xffefae).gain=3
+ for(const h of [24,16,9])light(frame,-.5,h,0,3,3,0xff3214,1.3)
+ return frame
+}
+function* buildStreet(root,park,branch=false){
+ let seed=branch?7202:21041
  const random=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296)
  const street=group(root),trees=[],flags=[]
  street.visible=false
@@ -297,8 +334,12 @@ function* street(root){
    box(street,x+2.5*d,.011,z,3.08,.014,.064,0xaebcb8)
   }
   for(const d of [-1,1]){
+   if(!branch&&d>0&&(i===3||i===4)){
+    flat(street,x,0,2.08,10.01,6.16,road,0xffffff,2).noReflect=true
+    continue
+   }
    const z=d<0?-20:2
-   if(i>=0||d<0){
+   if(branch||i>=0||d<0){
     for(let j=0;j<3;j++){
      const f=x+(j-1)*3.333
      for(let k=0;k<2;k++){
@@ -349,7 +390,7 @@ function* street(root){
    }
    box(front,0,4.877,.164,10.026,.944,.634,0x33343e)
    box(front,0,4.37,.21,10.13,.075,.722,0xe1c8aa)
-   const id=[0,3,2,1][design],flag=i===2&&d>0
+   const id=[0,3,2,1][design],flag=!branch&&i===2&&d>0
    xy(front,0,4.88,.488,flag?7.99:4.383,.823,paint,0xfce2ad,0,flag?hills:rect(3091,2187+id*135,4091,2310+id*135)).gain=1.243
    if(flag){
     // Stone corner pier, projecting store sign and the landmark's vertical ribs.
@@ -370,7 +411,7 @@ function* street(root){
     for(const side of [-1,1])box(front,side*1.01,1.7,.241,.052,3.41,.146,0x263746)
    }
    for(let j=1;j<9;j++)box(front,j*1.16-5.18,(tall+5.342)/2,-.025,.066,tall-5.34,.273,0x5c6269)
-   if(i>=0||d<0){
+   if(branch||i>=0||d<0){
     const curb=z-d*2.385
     // Keep the sightline from the stair landing to the first car clear.
     const centre=x+(d>0&&i%2===0?-2.23:i===1?.46:-1.14)
@@ -407,27 +448,44 @@ function* street(root){
   }
   yield
  }
- for(let i=0;i<13;i++)box(street,45,.018,-1.74-1.194*i,5.384,.009,.527,0xb3bfbe)
- for(let k=0;k<2;k++){
-  const x=40.48+k*10
-  rod(street,[x,0,-.64],[x,5.03,-.64],.077,0x26343e)
-  rod(street,[x,4.67,-.64],[x,4.67,-5.29],.064,0x535e68)
-  box(street,x,4.446,-5.11,.321,.449,1.313,0x142232)
-  for(let h=0;h<=2;h++){
-   const z=-5.52+.41*h
-   rod(street,[x-.168,4.446,z],[x-.222,4.446,z],.124,h?0x22322e:0xff372e,16)
-   if(!h)light(street,x-.241,4.466,z,1.57,1.25,0xff2c1c,.852)
+ let cross,tower
+ if(branch){
+  tower=landmark(street)
+  for(let i=0;i<13;i++)box(street,69,.018,-1.74-1.194*i,5.5,.009,.527,0xc3cccb)
+ }else{
+  const bend=group(root,corner-9,0,5.15-(top-20))
+  bend.rotation.y=-U
+  cross=yield* buildStreet(bend,park,true)
+  for(let i=0;i<13;i++)box(street,45,.018,-1.74-1.194*i,5.384,.009,.527,0xb3bfbe)
+  for(let k=0;k<2;k++){
+   const x=40.48+k*10
+   rod(street,[x,0,-.64],[x,5.03,-.64],.077,0x26343e)
+   rod(street,[x,4.67,-.64],[x,4.67,-5.29],.064,0x535e68)
+   box(street,x,4.446,-5.11,.321,.449,1.313,0x142232)
+   for(let h=0;h<=2;h++){
+    const z=-5.52+.41*h
+    rod(street,[x-.168,4.446,z],[x-.222,4.446,z],.124,h?0x22322e:0xff372e,16)
+    if(!h)light(street,x-.241,4.466,z,1.57,1.25,0xff2c1c,.852)
+   }
   }
  }
- const cars=[[32.6,-4.4,.34],[40,-13,.52],[53,-4,.294],[69,-10,-.3]]
-  .map(([x,z,yaw])=>patrol(street,x,z,yaw))
+ const parked=branch?park(street):null
+ const cars=branch?[]:[[32.6,-4.4,.34],[40,-13,.52],[53,-4,.294],[69,-10,-.3]]
+  .map(args=>patrol(street,...args))
  for(const d of [-1,1])for(let i=0;i<6;i++){
+  if(branch&&(d<0||i===2||i===3||i===4))continue
   const x=d>0?89:4
   xy(street,x,8+.5*i,-28+7*i,7.12,18+1.04*i,paint,0x798a99,-d*U,office)
  }
- return (s,time)=>{
-  street.visible=s>15
+ return (s,time,path)=>{
+  if(cross)cross(cam.position.x-(5.15-(top-20)),time,path)
+  if(tower)tower.visible=path.fourth
+  street.visible=branch?path.s>36:s>15&&cam.position.x<36
   if(!street.visible)return
+  if(parked&&parked(s,path.fourth)&&path.safe){
+   if(path.fourth||path.s<finish-5)materials.road(false)
+   else if(path.s>=finish)materials.road(true)
+  }
   for(const flap of flags)flap(time)
   for(const [i,tree] of trees.entries())tree(s,time,i)
   for(const update of cars)update(s,time)
@@ -436,6 +494,7 @@ function* street(root){
 let root,walkway,scene,saved,skyMount
 export function leaveAvenue(){
  if(!saved)return
+ for(const m of pool)m.p.visible=false
  transferHall(null);seats.visible=true;root.visible=false
  skyMount.add(storm)
  for(const [o,v] of saved)o.visible=v
@@ -456,11 +515,11 @@ export function onAvenue(path,time,mobs,yaw){
   walkway=group(root,0,-2*height)
   concourse(root)
   // Build one block per frame while underground. Never show partial rows.
-  const build=street(root)
-  scene=(s,time)=>{
+  const build=buildStreet(root,fleet())
+  scene=(s,time,path)=>{
    let step
    do{step=build.next()}while(!step.done&&s>15)
-   if(step.done){scene=step.value;scene(s,time)}
+   if(step.done){scene=step.value;scene(s,time,path)}
   }
  }
  const entering=!saved
@@ -470,11 +529,12 @@ export function onAvenue(path,time,mobs,yaw){
   skyMount=storm.parent;city.add(storm)
   root.visible=true
  }
- const guideVisible=path.fight>=0||inView(2,-path.guide,2.45,yaw)
+ const guide=avenuePoint(path.guide)
+ const guideVisible=path.fight>=0||inView(guide.x,guide.z,4,yaw)
  transferHall(walkway,path,time,guideVisible)
  seats.visible=path.s<12&&inView(3.92,0,2,yaw)
  if(entering||seats.visible)witness({seated:true},{},time)
- scene(path.s,time)
+ scene(path.s,time,path)
  storm.position.copy(cam.position);storm.rotation.y=.023*sin(time*.18)
  const t=path.fight
  for(let i=0;i<mobs.length;i++){
@@ -487,5 +547,33 @@ export function onAvenue(path,time,mobs,yaw){
   m.p.rotation.y=Math.atan2(1.56-x,-36-z)
   m.pose(time,.87,t>shots[i]-.6?.68:0,dead)
  }
- return streetAction(t)
+ if(path.safe)drawWave(path.wave,mobs,time,yaw)
+ return path.wave?{kick:0,flash:1-smooth(path.wave.since/.14)}:streetAction(t)
+}
+const pool=[],origin=avenuePoint(barricade)
+function drawWave(w,mobs,time,yaw){
+ // Keep the full-resolution actors for the closest of each kind.
+ // Warm the remaining one per frame after the initial encounter.
+ while(pool.length<waveSize){
+  const i=pool.length,m=zombie(enemyType(i),true)
+  m.p.visible=false;pool.push(m)
+  if(!w)break
+ }
+ for(const m of pool)m.p.visible=false
+ if(!w)return
+ const nearest=[null,null,null]
+ for(const e of w.enemies){
+  if(!e.by&&e.depth<5.4&&e.depth<(nearest[e.type]?.depth??Infinity))nearest[e.type]=e
+ }
+ for(const e of w.enemies){
+  const dead=e.by?smooth((w.time-e.died)/.67):0
+  if(dead>=1)continue
+  const m=nearest[e.type]===e?mobs[e.type]:pool[e.id]
+  const x=origin.x+e.depth,z=origin.z+e.side
+  if(!inView(x,z,1.35,yaw))continue
+  m.p.visible=true;m.p.position.set(x,0,z)
+  m.p.rotation.y=Math.atan2(cam.position.x-x,cam.position.z-z)
+  const attack=w.attacker===e?1-smooth((w.time-w.hitAt)/.9):0
+  m.pose(time+e.id*.61,e===w.locked?.1:.86,attack,dead,attack)
+ }
 }

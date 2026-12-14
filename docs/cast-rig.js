@@ -1,10 +1,10 @@
 // Bind poses and reduced weights are extracted from the rigged GLBs.
 // Face UV boundaries and material boundaries share the same skin transform.
 import {Matrix4} from './lib/three.core.min.js'
-import {portrait,smooth,group,rod} from './engine.js?v=17'
-import {buildSurface} from './surface-mesh.js?v=17'
-import {SKIN,CLOTH} from './finish.js?v=17'
-import {costumeHand} from './grasp.js?v=17'
+import {portrait,smooth,group,rod} from './engine.js?v=18'
+import {buildSurface} from './surface-mesh.js?v=18'
+import {SKIN,CLOTH} from './finish.js?v=18'
+import {costumeHand} from './grasp.js?v=18'
 export function wrist(elbow,hand,side,officer){
  const length=-hand.position.y,cloth=officer?0x1d2330:0x5b0b17
  const inner=rod(elbow,[0,-length+.056,0],[0,-length-.007,0],.046,cloth,24,.033)
@@ -20,7 +20,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
  const {vertices,draws,update}=buildSurface(hip,data,albedo,[coat,face,officer?coat:128|SKIN,coat])
  for(const {o,map,type} of draws){
   o.radius=1.4
-  if(passenger){o.gain=type===1?.82:.92;continue}
+  if(passenger){o.gain=.865;o.flags=128|SKIN|2097152;continue}
   if(!officer&&type===0)o.gain=.81
   if(type===1)o.tex=portrait
   for(let i=0;i<map.length;i+=3){

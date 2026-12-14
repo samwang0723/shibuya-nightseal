@@ -1,8 +1,8 @@
 // One textured sedan, four independent transforms. The roof lights live
 // on the original lightbar mesh, so only their glow is camera-facing.
-import {Group,group,quality,flat,light,glow,tex,art,PI} from './engine.js?v=17'
-import {GLASS,PAINT} from './finish.js?v=17'
-import {surfaceMesh,buildSurface} from './surface-mesh.js?v=17'
+import {Group,group,quality,flat,light,glow,tex,art,PI} from './engine.js?v=18'
+import {GLASS,PAINT} from './finish.js?v=18'
+import {surfaceMesh,buildSurface} from './surface-mesh.js?v=18'
 const {cos,max,abs}=Math
 const [data,distant]=await Promise.all(['sedan','sedan-far'].map(name=>surfaceMesh(name)))
 const paint=tex(art.sedan)
@@ -22,7 +22,7 @@ function beacon(p,s,lens){
  }
 }
 let master,proxy
-function instance(parent,source){
+export function instance(parent,source){
  const o=group(parent).copy(source,false)
  for(const key of ['v','i','n','count','tex','flags','vertices','indices','normals','color','gain','opacity'])o[key]=source[key]
  o.resident=true;o.geometryKey=source

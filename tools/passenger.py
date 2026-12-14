@@ -12,6 +12,10 @@ def prepare(data,tmp):
     filt=diffuse(q,len(v))
     for _ in range(3):v+=.52*(filt@v-v)
     x,y,z=v.T
+    # Soften the ridge of the open eye sockets under the closed lids.
+    # Keep the brow, tear duct, nose bridge, cheeks and wet hair intact.
+    lids=smooth((z-.044)/.024)*np.exp(-((abs(x)-.035)/.019)**4-((y-1.729)/.014)**4)
+    for _ in range(7):z+=.44*lids*(filt@z-z)
     head=smooth((y-1.535)/.082)
     m=y>1.535
     weights[m]=0;weights[m,1]=1-head[m];weights[m,2]=head[m]
@@ -30,10 +34,20 @@ def prepare(data,tmp):
         A[:3,3]=-A[:3,:3]@((bones[idx]-bones[0])*scale)
         return A
     bind=[np.eye(4),np.eye(4),frame(5)]
+    wrist=np.zeros((len(pos),4))
     stage=np.zeros_like(pos)
     for sign,arm,leg,start in [(-1,26,48,3),(1,7,44,9)]:
         bind.extend([frame(arm,arm+1),frame(arm+1,arm+2),frame(arm+2,arm+3),
                      frame(leg,leg+1),frame(leg+1,leg+2),frame(leg+2)])
+        # Work in each wrist's local frame (mm), unifying the left/right
+        # dorsal surfaces without mirroring the cord on the left wrist.
+        handframe=bind[start+2]
+        hx,hy,hz=((pos@handframe[:3,:3].T+handframe[:3,3])*1000).T
+        hx=hx*sign
+        region=(x*sign>.25)&(y<1.25)
+        width=.84*hz-.543*hx
+        rear=.84*hx+.543*hz
+        wrist[region]=np.c_[width,-hy,300+rear,sign*np.ones(len(hy))][region]
         pivot=(bones[arm]-bones[0])*scale
         turn=np.array([[0.,-sign,0.],[sign,0.,0.],[0.,0.,1.]])
         for j in range(3):
@@ -71,7 +85,9 @@ def prepare(data,tmp):
     coords=np.c_[u,d,smooth((z-.032)/.027),z]
     detail=(d>262)&(d<752)&(abs(x)<.09)&(z>.025)
     t=detail[q].any(1)
-    commands=np.dstack((uv[t]*4096-.5,coords[q[t]])).astype('<f')
+    def commands(mask,space):
+        return np.dstack((uv[mask]*4096-.5,space[q[mask]])).astype('<f')
+    commands=np.vstack([commands(t,coords),commands((wrist[q,2]>100).all(1),wrist)])
     shader=tmp/'shader'
     run(['g++','-O3','-std=c++17','tools/mesh-bake.cpp','-o',shader],check=True)
     with (tmp/'out').open('wb') as f:
