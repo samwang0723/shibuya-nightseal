@@ -1,22 +1,19 @@
-import {patrol} from './patrol.js?v=14'
+import {lacquer} from './oda.js?v=15'
+import {patrol} from './patrol.js?v=15'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=14'
-import {road,storm} from './city.js?v=14'
-import {surfaces} from './interior.js?v=14'
-import {transferHall} from './arrival.js?v=14'
-import {witness} from './witness.js?v=14'
-import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=14'
+import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=15'
+import {road,storm} from './city.js?v=15'
+import {surfaces} from './interior.js?v=15'
+import {transferHall} from './arrival.js?v=15'
+import {witness} from './witness.js?v=15'
+import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=15'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
 const stone=rect(5,1353,2033,2714),a2=rect(2053,1353,4090,1626),ticket=rect(2053,1648,4090,1920)
 const hills=rect(2053,1940,4090,2167),mark=rect(2055,2190,3073,2718)
 const office=rect(3043,3,4094,1330)
-const glass=i=>{
- const x=(i%2)*1520,y=(i>>1)*670
- return rect(x+5,y+5,x+1515,y+665)
-}
 const steel=0x839198
 function surface(p,x,y,z,w,h,uv,tint=0xffffff,tx=paint){
  const patch=xy(p,x,y,z,w,h,tx,tint,0,uv)
@@ -136,72 +133,100 @@ function concourse(p){
   }
  }
 }
-// Each bent leaf samples its own vein and serration pattern. No alpha
-// cards, so the same crowns can be drawn in the software renderer.
-function wrap(o,uv){
- const v=o.vertices,[a,b,c,d]=uv
+const grove=tex(art.grove),paving=tex(art.paving),showcase=tex(art.showcase)
+function rail(p,a,b,r){
+ const o=rod(p,a,b,r,0xe0ebff,16)
+ o.tex=lacquer
+ const v=o.vertices
  for(let i=0;i<v.length;i+=6){
-  v[i+3]=a+(c-a)*v[i+3]
-  v[i+4]=b+(d-b)*v[i+4]
-  v[i+5]=.58+.56*v[i+5]
+  const u=v[i+3]
+  v[i+3]=u;v[i+4]=.002+.492*v[i+4]
+  v[i+5]*=.84+1.26*sin(PI*u)**2+3.2*cos(PI*u+.51)**48
  }
- o.tex=paint
  return o
 }
-const bark=rect(1371,2741,2041,4089),enamel=rect(3079,2738,4089,3004)
-const trunk=(p,a,b,r,R,n=8)=>wrap(rod(p,a,b,r,0xd4d2d6,n,R),bark)
-const rail=(p,a,b,r)=>wrap(rod(p,a,b,r,0xe5f1ff,12),enamel)
-function foliage(p,rand){
- const v=[],ix=[]
- function leaf(x,y,z,angle,len,slope,l){
-  const i=v.length/6,a=cos(angle),b=sin(angle),w=.24*len
-  const x0=2053+Math.floor(rand()*4)*256
-  function vertex(t,k,h){
-   v.push(x+a*len*t-k*w*b,y+slope*t+h*len,z+b*len*t+k*w*a,(x0+245*t)/4096,(2872+k*132)/4096,l*(.88+.23*k+.27*t))
-  }
-  vertex(0,0,0);vertex(.43,-1,.22);vertex(.47,0,.31);vertex(.49,1,.16);vertex(1,0,0)
-  ix.push(i,i+1,i+2,i,i+2,i+3,i+2,i+1,i+4,i+3,i+2,i+4)
- }
- function tuft(x,y,z,size,light){
-  const a=rand()*2*PI
-  for(let j=0;j<9;j++){
-   const t=j/9,b=a+(j%2?1:-1)*1.21+rand()*.4
-   leaf(x+t*cos(a)*size,y+t*size*.64,z+t*sin(a)*size,b,(.29+.31*rand())*size,size*(rand()-.64)*.59,light*(.67+rand()*.58+.35*t))
-  }
- }
- return {tuft,finish:()=>mesh(p,v,ix,paint,0x9ccecc)}
-}
+// Root and every branch have one continuous cambium and a tapering section.
+// The tree silhouette comes from the wood, not a single billboard.
 function tree(p,x,z,rand){
- const root=group(p,x,0,z)
- const tip=[.24*rand(),2.49+.55*rand(),.3*rand()],knee=[-.074,1.482,.024]
- trunk(root,[0,0,0],knee,.311,.203,17);trunk(root,knee,tip,.208,.154,15)
- for(let i=0;i<9;i++){
-  const a=i*2.4
-  trunk(root,[.35*sin(a),.012,.36*cos(a)],[.086*sin(a)-.04,.976,.09*cos(a)],.089,.047)
- }
- const wind=group(root,...tip),leaves=foliage(wind,rand)
- for(let i=0;i<10;i++){
-  const a=i*2.399,d=1.35+rand()*1.91
-  const elbow=[d*sin(a)*.51,.39+rand()*.84,d*cos(a)*.51]
-  trunk(wind,[0,-.13,0],elbow,.129,.071)
-  for(let j=0;j<3;j++){
-   const b=a+(j-1)*.41,l=[d*sin(b),elbow[1]+.69+rand()*1.53,d*cos(b)]
-   trunk(wind,elbow,l,.069,.021,6)
-   for(let k=0;k<6;k++){
-    const theta=k*2.391+rand(),r=.35+rand()*.84
-    const X=l[0]+r*cos(theta),Y=l[1]+(rand()-.66)*1.56,Z=l[2]+1.24*r*sin(theta)
-    const f=.27+.49*rand()+.26*max(0,2.24-Y)
-    leaves.tuft(X,Y,Z,.86+rand()*.58,f)
+ const root=group(p,x,0,z),wood=[],indices=[],sprays=[],leaves=[]
+ const ht=2.37+rand()*.92,skew=(rand()-.5)*.61,side=(rand()-.5)*.53
+ function limb(X,Y,Z,dx,dy,dz,r,tip,n,h){
+  const angle=Math.atan2(dz,dx),a=cos(angle),b=sin(angle)
+  const curl=rand()-.5,phi=rand()*6.28
+  for(let j=0;j<=h;j++){
+   const f=j/h,t=f*(.58+.42*f),w=sin(PI*f),slope=Math.atan2((.58+.84*f)*Math.hypot(dx,dz),dy)
+   const u=X+dx*t+b*curl*w*.39,v=Z+dz*t-a*curl*w*.39
+   const radius=tip+(r-tip)*(1-f)**.76
+   for(let i=0;i<=n;i++){
+    const g=i/n,th=g*PI*2,k=wood.length/6
+    const ridge=cos(5*th+phi+2*f)*.075+sin(8*th+phi-2.1*f)*.041
+    const rad=radius*(1+ridge*(1+2*(1-f)**4))
+    const A=cos(th)*rad,B=sin(th)*rad
+    wood.push(u+a*A*cos(slope)-b*B,Y+f*dy-A*sin(slope),v+b*A*cos(slope)+a*B,
+     .001+g*.498,.999-f*.498,.64+.23*sin(th+angle-.65)+ridge+.16*(1-f))
+    if(i&&j)indices.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
    }
   }
  }
- leaves.finish()
+ limb(0,.12,0,skew,ht,side,.305,.159,18,14)
+ const wind=group(root,skew,ht,side)
+ for(let i=0;i<7;i++){
+  const angle=i*2.4+rand()*.53,x1=cos(angle),z1=sin(angle)
+  const len=1.37+rand()*2.16,H=.52+rand()*2.84
+  limb(skew,ht-.24,side,x1*len,H+.25,z1*len,.119+rand()*.043,.037,10,7)
+  for(let j=-1;j<=1;j++){
+   const a=angle+j*.93,run=.75+rand()*.67,h=.68+rand()*1.42
+   const X=x1*len,Z=z1*len
+   limb(skew+X,ht+H-.08,side+Z,cos(a)*run,h,sin(a)*run,.049,.009,6,4)
+   for(let k=0;k<2;k++){
+    const t=rand()*PI+k*1.3,size=1.41+rand()*2.48,lean=.86+rand()*1.36
+    const y0=H-.15+k*.48+rand()*.41
+    const base=sprays.length/6
+    for(const [u,v] of [[0,1],[1,1],[1,0],[0,0]]){
+     const offset=(u-.5)*size
+     sprays.push(X+cos(t)*offset+cos(a)*lean*(1-v),y0+size*(1-v)*(.61+.21*k)+(1-v)*(u-.5)*sin(a*17+t)*1.29,
+      Z+sin(t)*offset+sin(a)*lean*(1-v),.001+.498*u,.001+.498*v,.77+.16*k-.14*v)
+    }
+    leaves.push(base,base+1,base+2,base,base+2,base+3)
+   }
+  }
+ }
+ mesh(root,wood,indices,grove,0xbccada)
+ mesh(wind,sprays,leaves,grove,0x91b29b,262145)
  return wind
+}
+function plantBed(hedge,rand){
+ for(let j=0;j<3;j++)for(let i=-2;i<=2;i++){
+  const a=j*.27-.28
+  const bush=xy(hedge,i*.411,.217+rand()*.081,a,.87+rand()*.283,.65+rand()*.24,grove,
+   j===1?0x95b598:0x809b83,(rand()-.5)*.78,rect(2050,4,4094,2044),262145)
+  bush.rotation.x=(1-j)*.61
+ }
+ for(const side of [-1,1])xy(hedge,side*.93,.221,0,.98,.746,grove,0x90a799,U,rect(2050,4,4094,2044),262145)
+}
+// Cloth is fixed at the hanger. The lower hem trails in the wind.
+function pennant(p,v,phase){
+ const va=[],tri=[],width=9
+ const start=v<0?.501:.751
+ for(let row=0;row<=12;row++)for(let i=0;i<=width;i++){
+  const q=row/12,u=i/width,n=va.length/6
+  va.push(0,3.76-q*1.323,v*.399+(u-.5)*.653,start+u*.248,.501+q*.498,1)
+  if(i&&row)tri.push(n-width-2,n-width-1,n,n-width-2,n,n-1)
+ }
+ const o=mesh(p,va,tri,grove,0xb7ccdc),a=o.vertices
+ return time=>{
+  for(let n=0;n<a.length;n+=6){
+   const q=(a[n+4]-.501)*2,u=a[n+2]
+   const f=u*24+phase+time*2.8-q*6.7
+   a[n]=q*(.071*sin(time*1.6-q*3.8+phase)+.023*cos(f)+.081)
+   a[n+5]=.82+q*.122*cos(f)+.054*cos(f*2.3)
+  }
+ }
 }
 function street(root){
  let seed=21041
  const random=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296)
- const street=group(root),trees=[]
+ const street=group(root),trees=[],flags=[]
  // Surface level is y=0, so the real reflected camera follows the road.
  for(let i=-2;i<=6;i++){
   const x=top+5+i*10
@@ -215,26 +240,36 @@ function street(root){
     for(let j=0;j<3;j++){
      const f=x+(j-1)*3.333
      for(let k=0;k<2;k++){
-      const pavement=surface(street,f,.042,z+(k-.5)*3,3.335,3.001,rect(j%2?1361:3,k?4093:2735,j%2?3:1361,k?2735:4093),0xbac4d2)
+      const pavement=surface(street,f,.042,z+(k-.5)*3,3.335,3.001,[j%2, k,1-j%2,1-k],0x8e9fad,paving)
       pavement.flags=16384;pavement.noReflect=true
      }
      if(d>0){
       const line=z-.71
-      box(street,f,.048,line,3.325,.012,.314,0xbd9044)
-      for(let w=-2;w<=2;w++)box(street,f,.061,line+w*.058,3.31,.014,.027,0xe4b963)
-      for(let k=-4;k<=4;k++)box(street,f+.36*k,.057,line,.007,.015,.313,0x7a602d)
+      const guide=surface(street,f,.052,line,3.331,.306,[.09,.23,.991,.312],0xeda340,paving)
+      guide.gain=1.49
+      for(let w=-2;w<=2;w++)box(street,f,.059,line+w*.057,3.31,.012,.025,0xb48d48)
+      for(let k=-5;k<6;k++)box(street,f+.303*k,.061,line,.016,.013,.308,0x69573a)
      }
     }
    }
-   box(street,x,.035,z-d*3.01,10,.12,.237,0x94a2a2)
+   box(street,x,.035,z-d*3.01,10,.12,.237,0x516069)
    const front=group(street,x,0,z+3.14*d)
    front.rotation.y=d===1?PI:0
    const tall=10+8*random()
-   box(front,0,tall*.5,-2.089,9.992,tall,4,0x253442)
+   box(front,0,tall*.5,-2.866,9.992,tall,4,0x253442)
    xy(front,0,tall*.5+2.53,-.078,9.969,tall-5.06,paint,i%3?0x8caebb:0x7b869b,0,office)
    const design=((i+(d>0?0:1))%4+4)%4
-   const panel=xy(front,0,2.229,-.064,9.974,4.32,paint,0xfff5e9,0,glass(design))
-   panel.gain=d>0?1.14:.91
+   const v=[1,0,3,2][design]*.25
+   const panel=xy(front,0,2.226,-.818,9.979,4.426,showcase,0xfff6ec,0,[.002,v+.001,.998,v+.249],131072)
+   panel.gain=(d>0?1:.74)*[.92,1.02,.84,.87][design]
+   for(const side of [-1,1]){
+    box(front,side*4.987,2.24,-.416,.059,4.47,.907,0x36322f)
+    box(front,side*.062,1.36,.103,.035,2.71,.097,0x50483d)
+   }
+   box(front,0,.05,-.376,9.98,.029,.978,0x917057)
+   box(front,0,4.38,-.327,9.98,.043,1.12,0x97765d)
+   box(front,0,2.719,.087,2.592,.051,.117,0x514337)
+   for(let j=-4;j<=4;j+=2)rod(front,[j,4.32,-.35],[j,4.385,-.35],.11,0xffd997,16).gain=1.5
    for(const shift of [-4.955,-3.455,-1.296,1.296,3.455,4.955]){
     box(front,shift,2.237,.039,.055,4.37,.206,0x2b2b2d)
     box(front,shift-.022,2.238,.146,.009,4.34,.007,0xebca96)
@@ -276,15 +311,13 @@ function street(root){
    if(i>=0||d<0){
     const curb=z-d*2.385
     // Keep the sightline from the stair landing to the first car clear.
-    const centre=x+(d>0&&i%2===0?-3.48:i===1?.46:-1.14)
+    const centre=x+(d>0&&i%2===0?-2.23:i===1?.46:-1.14)
     trees.push(tree(street,centre,curb,random))
     box(street,centre,.194,curb,2.35,.309,.861,0x35484b)
     box(street,centre,.362,curb,2.411,.048,.962,0x736f63)
     // Low groundcover inside each planter.
     const hedge=group(street,centre,.366,curb)
-    const bed=foliage(hedge,random)
-    for(let k=0;k<32;k++)bed.tuft(sin(k*32.117)*.91,.018+random()*.143,.243*cos(k*13.107),.23+.26*random(),.42+random()*.41)
-    bed.finish()
+    plantBed(hedge,random)
     const pole=group(street,x+(d>0&&i%2===0?4.29:1.82),0,curb)
     rod(pole,[0,0,0],[0,4.91,0],.071,0x324854,10,.041)
     rod(pole,[0,4.91,0],[0,4.94,-d*1.341],.055,0x5d6767)
@@ -292,7 +325,7 @@ function street(root){
     light(pole,0,4.74,-d*1.33,3.21,2.41,0xbae4ff,.78)
     for(const v of [-1,1]){
      rod(pole,[0,3.77,0],[0,3.77,v*.779],.021,steel)
-     xy(pole,0,3.104,v*.398,.647,1.25,paint,0xf2fefc,-U,mark)
+     flags.push(pennant(pole,v,random()*6.28))
     }
     const railZ=curb+.592*d
     // Interrupt the rail for the zebra crossing. Cap each post and pin
@@ -332,6 +365,7 @@ function street(root){
  return (s,time)=>{
   street.visible=s>15
   if(!street.visible)return
+  for(const flap of flags)flap(time)
   for(const [i,tree] of trees.entries())tree.rotation.z=.017*sin(time*1.69+i)
   for(const update of cars)update(s,time)
  }

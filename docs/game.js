@@ -1,17 +1,18 @@
-import {witness} from './witness.js?v=14'
-import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=14'
-import {evacuate} from './crowd.js?v=14'
-import {t,localize} from './locale.js?v=14'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=14'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=14'
-import {environment} from './city.js?v=14'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=14'
-import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=14'
-import {phone} from './phone.js?v=14'
-import {hands,zombie} from './actors.js?v=14'
-import {ritual,layers,flashColors} from './ritual.js?v=14'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=14'
-import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=14'
+import {opening,entranceEnd} from './prologue.js?v=15'
+import {witness} from './witness.js?v=15'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=15'
+import {evacuate} from './crowd.js?v=15'
+import {t,localize} from './locale.js?v=15'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=15'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=15'
+import {environment} from './city.js?v=15'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=15'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=15'
+import {phone} from './phone.js?v=15'
+import {hands,zombie} from './actors.js?v=15'
+import {ritual,layers,flashColors} from './ritual.js?v=15'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=15'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=15'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -40,7 +41,7 @@ function capture(){
 let state='ready',run,spell=0,elapsed=0,age=0,clock=0,enemy=null,yaw=0,pitch=-.086
 let bob=0,step=0,damage=0,moving=false,auto=false,paused=false,transition=0
 let heardLast=false
-let drag=null,pad=null,moveX=0,moveY=0,open=0,prevStage=-1,renderNeeded=true
+let hover=null,drag=null,pad=null,moveX=0,moveY=0,open=0,prevStage=-1,renderNeeded=true
 const sin=Math.sin,cos=Math.cos,atan=Math.atan2,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function save(){
  try{localStorage.setItem('nightfall-1',JSON.stringify({total:clampTotal(total.value),...levels}))}catch{}
@@ -61,7 +62,7 @@ function caption(key='',seconds=0,clip=null){
  say(clip)
 }
 function stateTo(s){
- state=document.body.dataset.mode=s;age=0
+ state=document.body.dataset.mode=s;age=0;hover=touchDoor=null
  document.body.classList.remove('walking')
  show('slideDoor',false);show('carIndex',false)
  show('leaveTrain',s==='blackout');show('enterTrain',s==='carReady')
@@ -78,10 +79,10 @@ function update(){
  $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=run.done
 }
 function reset(){
- if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=14')}
+ if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=15')}
  duelMode(false);trainRun=null;caption()
  cue('railsOff')
- if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=14')}
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=15')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -545,8 +546,8 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=14'
-import {gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=14'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=15'
+import {gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=15'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'
@@ -623,7 +624,7 @@ function avenueDraw(){
  player.set(2.01+p.x,1.565+elevation(p.s)+bump,-p.s)
  const act=onAvenue(p,elapsed,mobs)
  cam.rotation.set(pitch+.012*act.kick,yaw,.009*walking*sin(beat),'YXZ')
- paint(elapsed,act.flash*.58,[255,188,104],0,p.s<top-.12,false,null)
+ paint(elapsed,act.flash*.082,[255,188,104],0,p.s<top-.12,false,null)
  layers(elapsed,0,0,p.s>top+.08,target)
  present()
 }
@@ -639,8 +640,12 @@ function advance(dt,realDt){
  damage=Math.max(0,damage-dt*1.59)
  if(transition<=.24)shownSpell=spell
  if(state==='story'){
+  if(chapter===-1&&!pendingBattle){
+   if(age<3.86&&Math.floor(age*1.86)>Math.floor((age-dt)*1.86))cue('step')
+   if(age>=entranceEnd)turnPage(0)
+  }
   show('warming',!materials.ready)
-  if(!materials.ready)$('artCount').textContent=Math.round(100*materials.loaded/6)+'%'
+  if(!materials.ready)$('artCount').textContent=Math.round(100*materials.loaded/materials.total)+'%'
   if(materials.ready&&pendingBattle)battle()
  }
  if(state==='boarding')boardTrain(dt)
@@ -688,13 +693,14 @@ function draw(){
  const shake=damage*.034+(cast&&clock>1.31?.013*clamp(1-(clock-1.31)*2.83):0)
  if(s==='story'){
   const progress=smooth(age/5)
-  if(chapter===-1){player.set(0,1.55,1.4);yaw=.05;pitch=-.109}
   if(chapter===0){player.set(-.75+progress*.63,1.55,1.4-progress*1.31);yaw=.05-progress*.104;pitch=-.109+progress*.031}
   if(chapter===1){player.set(.35+progress*.74,1.55,-4.75-progress*.62);yaw=atan(player.x-5.33,player.z-doorZ);pitch=.11-progress*.09}
   if(chapter===2){player.set(.1-progress*.1,1.55,.71-progress*.71);yaw=-.045+progress*.045;pitch=-.12+progress*.034}
  }
+ const shot=opening(s==='story'&&chapter===-1,age,player)
+ if(shot)[yaw,pitch]=shot
  if(idle)yaw=0
- const stable=idle||s==='story'&&age>=5||wait||s==='hunt'&&!moving&&!drag||cast
+ const stable=idle||s==='story'&&!shot&&age>=5||wait||s==='hunt'&&!moving&&!drag||cast
  const tap=go?Math.abs(bob):0
  const pose=duel?encounter(s,age,elapsed,clock,run.done,passage):null
  const ride=pose?incident(arrival+elapsed):s==='blackout'||s==='carReady'?incident(s==='carReady'?0:age):null
@@ -730,7 +736,7 @@ function draw(){
   ride.lateral=player.x-x-.1
   ride.depth=doorZ-player.z
  }
- if(!ride&&s!=='bite'&&s!=='boarding'&&s!=='echo'&&s!=='win')player.y=1.55+floorAt(player.x)+(stable?0:.009*sin(elapsed*1.9))+tap*.048
+ if(!shot&&!ride&&s!=='bite'&&s!=='boarding'&&s!=='echo'&&s!=='win')player.y=1.55+floorAt(player.x)+(stable?0:.009*sin(elapsed*1.9))+tap*.048
  if(s==='bite')player.copy(from)
  cam.rotation.set(pitch+shake*sin(elapsed*53),yaw+shake*sin(elapsed*41),ride?ride.roll:-.009*bob*(go?1:0)+damage*.044,'YXZ')
  for(const m of mobs){
@@ -753,7 +759,7 @@ function draw(){
  environment(elapsed,open,player.x,exterior,trainTime,ride)
  witness(ride,pose,pose?.actorTime??elapsed)
  phone(ride)
- hands(elapsed,shownSpell,clock,go||s==='boarding'?bob:0,(pose?pose.lift+(wait?.48:0):ride?3.12:s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0),damage,sin(transition/.48*PI)**2)
+ hands(elapsed,shownSpell,clock,go||s==='boarding'?bob:0,(pose?pose.lift+(wait?.48:0):ride?3.12:s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0),damage,sin(transition/.48*PI)**2,go||s==='boarding')
  const flash=ritual(clock,spell,target)
  paint(elapsed,flash,flashColors[spell],damage,!exterior,stable&&!shake,ride)
  layers(elapsed,clock,spell,player.x<5.32,target)
@@ -778,7 +784,7 @@ function draw(){
  present()
 }
 function release(){
- touchDoor=pad=drag=null;moveX=moveY=0;keys.clear();knob.style.transform=''
+ hover=touchDoor=pad=drag=null;moveX=moveY=0;keys.clear();knob.style.transform=''
 }
 function resizeScene(){
  if(orient.matches){release();audioState(true,0);if(ui.open)ui.close();return}
@@ -824,24 +830,47 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 window.addEventListener('blur',release)
+// Mouse motion is relative to the last sample on the playfield. Never
+// incorporate the cursor's journey through the UI or an earlier scene.
+function freeLook(){
+ return !paused&&!document.hidden&&!languageMenu.open&&!orient.matches&&
+  (['hunt','escape','avenue'].includes(state)||state==='blackout'&&age>=control)
+}
+can.onpointerenter=e=>{if(e.pointerType==='mouse'&&freeLook())hover=e}
+can.onpointerleave=()=>{hover=null}
 can.onpointerdown=e=>{
- if(!['hunt','escape','avenue'].includes(state)&&!(state==='blackout'&&age>=control)||drag||paused)return
+ if(!freeLook()||drag)return
  if(state==='blackout'&&canOpen(passage)&&Math.abs(e.clientX-innerWidth*.5)<innerHeight*.39&&Math.abs(e.clientY-innerHeight*.5)<innerHeight*.4&&cos(yaw)>.78)touchDoor=e
+ if(e.pointerType==='mouse'){hover=e;return}
  drag=e;can.setPointerCapture(e.pointerId)
 }
 can.onpointermove=e=>{
- if(!drag||drag.pointerId!==e.pointerId)return
+ const mouse=e.pointerType==='mouse'
+ if(!freeLook()){hover=null;return}
+ if(drag?drag.pointerId!==e.pointerId:!mouse)return
+ const last=mouse?hover:drag
+ if(mouse)hover=e
+ else drag=e
+ const dx=last?e.clientX-last.clientX:e.movementX,dy=last?e.clientY-last.clientY:e.movementY
+ if(!last||!dx&&!dy)return
  if(state==='blackout'){
   if(touchDoor&&Math.hypot(e.clientX-touchDoor.clientX,e.clientY-touchDoor.clientY)>9)touchDoor=null
-  lookX-=(e.clientX-drag.clientX)*2.85/innerWidth
-  lookY=clamp(lookY-(e.clientY-drag.clientY)*1.91/innerHeight,-.94,.83);drag=e
+  lookX-=dx*2.85/innerWidth
+  lookY=clamp(lookY-dy*1.91/innerHeight,-.94,.83)
   return
  }
- if(route)lookY=1
- yaw-=(e.clientX-drag.clientX)*2.6/innerWidth
- pitch=clamp(pitch-(e.clientY-drag.clientY)*1.64/innerHeight,-.92,.92);drag=e
+ // Ignore incidental hover during automatic walking to avoid fighting
+ // the guided camera. Dragging or directional keys still cancel guidance.
+ if(auto&&mouse)return
+ if(route&&dy)lookY=1
+ yaw-=dx*2.6/innerWidth
+ pitch=clamp(pitch-dy*1.64/innerHeight,-.92,.92)
 }
-can.onpointerup=e=>{if(touchDoor?.pointerId===e.pointerId)slide()}
+can.onpointerup=e=>{
+ if(touchDoor?.pointerId===e.pointerId&&freeLook())slide()
+ touchDoor=null
+}
+can.onpointercancel=()=>{hover=touchDoor=null}
 can.onlostpointercapture=()=>{touchDoor=null;drag=null}
 function setPad(e){
  const r=stick.getBoundingClientRect()

@@ -1,9 +1,10 @@
-// Surface shader for the two UV-unwrapped Meshy meshes. Inputs are RGB8,
+// Surface shader for the UV-unwrapped Meshy meshes. Inputs are RGB8,
 // face-varying attributes are computed on the 3D mesh in mesh-fit.py.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
+#include <string>
 #include <cassert>
 using namespace std;
 struct Color {unsigned char c[3];};
@@ -20,13 +21,16 @@ static vector<Color> readRGB(int w,int h,const char *name){
  assert(f && fread(rgb.data(),3,w*h,f)==size_t(w*h));fclose(f);
  return rgb;
 }
+#include "infected-material.cpp"
 int main(int argc,char **argv){
- assert(argc==5);
- bool car=argv[1][0]=='s';
+ bool passenger=argc==4 && string(argv[1])=="passenger";
+ int infected=string(argv[1])=="suited"?0:string(argv[1])=="female"?1:string(argv[1])=="overalls"?2:-1;
+ assert(passenger || infected>=0 || argc==5);
+ bool car=string(argv[1])=="sedan", red=string(argv[1])=="satsuki";
  const int w=car?4096:1254,h=car?2732:1254;
  auto diffuse=readRGB(size4k,size4k,argv[2]);
  auto normals=readRGB(size4k,size4k,argv[3]);
- auto ref=readRGB(w,h,argv[4]);
+ auto ref=(passenger||infected>=0)?vector<Color>():readRGB(w,h,argv[4]);
  auto output=diffuse;
  auto sample=[&](float x,float y,int k){
   x=clamp(x,0.f,w-1.01f);y=clamp(y,0.f,h-1.01f);
@@ -59,7 +63,30 @@ int main(int argc,char **argv){
    float f=interp(A.alpha,B.alpha,C.alpha),skin=interp(A.skin,B.skin,C.skin);
    auto albedo=diffuse[t];
    float bump=(normals[t].c[1]-128)*.19f-(normals[t].c[0]-128)*.12f;
-   if(car){
+   if(infected>=0){
+    if(f>.5)for(int k=0;k<3;k++)
+     output[t].c[k]=infection(infected,x,y,albedo.c[k],bump,k);
+   }else if(passenger){
+    // A closed lid in the UV space of the supplied head. Curves are
+    // measured in the frontal projection. Use the native cheek colour,
+    // a curved crease, soft lash shadow and short individual lashes.
+    float k=clamp01(x),arc=4*k*(1-k);
+    float rim=7-10*k+10*arc;
+    float v=y-rim;
+    float blend=f*smooth(-.24,.007,x)*smooth(1.24,.99,x)*smooth(-42,-20,y-6*abs(k-.5f))*smooth(47,19,y+13*abs(k-.5f));
+    if(blend<=0)continue;
+    auto bell=[](float d,float r){return exp(-d*d/(r*r));};
+    float shade=7*arc-16*bell(v+24,11)-9*bell(v+16,2.6)-18*bell(v-6,8)-12*k;
+    float strand=2.8*sin(126*k+v*.43f+skin*3.5f)+.66f*sin(311*k);
+    float lash=bell(v,1.5+1.4*arc)*.85f + .23f*bell(v-1,4)
+       +smooth(-1,1,v)*smooth(8,2,v)*(.115f+.076f*strand);
+    lash=clamp01(lash)*smooth(-.03,.08,k)*smooth(1,.91,k);
+    for(int c=0;c<3;c++){
+     float lid=(c==0?207:c==1?162:141)+shade+bump*.19f+strand*.48f;
+     float color=lid*(1-lash)+(32-6*c)*lash;
+     output[t].c[c]=clamp(albedo.c[c]+blend*(color-albedo.c[c]),0.f,255.f);
+    }
+   }else if(car){
     // Restore the damaged lettering of the right rear door from the
     // game's Japanese 4K signage material. Keep the panel seam intact.
     float ink=smooth(.36,.34,x)*smooth(.075,.086,x)*smooth(-.139,-.122,y)*smooth(-.039,-.052,y);
@@ -76,12 +103,21 @@ int main(int argc,char **argv){
     float warm=smooth(3,21,albedo.c[0]-albedo.c[2]);
     float skinMask=skin*warm;
     if(y<416)f*=smooth(5,27,albedo.c[0]-albedo.c[2]);
-    float pbr=clamp(1+(albedo.c[0]-212)*.00065f,.95f,1.03f);
     for(int k=0;k<3;k++){
      float old=albedo.c[k]*(1-skinMask*(.19f+.046f*k));
+     if(red){
+      // Recover the red twill in the low-key train scene. The normal
+      // map shares the unmodified UVs, including lapels and seams.
+      float hair=1-smooth(20,55,float(albedo.c[0]));
+      float coat=smooth(19,59,float(albedo.c[0]-albedo.c[1]));
+      float face=skin*smooth(82,175,float(albedo.c[1]));
+      old=(albedo.c[k]+(5.f+4.f*k)*hair)*(1+coat*.39f);
+      old*=1-face*(.24f+.027f*k);
+      old+=bump*(.78f+.66f*coat);
+     }
      float pigment=.25f*(sample(x-.53f,y-.53f,k)+sample(x+.53f,y+.53f,k)
                          +sample(x-.53f,y+.53f,k)+sample(x+.53f,y-.53f,k));
-     float target=pigment*pbr*1.07f+bump;
+     float target=pigment*(red?1.24f:1.095f)+(red?7:3)+bump*.48f;
      output[t].c[k]=clamp(old+f*(target-old),0.f,255.f);
     }
    }

@@ -33,9 +33,6 @@ button:disabled{opacity:.47;cursor:auto}
 .tools{gap:12px;pointer-events:auto}
 .round{display:grid;place-items:center;background:#070d11a6;border:1px solid #dfc79c8c;width:43px;height:43px;border-radius:50%}
 .round svg,#hints svg{width:52%;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-#reticle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:25px;height:25px;filter:drop-shadow(0 1px 2px #000);pointer-events:none;background:radial-gradient(circle,#fffde5 1.5px,transparent 2.3px)}
-#reticle:after,#reticle:before{content:'';position:absolute;inset:0;opacity:.92;background:linear-gradient(transparent 47%,#fff6df 47% 53%,transparent 53%);clip-path:polygon(0 0,33% 0,33% 100%,67% 100%,67% 0,100% 0,100% 100%,0 100%)}
-#reticle:after{transform:rotate(90deg)}
 .center{position:absolute;left:50%;transform:translateX(-50%)}
 #spells{bottom:var(--base);gap:clamp(19px,2.5vw,42px);align-items:flex-start}
 #spells:before,#spells:after{content:"";margin-top:calc(var(--disc)*.5);width:5.2vw}
@@ -87,7 +84,7 @@ h2{font-size:30px;letter-spacing:.17em;margin:7px 0 15px}
 .actions{justify-content:center;gap:15px;margin-top:25px}
 #result{bottom:10%;min-width:min(430px,82vw);padding:24px 30px}
 #report{font:16px/1.7 var(--serif);color:#efdbc2;margin-bottom:20px}
-body:is([data-mode=quiz],[data-mode=cast],[data-mode=win],[data-mode=lost]) :is(#hints,#reticle),body:is([data-mode=win],[data-mode=lost],[data-mode=escape],[data-mode=cast]) #spells{display:none}
+body:is([data-mode=quiz],[data-mode=cast],[data-mode=win],[data-mode=lost]) :is(#hints),body:is([data-mode=win],[data-mode=lost],[data-mode=escape],[data-mode=cast]) #spells{display:none}
 #loading,#portrait{z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#060d15cc,#070708ee),url(art/4k/distance.webp?v=12) center/cover;text-align:center}
 #loading div{font-size:52px}#loading span{color:var(--gold);font-size:15px}
 #portrait{display:none;z-index:5}#portrait h2{font-size:25px;margin:26px 0 9px}
@@ -132,7 +129,7 @@ body:is([data-mode=quiz],[data-mode=cast],[data-mode=win],[data-mode=lost]) :is(
 #portrait .language{position:absolute;top:max(26px,env(safe-area-inset-top));right:20px}
 #story{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:end;padding-bottom:calc(var(--base) + 1vh);background:linear-gradient(#0006 0%,#0000 21%,#0000 39%,#04080adb 75%,#020405f5 100%);text-align:center;cursor:pointer}
 #hud{z-index:2}
-body[data-mode=story] :is(.status,#hints,#reticle,#spells,#place){visibility:hidden;pointer-events:none}
+body[data-mode=story] :is(.status,#hints,#spells,#place){visibility:hidden;pointer-events:none}
 #chapter{font-size:clamp(24px,4.1vh,46px);letter-spacing:.18em;margin:.55em 0 .37em;color:#ffdeb1;text-shadow:0 1px 9px #000}
 #narrative{width:min(42em,85vw);font-size:clamp(18px,2.4vh,25px);line-height:1.7;letter-spacing:.06em;white-space:normal;text-wrap:balance;text-shadow:0 2px 6px #000,0 0 7px #000}
 .story-actions{margin-top:3vh;display:flex;align-items:center;justify-content:center;gap:30px}
@@ -188,7 +185,7 @@ html:lang(ja) #place{letter-spacing:.07em}
 #feedback:empty{height:2px;padding:0}
 #feedback:not(:empty){padding-top:3px}
 #quiz{padding-bottom:1.6vh}
-body:is([data-mode=boarding],[data-mode=bite],[data-mode=strike],[data-mode=lost]) :is(#reticle,#hints,#spells,#stick),body:is([data-mode=bite],[data-mode=boarding],[data-mode=lost]) :is(.status,#place){display:none}
+body:is([data-mode=boarding],[data-mode=bite],[data-mode=strike],[data-mode=lost]) :is(#hints,#spells,#stick),body:is([data-mode=bite],[data-mode=boarding],[data-mode=lost]) :is(.status,#place){display:none}
 body[data-mode=lost],body[data-mode=lost] #world{background:black}
 body[data-mode=lost] :is(.grade,#world,#endPlace){visibility:hidden}
 body[data-mode=lost] #result{top:50%;bottom:auto;transform:translate(-50%,-50%);background:none;border:0;box-shadow:none;animation:fadeIn .95s ease-out}
@@ -213,12 +210,12 @@ html:lang(en) #outcome{letter-spacing:.03em;padding:0}
 #story.waiting .story-actions{opacity:.55}
 @media(max-height:540px){#graphics{font-size:14px;gap:8px}#quality{min-height:32px}.guideText{margin-bottom:5px}#settings{max-height:97dvh}}
 #speech{position:absolute;bottom:max(9vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:64vw;text-align:center;text-wrap:balance;pointer-events:none;color:#fffaec;letter-spacing:.035em;font-size:clamp(16px,2.7vh,29px);line-height:1.48;text-shadow:0 1px 4px #000,0 0 9px #000,0 2px 6px #000;background:linear-gradient(90deg,transparent,#06090dbb 13% 87%,transparent);padding:.32em 2em}
-body[data-mode=echo] :is(.tools,.status,#hints,#reticle,#spells,#place,#stick){display:none}
+body[data-mode=echo] :is(.tools,.status,#hints,#spells,#place,#stick){display:none}
 body[data-mode=echo] #speech{bottom:43%;font-size:clamp(21px,3.8vh,44px);color:#e8decb;pointer-events:auto;cursor:pointer;animation:fadeIn .45s ease-out}
 body[data-mode=story]:has(#beats i:first-child.on) #story{background:linear-gradient(#010607db,#07141c66 32%,#030509ee 79%)}
 body[data-mode=win] #again{margin-inline-start:1.3em;font-size:clamp(15px,2.2vh,20px);background:none;color:#f0d2a3;border:0;border-bottom:1px solid #cca1628c;padding:.3em 0;box-shadow:none}
 body:not([data-mode=win]) #teaser{display:none}
-body:is([data-mode=blackout],[data-mode=carReady]) :is(#spells,.status,#place,#hints,#reticle,#stick){display:none}
+body:is([data-mode=blackout],[data-mode=carReady]) :is(#spells,.status,#place,#hints,#stick){display:none}
 #enterTrain{bottom:12%;min-height:45px;padding:.6em 1.7em;white-space:nowrap}
 #leaveTrain{position:absolute;top:var(--pad);left:var(--left);border:1px solid #ebc39378;border-radius:24px;color:#f7dfbe;background:#04060994;font-size:clamp(15px,2.16vh,21px);min-height:40px;padding:0 1em}
 body[data-mode=blackout] #speech{max-width:60vw;bottom:7.5vh;font-size:clamp(17px,2.9vh,32px)}
@@ -232,12 +229,11 @@ body:is([data-mode=boarding],[data-mode=blackout],[data-mode=carReady]) .tools{m
 #slideDoor i{border:solid #dbb282;border-width:1px 1px 0 0;width:.46em;height:.46em;transform:rotate(45deg)}
 #slideDoor:active{background:#76412b}
 body[data-mode=blackout].walking #stick{display:grid}
-body[data-mode=blackout].walking #reticle{display:block;width:14px;height:14px;opacity:.64}
 @media(any-pointer:coarse){#slideDoor kbd{display:none}}
 @media(max-width:730px){#carIndex{left:41%;padding:7px 0;font-size:14px}#carIndex:before,#carIndex:after{display:none}}
 
 /* The number pad leaves the centre line and both wrists in view. */
-body:is([data-mode=ambush],[data-mode=relief]) :is(#spells,.status,#place,#hints,#reticle,#stick),
+body:is([data-mode=ambush],[data-mode=relief]) :is(#spells,.status,#place,#hints,#stick),
 body.duel :is(#hints,#answers,#feedback,#spells:before,#spells:after){display:none}
 body:is([data-mode=ambush],[data-mode=relief]) .tools{margin-left:auto}
 body.duel #quiz{
@@ -281,7 +277,7 @@ body.duel #spells kbd{display:none}
 @media (pointer:fine) and (min-height:590px){
  body.duel #spells kbd{display:block}
 }
-body:is([data-mode=meet],[data-mode=avenue],[data-mode=cover],[data-mode=avenueEnd]) :is(.status,#spells,#reticle,#stick,#hints){display:none}
+body:is([data-mode=meet],[data-mode=avenue],[data-mode=cover],[data-mode=avenueEnd]) :is(.status,#spells,#stick,#hints){display:none}
 body:is([data-mode=meet],[data-mode=avenue],[data-mode=cover],[data-mode=avenueEnd]) .tools{margin-left:auto}
 #goOut{bottom:8vh;white-space:nowrap}
 body[data-mode=avenueEnd] #speech{bottom:32vh}
@@ -295,3 +291,9 @@ body[data-mode=avenue] #speech{bottom:20vh}
 
 /* The station name is already in the results and on the platform sign. */
 body[data-mode=win]:has(#third:not([hidden])) :is(.status,#place){visibility:hidden}
+/* Keep the opening walk and face above the caption in landscape. */
+body[data-mode=story]:has(#beats i:first-child.on) #story{background:linear-gradient(#01060780,#08132200 17% 65%,#010609b5 82%,#010508f2);padding-bottom:max(2vh,env(safe-area-inset-bottom))}
+#story:has(#beats i:first-child.on) #chapter{position:absolute;left:max(4vw,env(safe-area-inset-left));top:3vh;font-size:clamp(17px,2.65vh,29px)}
+#story:has(#beats i:first-child.on) #beats{visibility:hidden;height:0}
+#story:has(#beats i:first-child.on) #narrative{width:min(57em,92vw);font-size:clamp(14px,2.33vh,26px);line-height:1.36}
+#story:has(#beats i:first-child.on) .story-actions{margin-top:1.15vh}

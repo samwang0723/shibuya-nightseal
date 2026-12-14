@@ -1,0 +1,21 @@
+<svg width="4096" height="4096" viewBox="0 0 2048 2048" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="night" x2="0" y2="1"><stop stop-color="#0c1c2a"/><stop offset=".6" stop-color="#205258"/><stop offset="1" stop-color="#153139"/></linearGradient>
+ <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#e9deca"/><stop offset=".6" stop-color="#fdf4dd"/><stop offset="1" stop-color="#c5be9f"/></linearGradient>
+ <pattern id="thread" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 0 H5 M0 1.5 H5 M2 0 V5" stroke="#1c2019" opacity=".25"/><path d="M0 3 H5 M4 0 V5" stroke="white" opacity=".19"/></pattern>
+ <pattern id="waves" patternUnits="userSpaceOnUse" width="204.8" height="102.4"><path d="M0 99Q102 0 205 99 M0 80Q102 -19 205 80 M0 61Q102 -38 205 61 M0 42Q102 -57 205 42" fill="none" stroke="#ac8856" stroke-width="5"/></pattern>
+ <g id="leaf"><path d="M0 0Q-44 -112 130 -146Q157 -53 0 0" fill="currentColor"/><path d="M-16 15 L104 -114M30 -32L35 -81M55 -59L91 -62" stroke="#ccad75" stroke-width="3" fill="none"/></g>
+ <g id="twig"><path d="M-10 224Q0 105 33 15T136 -160" fill="none" stroke="currentColor" stroke-width="10"/><use href="#leaf" x="30" y="35"/><use href="#leaf" transform="translate(6,120) scale(-.93 .93)"/><use href="#leaf" transform="translate(74,-62) scale(-.7 .7) rotate(34)"/><use href="#leaf" transform="translate(120,-146) scale(.68) rotate(8)"/></g>
+</defs>
+<path fill="url(#night)" d="M0 0H1024V2048H0Z"/><path fill="url(#paper)" d="M1024 0H2048V2048H1024Z"/>
+<path fill="url(#waves)" opacity=".4" d="M0 1680H2048V2048H0Z"/>
+<circle cx="512" cy="537" r="306" fill="#d7ae69"/><circle cx="1536" cy="537" r="306" fill="#a75236"/>
+<use href="#twig" transform="translate(477,606) scale(1.45) rotate(-27)" color="#122f32"/>
+<use href="#twig" transform="translate(1585,606) scale(-1.45 1.45) rotate(-27)" color="#fdf3d8"/>
+<g font-family="Noto Serif CJK JP" font-weight="bold" text-anchor="middle" font-size="208" letter-spacing="25">
+ <text x="521" y="1260" fill="#fff1d4">表参道</text><text x="1549" y="1260" fill="#233637">欅並木</text>
+</g>
+<g font-family="Liberation Serif" font-size="69" text-anchor="middle" letter-spacing="12"><text x="515" y="1453" fill="#e8d3a9">OMOTESANDO</text><text x="1543" y="1453" fill="#674425">OMOTESANDO</text></g>
+<path stroke="#ae904c" stroke-width="5" fill="none" d="M34 36H990V2012H34Z M1058 36H2014V2012H1058Z"/>
+<rect width="2048" height="2048" fill="url(#thread)"/>
+</svg>

@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=14'
-import {createGPU} from './gpu.js?v=14'
+import {makeSurface,profiles} from './surface.js?v=15'
+import {createGPU} from './gpu.js?v=15'
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -25,11 +25,11 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=14')).arrayBuffer())
+const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=15')).arrayBuffer())
 // Reserve room for the third chapter after the new head and finger meshes.
 // Growing after creating the typed views would detach the live scene.
 const heap=compiled.instance.exports.memory
-const reserve=400*1024*1024-heap.buffer.byteLength
+const reserve=424*1024*1024-heap.buffer.byteLength
 if(reserve>0)heap.grow(Math.ceil(reserve/65536))
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
@@ -37,14 +37,14 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=14'
+import {stream} from './materials.js?v=15'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
-await Promise.all(['store','distance','mudra','creatures','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','crimson','portrait','yuta','oda','keyaki','officer','sedan'].map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=14';await img.decode();art[name]=img
- if(progress)progress.value=++received/22
+await Promise.all(['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','shinobi','lock','hero','lacquer','officer','sedan'].map(async name=>{
+ const img=new Image();img.src='./art/'+name+'.webp?v=15';await img.decode();art[name]=img
+ if(progress)progress.value=++received/31
 }))
 export function tex(src,mask=false,mips=true){
   const no=nt++,w=src.width,h=src.height
@@ -64,7 +64,7 @@ export function tex(src,mask=false,mips=true){
     new Uint8Array(memory,ptr,a.length).set(a)
     if(!lev){
      const name=Object.keys(art).find(k=>art[k]===src)
-     if(name)entries.set(name,{id:no,mask})
+     if(name)entries.set(name,{id:no,mask:name==='grove'?2:mask})
     }
     api.texture(no,lev++,ptr,c.width,c.height)
     if(!mips||lev>=10)break
@@ -76,7 +76,7 @@ export function tex(src,mask=false,mips=true){
 // low level is also available on software devices with a fixed WASM heap.
 export async function letteringTexture(){
  const img=new Image()
- img.src=gpu?'./art/chapter01/wayfinding.webp?v=14':'./art/wayfinding.webp?v=14'
+ img.src=gpu?'./art/chapter01/wayfinding.webp?v=15':'./art/wayfinding.webp?v=15'
  await img.decode()
  const low=canvas(1536,1024,(c,w,h)=>{
   c.imageSmoothingQuality='high'
@@ -99,8 +99,8 @@ export async function letteringTexture(){
  }
  return id
 }
-export const skin=tex(art.creatures,true),hand=tex(art.mudra,true),store=tex(art.store),far=tex(art.distance),train=tex(art.train)
-export const portrait=tex(art.portrait),crimson=tex(art.crimson)
+export const hand=tex(art.mudra,true),store=tex(art.store),far=tex(art.distance),train=tex(art.train)
+export const portrait=tex(art.cast),satsuki=tex(art.satsuki)
 export const glow=tex(canvas(128,128,(x,w)=>{
  const g=x.createRadialGradient(64,64,0,64,64,64)
  for(const [u,a] of [[0,1],[.09,.79],[.23,.4],[.44,.15],[.72,.046],[1,0]])g.addColorStop(u,'rgba(255,255,255,'+a+')')

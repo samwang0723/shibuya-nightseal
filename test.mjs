@@ -226,8 +226,8 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
  }
 })
 
-test('staged loading keeps six levels, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','creatures','distance','sky','claw','depot','arcade','surfaces','aisle','train','vinyl','car','crimson','portrait','yuta','oda','keyaki','officer','sedan']
+test('staged loading switches between street, train and avenue textures, does no work at the gates, and recovers after a restart',async t=>{
+ const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','shinobi','lock','hero','lacquer']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -254,22 +254,22 @@ test('staged loading keeps six levels, does no work at the gates, and recovers a
   assert(s.ready)
   assert.equal(levels.size,total)
  }
- s.area(0);await ready()
+ s.area(0);await ready(10)
  assert(levels.has('sky')&&levels.has('evacuees'))
- s.fight();await ready()
- assert(levels.has('claw')&&levels.has('portrait'))
- s.clear();await ready()
- s.area(.1,true);await ready()
+ s.fight();await ready(9)
+ assert(levels.has('claw')&&levels.has('cast'))
+ s.clear();await ready(7)
+ s.area(.1,true);await ready(7)
  const before=transfers.length
- for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready()}
+ for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready(7)}
  assert.deepEqual(transfers.slice(before),['train','vinyl','car'])
- assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
- s.onTrain();await ready(7)
- assert.deepEqual(levels,new Set(['vinyl','mudra','portrait','car','yuta','crimson','surfaces']))
+ assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade','shinobi']))
+ s.onTrain();await ready(9)
+ assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','shinobi','lock']))
  s.arrive();await ready(8);assert(levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
- s.avenue();await ready(8);assert(levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
- s.area(5,true);s.area(0);await ready()
- assert.deepEqual(levels,new Set(names.slice(0,6)))
+ s.avenue();await ready(13);assert(levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
+ s.area(5,true);s.area(0);await ready(10)
+ assert.deepEqual(levels,new Set([...names.slice(0,8),'shinobi','hero']))
 })
 
 test('the message, transit story and preview have four subtitle tracks',()=>{
@@ -735,23 +735,23 @@ test('fitted suit has valid two-bone weights and in-bounds UVs and indices',()=>
  for(let i=0;i<f*3;i++)assert(data.readUInt16LE(8+48*n+2*i)<n)
 })
 
-for (const name of ['officer','sedan'])test(name+' has complete UV batches, bounded triangles and a valid rest pose',()=>{
+for (const name of ['officer','satsuki','passenger','sedan'])test(name+' has complete UV batches, bounded triangles and a valid rest pose',()=>{
  const bytes=readFileSync('docs/'+name+'.bin')
  const n=bytes.readUInt32LE(0),parts=bytes.readUInt32LE(4)
  assert(n>20000&&n<65536)
  assert.equal(parts,4)
  let offset=8
- if(name==='officer'){
+ if(name!=='sedan'){
   const matrices=new Float32Array(bytes.buffer,bytes.byteOffset+offset,15*16)
   assert(matrices.every(Number.isFinite))
   offset+=matrices.byteLength+n*14
   for(let i=0;i<n;i++){
-   const k=i*6+offset
-   const sum=bytes[k+3]+bytes[k+4]+bytes[k+5]
-   assert(sum>=254&&sum<=256)
-   assert(bytes[k]<15&&bytes[k+1]<15&&bytes[k+2]<15)
+   const k=i*8+offset
+   const sum=bytes[k+4]+bytes[k+5]+bytes[k+6]+bytes[k+7]
+   assert(sum>=253&&sum<=257)
+   assert(bytes.subarray(k,k+4).every(j=>j<15))
   }
-  offset+=n*6
+  offset+=n*8
  }else{
   const positions=new Float32Array(bytes.buffer,bytes.byteOffset+offset,n*3)
   assert(positions.every(Number.isFinite))
@@ -773,5 +773,30 @@ for (const name of ['officer','sedan'])test(name+' has complete UV batches, boun
   triangles+=len/3
  }
  assert.equal(offset,bytes.length)
- assert.equal(triangles,name==='officer'?121906:52108)
+ assert.equal(triangles,{officer:90603,satsuki:120925,passenger:74860,sedan:52108}[name])
+})
+
+test('the prologue uses the supplied walking skeleton and preserves all four clips in the download',()=>{
+ const src=readFileSync('docs/hero/Shinobi.glb')
+ assert.equal(src.toString('ascii',0,4),'glTF')
+ assert.equal(src.readUInt32LE(8),src.length)
+ const size=src.readUInt32LE(12),glb=JSON.parse(src.subarray(20,20+size))
+ assert.equal(glb.skins[0].joints.length,24)
+ assert.deepEqual(glb.animations.map(a=>a.name),['Running','Walking','Block1','Block2'])
+ assert.equal(glb.images.length,3)
+ for(const img of glb.images){
+  const v=glb.bufferViews[img.bufferView]
+  assert(v.byteOffset+v.byteLength<=glb.buffers[0].byteLength)
+ }
+})
+test('the character pack supplies all four independent views for each body',()=>{
+ for(const name of ['tama','rai','fox','master','mudo','kai','mio']){
+  for(const side of ['','-left','-rear','-right']){
+   const file=readFileSync('production/concepts/turnarounds/'+name+side+'.png')
+   assert.equal(file.toString('ascii',1,4),'PNG')
+   const w=file.readUInt32BE(16),h=file.readUInt32BE(20)
+   if(name==='fox'||!side)assert.deepEqual([w,h],[1254,1254])
+   else assert(h===887&&w>380&&w<1000)
+  }
+ }
 })

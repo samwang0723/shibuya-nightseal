@@ -4,7 +4,9 @@ export function packPixels(src,out,start,mask){
  for(let i=0;i<src.length;i+=4){
   const r=src[i],b=src[i+2]
   let g=src[i+1]
-  if(mask){
+  if(mask===2){
+   if(src[i+3]<126){out[start++]=0;continue}
+  }else if(mask){
    const m=Math.max(r,b)
    if(g>m+46){out[start++]=0;continue}
    g=Math.min(g,m+1)

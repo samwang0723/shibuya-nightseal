@@ -1,4 +1,4 @@
-import {ctx as c,dims,PI,art,rnd,smooth,lerp,clamp,main,view,hand,group,xy,light,mesh,flat,tex,canvas,Vector3,project,cam} from './engine.js?v=14'
+import {ctx as c,dims,PI,art,rnd,smooth,lerp,clamp,main,view,hand,group,xy,light,mesh,flat,tex,canvas,Vector3,project,cam} from './engine.js?v=15'
 const TAU=2*PI,palette=[0xffb52e,0x46baff,0xff4010],tones=['#ffab20','#56bfff','#ff460d']
 export const flashColors=[[255,166,44],[107,181,255],[255,63,7]]
 const glyph=canvas(768,768,(x,w)=>{
@@ -30,8 +30,8 @@ const cards=Array.from({length:9},()=>{
  light(p,0,0,.04,.62,.99,0xffae11,.62)
  return p
 })
-import {makeFire} from './flame.js?v=14'
-import {trails} from './trails.js?v=14'
+import {makeFire} from './flame.js?v=15'
+import {trails} from './trails.js?v=15'
 const fire=makeFire(root)
 let origin=new Vector3(),dest=new Vector3()
 export function ritual(clock,spell,target){

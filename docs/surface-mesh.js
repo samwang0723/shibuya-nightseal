@@ -1,9 +1,9 @@
 // Welded vertex space is independent of material boundaries and UV seams.
 // All GPU batches and the software rasterizer share the same split indices.
-import {mesh} from './engine.js?v=14'
-import {polish} from './finish.js?v=14'
+import {mesh} from './engine.js?v=15'
+import {polish} from './finish.js?v=15'
 export async function surfaceMesh(name,rig=false){
- const file=await fetch('./'+name+'.bin?v=14')
+ const file=await fetch('./'+name+'.bin?v=15')
  if(!file.ok)throw Error('Missing mesh '+name)
  const bytes=await file.arrayBuffer()
  let offset=0
@@ -13,9 +13,10 @@ export async function surfaceMesh(name,rig=false){
   return array
  }
  const [count,total]=read(Uint32Array,2)
- const bind=rig?read(Float32Array,15*16):null
- const rest=rig?read(Int16Array,count*7):read(Float32Array,count*3)
- const skin=rig?read(Uint8Array,count*6):null
+ const clip=typeof rig==='function'?rig(read):null
+ const bind=rig&&!clip?read(Float32Array,15*16):null
+ const rest=clip?read(Int16Array,count*4):rig?read(Int16Array,count*7):read(Float32Array,count*3)
+ const skin=rig?read(Uint8Array,count*8):null
  const parts=[]
  for(let i=0;i<total;i++){
   const [type,n,length]=read(Uint32Array,3)
@@ -24,7 +25,7 @@ export async function surfaceMesh(name,rig=false){
   parts.push({type,n,map,faces})
  }
  if(bytes.byteLength!==offset)throw Error('Invalid mesh '+name)
- return {count,bind,rest,skin,parts}
+ return {count,clip,bind,rest,skin,parts}
 }
 export function buildSurface(root,data,albedo,finishes){
  const vertices=new Float32Array(data.count*6)
@@ -57,7 +58,7 @@ export function buildSurface(root,data,albedo,finishes){
    }
   }
  }
- if(!data.bind){
+ if(!data.bind&&!data.clip){
   for(let j=0;j<data.rest.length;j+=3){
    vertices[2*j]=data.rest[j];vertices[2*j+1]=data.rest[j+1];vertices[2*j+2]=data.rest[j+2]
   }

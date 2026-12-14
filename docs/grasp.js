@@ -1,9 +1,9 @@
-import {polish,SKIN} from './finish.js?v=14'
-import {mesh,lerp} from './engine.js?v=14'
+import {polish,SKIN} from './finish.js?v=15'
+import {mesh,lerp,portrait} from './engine.js?v=15'
 // Only the isolated MPFB wrist and three baked deformations are shipped.
 // Keep the UV fixed and interpolate both position and lighting from rest.
 export async function readMesh(name){
- const result=await fetch('./'+name+'.bin?v=14')
+ const result=await fetch('./'+name+'.bin?v=15')
  if(!result.ok)throw Error('Missing mesh '+name)
  return result.arrayBuffer()
 }
@@ -11,7 +11,7 @@ export function handData(data){
  const [nv,nt]=new Uint32Array(data,0,2)
  return {nv,palette:new Float32Array(data,8,nv*14),topology:new Uint16Array(data,8+nv*56,nt*3)}
 }
-const [street,satsuki]=await Promise.all(['crimson-hand','satsuki-hand'].map(async name=>handData(await readMesh(name))))
+const [street,satsuki,officerHand]=await Promise.all(['crimson-hand','satsuki-hand','oda-hand'].map(async name=>handData(await readMesh(name))))
 export function makeClutch(parent,side,material,decay=false,rig=satsuki){
  const {nv,palette,topology}=decay?street:rig
  const va=new Float32Array(nv*6)
@@ -34,11 +34,20 @@ export function makeClutch(parent,side,material,decay=false,rig=satsuki){
 
 // Nail beds on the reach mesh. Morph all five tip anchors with the skin,
 // including the thumb, and grow curved, glossy tips only during possession.
-export function markedHand(parent,side,material){
+export function costumeHand(parent,side,officer){
  const {nv,palette}=satsuki
- const grip=makeClutch(parent,side,material,false,satsuki)
+ const grip=makeClutch(parent,side,portrait,false,officer?officerHand:satsuki)
  const skin=parent.children.at(-1)
- skin.flags=128;skin.color=0xe4ced1
+ skin.flags=128|SKIN
+ skin.gain=1.25
+ // The finger beds retain their bind-space texels as the joints flex.
+ const rig=officer?officerHand:satsuki
+ for(let i=0;i<rig.nv;i++){
+  const k=14*i,x=rig.palette[k+2],y=rig.palette[k+3]
+  skin.vertices[i*6+3]=(2720+x*7360)/4096
+  skin.vertices[i*6+4]=((officer?1597:231)-y*5930)/2732
+ }
+ if(officer)return grip
  const fingers=skin.vertices
  const nails=[862,29,221,416,605].map((anchor,id)=>{
   // Match endpoints in bind space, independent of subdivision numbering.

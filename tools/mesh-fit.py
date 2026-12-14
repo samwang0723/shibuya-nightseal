@@ -229,4 +229,4 @@ def writeOfficer(v,q,uv,attrs,band,tags):
         batches(f,q,uv,material)
     print(len(v),'welded vertices;',len(q),'triangles;',sum(neck>.9),'head;',sum(hand*arm>.75),'hands')
 
-main()
+if __name__=="__main__":main()

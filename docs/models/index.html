@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>角色轉面圖 ｜ 夜行</title>
+<link rel="stylesheet" href="../folio.css?v=15">
+<style>
+main{margin-top:26px;display:grid;grid-template-columns:minmax(0,1.64fr) minmax(325px,1fr);gap:clamp(22px,4vw,66px)}
+figure{margin:0;position:relative;min-width:0;background:#151d23;touch-action:pan-y pinch-zoom}
+figure a{display:grid;place-items:center;height:clamp(365px,73dvh,970px)}
+img{width:100%;height:100%;min-height:0;object-fit:contain}
+output{position:absolute;top:50%;width:100%;text-align:center;pointer-events:none}
+section{align-self:center}
+section h1{margin:6px 0 12px}
+#names{display:flex;gap:8px;flex-wrap:wrap;margin:23px 0}
+#names button{flex:1 0 auto}
+#angles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#angles button{padding:6px}
+#measure{color:var(--dim);margin:15px 0;font-size:15px}
+aside{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+aside p{font-size:.94em}
+@media(max-width:750px) and (orientation:portrait){
+ main{display:flex;flex-direction:column;gap:13px;margin-top:12px}
+ figure a{height:min(43dvh,90vw)}
+ section{width:100%}section h1{font-size:25px;display:inline-block;margin:0 0 0 12px}
+ #names{margin:11px 0;gap:5px}#names button{padding:5px 9px}
+ #measure{margin:8px 0}header nav a{display:none}
+}
+@media(max-height:530px) and (orientation:landscape){
+ header{padding:4px 0}header nav a{display:none}figure a{height:calc(100dvh - 66px)}
+ figure{align-self:start;position:sticky;top:4px}main{margin-top:8px;gap:14px;grid-template-columns:1fr 1fr}
+ section h1{font-size:21px;display:inline-block;margin-left:8px}#names,#measure,p{margin:6px 0}
+ #names button{padding:6px 9px}#names{gap:4px}
+}
+</style>
+<header><a class="eyebrow" href="../?v=15">夜行　／　角色轉面圖</a>
+<nav><a href="../hero/?v=15">男主</a><a href="../yuta/?v=15">優太</a><a href="../cast/?v=15">遊戲實拍</a>
+<a class="cta" id="bundle" href="https://raw.githubusercontent.com/samwang0723/shibuya-nightseal/3b9e309196ddb74c3347426892a49b444c4c470e/production/concepts/turnarounds/Nightseal-Model-References.zip">整包下載 · 28 張</a></nav></header>
+<main>
+<figure><a id="full" target="_blank" rel="noopener" aria-label="看原圖"><img id="img" alt=""></a><output id="message" aria-live="polite"></output></figure>
+<section>
+<small id="chapter"></small><h1 id="title"></h1>
+<p id="notes"></p>
+<div id="names" aria-label="選擇角色"></div>
+<div id="angles" aria-label="選擇角度"></div>
+<div id="measure"></div>
+<div class="controls"><a class="cta" id="save">下載這張 PNG</a><a class="link" id="sheet" target="_blank" rel="noopener">轉面全圖 ↗</a></div>
+<aside><small>GLB　／　建模參考</small><p>左右滑動圖片切換角度。單圖建模請選正面，多視角建模請分別上傳同一角色的四張圖。細節以正面為準。</p>
+<p>保留原始解析度。若手機未自動下載，點開原圖後長按儲存。</p></aside>
+</section>
+</main>
+<footer><a href="../?v=15">回到遊戲</a><a href="../omote/?v=15">表參道場景與素材　→</a></footer>
+<script type="module">
+const $=id=>document.getElementById(id)
+const src=new URL('.', $('bundle').href)
+const people={
+ tama:['玉藻前','第十章','人形。長髮垂至腰下，袖口繡著金菊。衣袖與頭髮分開綁定，讓她舉手時仍能看到腰身。'],
+ fox:['九尾白狐','第十章','玉藻前真身。中央一尾，左右各四尾。側面有遮擋，尾數和排列以背面為準。'],
+ rai:['建御雷神','第十章','雷神的左肩覆著靛色披布，銅環的裂紋呼應男主的護腕。背光與雷電留給戰鬥特效。'],
+ mio:['澪','序章・回憶','黃雨衣、紅書包，左側兩枚紅髮夾。她用兩下輕敲回答「我在」。'],
+ kai:['覺光','第五章','金色袈裟斜披在左肩，左手戴念珠。圓眼鏡和念珠可獨立建模。'],
+ mudo:['無道','第六章','前額一束白髮，衣領上方與手背有墨色脈紋。長外套下襬與雙腿分開。'],
+ master:['師父','第八章','頭髮在頸後束起，袖口反摺兩次。黑色護腕與男主的款式相同。']
+}
+const angles=['正面','朝左','背面','朝右'],suffix=['','-left','-rear','-right']
+let name='tama',index=0,epoch=0,objectURL
+function choices(id,options,choose){
+ for(const [key,label] of options){
+  const b=document.createElement('button')
+  b.type='button';b.textContent=label;b.dataset.item=key
+  b.onclick=()=>choose(key)
+  $(id).append(b)
+ }
+}
+choices('names',Object.entries(people).map(([key,[v]])=>[key,v]),key=>show(key,0))
+choices('angles',angles.entries(),i=>show(name,i))
+async function show(who,angle){
+ name=who;index=(angle+4)%4
+ const run=++epoch,file=name+suffix[index]+'.png',url=new URL(file,src)
+ history.replaceState(null,'','#'+name+'/'+index)
+ const [label,chapter,description]=people[name]
+ $('title').textContent=label;$('chapter').textContent=chapter;$('notes').textContent=description
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.item===name||b.dataset.item===String(index)))
+ $('img').style.visibility='hidden';$('message').value='載入中…'
+ $('full').href=url;$('save').href=url;$('save').download=name+(suffix[index]||'-front')+'.png'
+ $('sheet').style.display=name==='fox'?'none':''
+ $('sheet').href=new URL(name+'-views.png',src)
+ $('measure').textContent=angles[index]+'　／　'+90*index+'°'
+ let blob
+ try{const r=await fetch(url);if(r.ok)blob=await r.blob()}catch{}
+ if(run!==epoch)return
+ if(objectURL)URL.revokeObjectURL(objectURL)
+ objectURL=blob?URL.createObjectURL(blob):null
+ const picture=$('img')
+ picture.alt=label+'・'+angles[index];picture.src=objectURL||url
+ $('save').href=picture.src
+ try{await picture.decode()}catch{
+  if(run===epoch)$('message').value='圖片載入失敗，點圖開啟原檔'
+  return
+ }
+ if(run!==epoch)return
+ $('measure').textContent+='　／　'+picture.naturalWidth+' × '+picture.naturalHeight
+ $('message').value='';picture.style.visibility='visible'
+}
+let x
+$('full').onpointerdown=e=>x=e.clientX
+$('full').onpointercancel=()=>x=null
+$('full').onpointerup=e=>{
+ if(x!=null&&Math.abs(e.clientX-x)>42){
+  $('full').onclick=e=>{e.preventDefault();$('full').onclick=null}
+  setTimeout(()=>{$('full').onclick=null},350)
+  show(name,index+(e.clientX<x?1:-1))
+ }
+ x=null
+}
+window.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')show(name,index+(e.key==='ArrowRight'?1:-1))}
+const [key,view]=location.hash.substring(1).split('/')
+show(Object.hasOwn(people,key)?key:name,/^[0-3]$/.test(view)?Number(view):0)
+</script>
+</html>

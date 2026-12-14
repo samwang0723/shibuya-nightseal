@@ -15,23 +15,22 @@ try{
  copyFileSync('docs/lib/three.core.min.js',tmp+'/lib/three.core.min.js')
  put('package.json','{"type":"module"}')
  put('engine.js',slice('import {Matrix4','import {makeSurface')+
- 'export const art={},tex=()=>1,glow=0;\n'+slice('export function group','// Immutable')+
- 'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,color,flags,tex})}\n'+
+ 'export const art={},tex=()=>1,portrait=2,glow=0,satsuki=3;\n'+slice('export function group','// Immutable')+
+ 'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,tex,color,flags,tex})}\n'+
  slice('export function xy','const mat=new Matrix4'))
- for(const f of ['oda','patrol','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ for(const f of ['infected','oda','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
  globalThis.fetch=async path=>new Response(readFileSync('docs/'+path))
  const load=name=>import(pathToFileURL(tmp+'/'+name+'.js'))
- const {group}=await load('engine')
+ put('arrival.js',"import {group} from './engine.js';export const seats=group()")
+ const {group,main}=await load('engine')
  const {officer}=await load('oda'),{patrol}=await load('patrol')
  const mount=group(),pose=officer(mount)
  const hip=mount.children[0].children[0]
  const meshes=hip.children.filter(o=>o.vertices)
  assert.equal(meshes.length,4)
- let maxEdge=0
- for(const [t,inside,s=0] of [[22.74,true],[25,true],[28.23,true],[33.5,true],[34.2,true],[-1,false,6],[-1,false,21],[-1,false,30],[1.41,false],[5.35,false],[7.88,false],[11.8,false]]){
-  pose(t,Math.abs(t),t>26,inside?null:{s:s||32.75,age:10,pace:t<0?1:0,safe:false,fight:t})
+ function checkSkin(surfaces){
   let longest=0
-  for(const o of meshes){
+  for(const o of surfaces){
    assert(o.vertices.every(Number.isFinite)&&o.normals.every(Number.isFinite))
    const p=o.vertices,q=o.indices
    for(let j=0;j<q.length;j++){
@@ -40,7 +39,66 @@ try{
     if(d>longest)longest=d
    }
   }
+  return longest
+ }
+ let maxEdge=0
+ for(const [t,inside,s=0] of [[22.74,true],[25,true],[28.23,true],[33.5,true],[34.2,true],[-1,false,6],[-1,false,21],[-1,false,30],[1.41,false],[5.35,false],[7.88,false],[11.8,false]]){
+  pose(t,Math.abs(t),t>26,inside?null:{s:s||32.75,age:10,pace:t<0?1:0,safe:false,fight:t})
+  const longest=checkSkin(meshes)
   console.log('Pose',t,s,Math.sqrt(longest).toFixed(3),'m')
+  maxEdge=Math.max(maxEdge,Math.sqrt(longest))
+ }
+ // Sample both sides of the swipe and the transition to the bite.
+ const {zombie}=await load('infected')
+ for(const type of [0,1,2]){
+  const {p,pose,mouth}=zombie(type)
+  const draws=p.children[0].children.filter(o=>o.vertices)
+  assert.equal(draws.length,2)
+  const sizes=[[16162,8750],[29026,8726],[17368,6148]]
+  assert.deepEqual(draws.map(o=>o.indices.length/3),sizes[type])
+  for(let i=0;i<=30;i++){
+   const age=i/30
+   pose(2.69+age,.92,(1-Math.cos(age*Math.PI*2))/2,0,age,0,i%2)
+   const longest=checkSkin(draws)
+   maxEdge=Math.max(maxEdge,Math.sqrt(longest))
+   pose(3.2+age,.094,1,0,0,age)
+   const anchor=mouth()
+   assert(Number.isFinite(anchor.x)&&anchor.y>1.17&&anchor.y<2.11&&anchor.z<2)
+   maxEdge=Math.max(maxEdge,Math.sqrt(checkSkin(draws)))
+  }
+  console.log('Infected',type,maxEdge.toFixed(3),'m')
+ }
+ const {makeYuta}=await load('yuta')
+ const aisle=group(),bench=group(),yuta=makeYuta(aisle,()=>{})
+ const body=aisle.children[0],parts=body.children.filter(o=>o.vertices)
+ assert.equal(parts.length,4)
+ yuta(16,16.4,null)
+ const before=parts[1].vertices.slice()
+ yuta(16,16.138,null)
+ let changed=0
+ for(let i=0;i<before.length;i+=6)if(Math.abs(before[i+2]-parts[1].vertices[i+2])>.001)changed++
+ assert(changed>5&&changed<before.length/60,'Only the index finger responds')
+ for(const second of [0,13.45,15.88,16.14,28,0]){
+  yuta(second,second,second>26?bench:null)
+  assert.equal(body.parent,second>26?bench:aisle)
+  maxEdge=Math.max(maxEdge,Math.sqrt(checkSkin(parts)))
+ }
+ console.log('Yuta',changed,'finger vertices')
+ const {witness}=await load('witness')
+ const {encounter}=await load('encounter')
+ let sat
+ main.traverse(o=>{if(o.tex===3)sat=o.parent})
+ const origin={x:0,s:25.56}
+ const ride={aisle:{opened:2}}
+ const samples=[0,.72,1.2,1.55,1.73,2.13,2.71,3.93,4.26,5.51]
+ assert(sat)
+ const surfaces=sat.children.filter(g=>g.vertices)
+ assert.equal(surfaces.length,4)
+ for(const [state,t] of [...samples.map(t=>['ambush',t]),...([.12,1,5.5,13.4,28.2].map(t=>['relief',t]))]){
+  const pose=encounter(state,t,t,0,state==='relief'?10:0,origin)
+  witness({...ride,seated:pose.seated},pose,pose.actorTime)
+  const longest=checkSkin(surfaces)
+  console.log('Satsuki',state,t,Math.sqrt(longest).toFixed(3),'m')
   maxEdge=Math.max(maxEdge,Math.sqrt(longest))
  }
  const lot=group()

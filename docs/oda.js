@@ -1,72 +1,13 @@
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
-import {Matrix4} from './lib/three.core.min.js'
-import {group,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=14'
-import {partnerFrame,gait,bendLeg,ground} from './avenue-path.js?v=14'
-import {SKIN} from './finish.js?v=14'
-import {surfaceMesh,buildSurface} from './surface-mesh.js?v=14'
+import {rig,wrist} from './cast-rig.js?v=15'
+import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=15'
+import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=15'
+import {surfaceMesh} from './surface-mesh.js?v=15'
 const {sin,cos,abs,max,exp}=Math
-export const atlas=tex(art.oda)
+export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
 const data=await surfaceMesh('officer',true)
-function rig(hip,chest,head,limbs){
- const {count,bind,rest,skin}=data
- const fabric=128|SKIN|32768
- const {vertices,draws,update}=buildSurface(hip,data,albedo,[fabric,fabric,fabric,fabric])
- for(const {o,map} of draws){
-  o.radius=1.34
-  // Continuous ambient occlusion under the visor and jaw, independent
-  // of the UV chart and draw batch. Follow the head when he looks down.
-  for(let i=0;i<map.length;i+=3){
-   const h=map[i]*7,x=rest[h]/30000,y=rest[h+1]/30000,z=rest[h+2]/30000
-   const front=smooth((z-.048)/.062)*smooth((.112-abs(x))/.038)
-   const brow=smooth((y-.74)/.058)*smooth((.816-y)/.021)
-   const jaw=smooth((y-.535)/.079)*smooth((.655-y)/.041)
-   o.vertices[2*i+5]=1.08-front*(.34*brow+.37*jaw)
-  }
- }
- const bones=[hip,chest,head,...limbs.flatMap(l=>[l.arm,l.elbow,l.hand,l.thigh,l.shin,l.foot])]
- const transforms=bones.map((bone,i)=>({
-  bone,parent:bones.indexOf(bone.parent),inverse:new Matrix4().fromArray(bind,i*16),
-  world:new Matrix4(),pose:new Matrix4()
- }))
- const matrices=transforms.map(t=>t.pose.elements)
- let speech=0,concern=0,blink=0
- function perform(jaw,brow,lids){
-  speech=jaw;concern=brow;blink=lids
- }
- function suit(){
-  for(let i=1;i<transforms.length;i++){
-   const t=transforms[i]
-   t.bone.updateMatrix()
-   t.world.multiplyMatrices(transforms[t.parent].world,t.bone.matrix)
-   t.pose.multiplyMatrices(t.world,t.inverse)
-  }
-  for(let i=0,k=0,h=0;i<count;i++,k+=6,h+=7){
-   let x=rest[h]/30000,y=rest[h+1]/30000,z=rest[h+2]/30000
-   const jaw=rest[h+3]*speech/30000
-   y+=(rest[h+4]*blink+rest[h+5]*concern)/30000-jaw
-   z-=jaw*.28
-   if(rest[h+6]){
-    const side=x>0?1:-1,flex=rest[h+6]*limbs[side>0?1:0].curl/30000
-    x-=side*flex*.44;y+=flex*.89;z-=flex*.16
-   }
-   let px=0,py=0,pz=0,total=0
-   for(let j=0;j<3;j++){
-    const w=skin[k+3+j]
-    if(!w)break
-    const m=matrices[skin[k+j]]
-    px+=w*(m[0]*x+m[4]*y+m[8]*z+m[12])
-    py+=w*(m[1]*x+m[5]*y+m[9]*z+m[13])
-    pz+=w*(m[2]*x+m[6]*y+m[10]*z+m[14])
-    total+=w
-   }
-   vertices[k]=px/total;vertices[k+1]=py/total;vertices[k+2]=pz/total
-  }
-  update()
- }
- return {perform,suit}
-}
 export function officer(parent){
  const body=group(parent),hip=group(body),chest=group(hip),head=group(chest,0,.654,.014)
  const limbs=[]
@@ -77,16 +18,35 @@ export function officer(parent){
   const arm=group(chest,.206*side,.477,-.027),elbow=group(arm,0,-.262),hand=group(elbow,0,-.25)
   const shade=flat(body,.102*side,.055,0,.646,1.003,glow,0x000205,8)
   shade.noReflect=true
-  const limb={shade,thigh,shin,foot,arm,elbow,hand,side,curl:0}
-  limb.fingers=a=>{limb.curl=a}
+  const limb={shade,thigh,shin,foot,arm,elbow,hand,side}
+  limb.fingers=wrist(elbow,hand,side,true)
   limbs.push(limb)
  }
- const {perform,suit}=rig(hip,chest,head,limbs)
+ const {perform,suit}=rig(data,albedo,hip,chest,head,limbs,true)
  const prop=group(limbs[0].hand,0,-.067,.035)
- box(prop,0,-.073,0,.04,.205,.056,0x21252c)
- box(prop,0,-.128,.029,.037,.085,.014,0x464a54)
- const flare=light(prop,0,-.218,.01,1.46,1.46,0xff9b58)
- const spark=light(prop,0,-.2,0,.44,.42,0xffffc7)
+ // Wet lacquer and soft highlights, then the three additive effects from
+ // the lower strip. Keep translucent sprites out of the platform scene.
+ function inlay(y,z,w,h,d,color){
+  const part=box(prop,0,y,z,w,h,d,color,lacquer)
+  const v=part.vertices
+  for(let i=0;i<v.length;i+=6){
+   v[i+4]=.002+.492*v[i+4]
+   v[i+5]*=1.27
+  }
+ }
+ inlay(-.073,0,.04,.205,.056,0xabbacc)
+ inlay(-.128,.029,.037,.085,.014,0xd4dfee)
+ inlay(-.08,.022,.041,.188,.003,0xf2f6ff)
+ function sprite(w,h,start,end){
+  const o=xy(prop,0,-.211,.012,w,h,lacquer,0xffffff,0,[start,.501,end,.999],4)
+  o.billboard=true
+  return o
+ }
+ const spark=sprite(.48,.48,.001,.263),streak=sprite(1.23,.144,.528,.999)
+ const smoke=sprite(.31,.32,.264,.527)
+ const flare=light(prop,0,-.218,.01,1.28,1.28,0xff9b58)
+ const spill=flat(body,0,.065,1.03,2.3,1.9,glow,0xff9338,4)
+ spill.opacity=0
  function placeFoot(leg,stride,side,height,ahead,sole,toe,mix,spread){
   const target=stride.feet[side>0?1:0]
   const z=lerp(target.ahead,ahead,mix),ankle=lerp(target.ankle,sole,mix)
@@ -116,7 +76,16 @@ export function officer(parent){
   head.rotation.set(-lean*.82+.024*breath+.34*slump+.13*tired-.27*smooth((t-8)/2)*fall,
    -.117*beat+.185*raise+.17*turn+.39*sin(time*1.7)*(1-run)*(1-tired),-.095*slump-.024*breath,'YXZ')
   prop.visible=raise>.31
-  flare.opacity=1.13*flash;spark.opacity=2.89*flash
+  const age=t-max(-10,...shots.filter(start=>start<=t))
+  const drift=smooth(age/.72)
+  flare.opacity=.64*flash
+  spark.opacity=1.56*flash
+  spark.scale.setScalar(1.27-.42*flash)
+  streak.opacity=.89*flash*flash
+  spill.opacity=.42*flash
+  smoke.position.set(-.084*drift,-.23-.16*drift,.02+.24*drift)
+  smoke.scale.setScalar(.39+1.16*drift)
+  smoke.opacity=.56*smooth(age/.089)*(1-drift)
   for(const leg of limbs){
    const {arm,elbow,hand,fingers,side}=leg
    const l=side<0,drive=side*(beat-.148*sway)
@@ -145,7 +114,7 @@ export function officer(parent){
  }
  return (t,time,resting,path=null)=>{
   if(path){follow(path,time);suit();return body.position}
-  prop.visible=false
+  prop.visible=false;spill.opacity=0
   chest.scale.set(1+.007*sin(time*2.57),1+.009*sin(time*2.57),1+.019*sin(time*2.57))
   const walk=smooth((t-21.84)/2.36),pulse=sin(time*2.57)
   const moving=resting?0:smooth(walk*6)*smooth((1-walk)*6)
@@ -171,7 +140,7 @@ export function officer(parent){
    const check=forward?reach:reach*(.73+.27*nod)
    arm.rotation.set(-.067-lean+side*.461*step-check*(forward?.24:.81)+moving*.13,side*.07,side*(.114-(forward?.202:.086)*reach))
    elbow.rotation.set(-.238-check*(forward?.43:.53)-moving*.41,-side*.17,0)
-   hand.rotation.set(-.117+(forward?.49:.12)*reach,.35*side,side*.082)
+   hand.rotation.set(-.068+(forward?.34:.01)*reach,(.96-.48*reach)*side,side*.042)
    fingers(.342+.091*pulse-.152*reach)
   }
   const talk=[[21.36,25.47],[27,30.26],[32.65,35.14]].reduce((v,[a,b])=>v+smooth((t-a)/.2)*smooth((b-t)/.19),0)

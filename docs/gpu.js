@@ -33,9 +33,21 @@ uniform vec3 torch;
 in vec2 vUV;
 in vec4 vTint;
 out vec4 color;
+float roadDamp(vec2 p){
+ vec2 i=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ vec4 s=dot(i,vec2(41.71,89.37))+vec4(0.,41.71,89.37,131.08);
+ vec4 n=fract(sin(s)*4721.43);
+ return mix(mix(n.x,n.y,f.x),mix(n.z,n.w,f.x),f.y);
+}
 void main(){
  vec4 sampleColor=texture(diffuse,vUV);
  if((flags & 1)!=0 && sampleColor.a<.45)discard;
+ if((flags&262144)!=0){
+  vec2 p=fract(vUV*2.);
+  vec2 edge=min(p,1.-p);
+  if(min(edge.x,edge.y)<.012+.064*roadDamp(42.*p)+.044*roadDamp(11.*p))discard;
+ }
  if((flags & 8192)!=0 && sampleColor.g<.42)discard;
  float d=1./gl_FragCoord.w;
  if((flags & 2)!=0){
@@ -54,11 +66,26 @@ void main(){
  vec3 c=sampleColor.rgb*vTint.rgb;
  if((flags&16384)!=0){
   vec2 screen=gl_FragCoord.xy/resolution;
-  vec2 jitter=vec2(sampleColor.r-sampleColor.b+.049,sampleColor.g-.303);
-  vec2 uv=screen+vec2(.023,.071)*jitter;
-  vec3 reflectedShop=(texture(reflected,uv).rgb+texture(reflected,uv+vec2(.002,.007)).rgb)*.5;
-  float film=smoothstep(.08,.35,sampleColor.g);
-  c=c*.68+reflectedShop*(.19+.34*film)*smoothstep(.03,.16,screen.y);
+  float rough=sampleColor.b-1.22*sampleColor.r;
+  vec2 tile=vUV*vec2(4.25,5.48);
+  float wet=.54*roadDamp(tile)+.31*roadDamp(tile*3.9)+.15*roadDamp(tile*13.5);
+  float water=smoothstep(.24,.65,wet-1.5*(rough-.261));
+  float stone=dot(sampleColor.rg,vec2(.61,.39));
+  vec2 jitter=vec2(sampleColor.r-sampleColor.g+.02,stone-.28);
+  vec2 uv=screen+vec2(.057,.081)*jitter*(1.-.83*water);
+  vec2 spread=vec2(.002,.014)*(1.-.92*water);
+  vec3 reflectedShop=texture(reflected,uv).rgb*.5+
+      (texture(reflected,uv+spread).rgb+texture(reflected,uv-spread).rgb)*.25;
+  c=stone*vTint.rgb*vec3(.9,.92,.97)*(1.-.47*water)+
+      reflectedShop*(.149+.38*water)*smoothstep(.02,.26,screen.y);
+ }
+ if((flags&131072)!=0){
+  vec3 dir=normalize(eye);
+  float side=abs(dir.x);
+  float band=sin(vUV.x*43.+dir.x*12.+dir.y*.4);
+  float strip=pow(max(0.,band),16.);
+  c=c*(.87-.27*side)+vec3(.046,.106,.145)*(.4+side+strip);
+  c+=vec3(.12,.161,.19)*pow(max(0.,sin(dir.y*8.+vUV.x*.67+.061)),115.)*strip;
  }
  // Character key, soft fill and cool rim. Normals and half vectors
  // are in camera space. Keep lighting independent of the phone cone.
@@ -155,11 +182,23 @@ void main(){
     }else c=c*(base+red+cold)+cold*.036+red*.015;
    }
  }
+ if((flags&524288)!=0){
+  float red=smoothstep(-.14,.09,eye.x);
+  c*=mix(vec3(.81,.92,1.07),vec3(1.06,.88,.79),red);
+ }
  if((flags&32768)!=0){
   vec3 shoulder=max(c-.67,vec3(0.));
   c=min(vec3(.67),c)+shoulder/(1.+shoulder*3.25);
  }
- color=vec4(c,sampleColor.a*vTint.a);
+ if((flags&65536)!=0){
+  // Iris reflectance follows the two UV landmarks through eyelid motion.
+  vec2 pixel=(vUV*vec2(4096.,2732.)-vec2(880.,51.))/.9;
+  vec2 eyePoint=pixel-(pixel.x<633.?vec2(453.,455.):vec2(815.,456.));
+  float r=length(eyePoint);
+  float pupil=(1.-smoothstep(18.,30.,r))*smoothstep(4.,17.,r);
+  c+=vTint.a*(vec3(.30,.018,.011)*pupil + vec3(.132,.008,.006)*exp(-r*r/2000.));
+  color=vec4(c,1.);
+ }else color=vec4(c,sampleColor.a*vTint.a);
 }`
 const postVS=`#version 300 es
 out vec2 uv;
@@ -349,7 +388,7 @@ export function createGPU(){
    verts[v++]=x*m[1]+y*m[5]+z*m[9]+m[13]
    verts[v++]=-(x*m[2]+y*m[6]+z*m[10]+m[14])
    verts[v++]=data[k+3];verts[v++]=data[k+4]
-   verts[v++]=l*r;verts[v++]=l*g;verts[v++]=l*b;verts[v++]=o.opacity
+   verts[v++]=l*r;verts[v++]=l*g;verts[v++]=l*b;verts[v++]=o.possession??o.opacity
    const normals=o.normals
    if(normals){
     const a=k>>1,nx=normals[a],ny=normals[a+1],nz=normals[a+2]

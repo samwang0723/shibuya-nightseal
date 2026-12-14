@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>優太 · 全身設定｜夜行</title>
+<style>
+@font-face{font-family:Iansui;src:url(../fonts/Iansui.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{background:#0b0f14;color:#f5e8d0;font:17px Iansui,serif;margin:auto;max-width:1800px;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) max(3vw,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(3vw,env(safe-area-inset-left))}
+main{min-height:0;flex:1;position:relative}
+img,main a{display:block;width:100%;height:100%;object-fit:contain}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header,footer{padding:10px 0}
+h1{font-size:21px;letter-spacing:.1em;margin:0;font-weight:400}
+a,button{color:inherit;font:inherit;text-decoration:none}
+button,footer a{background:#121a23;border-radius:3px;border:1px solid #455664;min-height:44px;display:flex;align-items:center;padding:6px 13px;cursor:pointer}
+[aria-pressed=true]{border-color:#ae8b52;background:#34271c;color:#ffe2a6}
+small,header a{color:#aec2cf}
+output{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;background:#121a23;border-radius:3px;pointer-events:none}
+output:empty{display:none}
+@media(max-width:720px){small{display:none}button,footer a{padding:6px 9px}body{font-size:15px}h1{font-size:17px}}
+@media(max-height:500px){header{display:none}footer{padding:2px 0}}
+</style>
+<header><h1>優太　全身設定</h1><a href="../cast/?v=15">角色對照　→</a></header>
+<main><a id="full" aria-label="檢視原尺寸"><img id="model" alt="優太正面 T 字姿勢"></a><output id="status" aria-live="polite"></output></main>
+<footer><nav><button data-view="open">睜眼</button><button data-view="closed">閉眼</button></nav><small>遊戲模型　／　正面 T 字姿勢　／　4096 × 4096</small><a id="save" download>下載 PNG</a></footer>
+<script type="module">
+const buttons=document.querySelectorAll('button'),model=document.querySelector('#model'),status=document.querySelector('#status')
+let token=0
+async function show(key){
+ const seq=++token,src='./Yuta-'+key+'.png'
+ for(const button of buttons)button.setAttribute('aria-pressed',button.dataset.view===key)
+ const next=new Image()
+ next.src=src
+ const save=document.querySelector('#save')
+ status.value='載入中…'
+ save.href=src
+ save.download='Yuta-'+key+'.png'
+ document.querySelector('#full').href=src
+ try{
+  await next.decode()
+  if(seq!==token)return
+  model.alt='優太正面 T 字姿勢 · '+(key==='open'?'睜眼':'閉眼')
+  model.src=src
+  status.value=''
+  history.replaceState(null,'','#'+key)
+ }catch{if(seq===token)status.value='載入失敗，請再次選取'}
+}
+for(const button of buttons)button.onclick=()=>show(button.dataset.view)
+show(location.hash==='#closed'?'closed':'open')
+</script>
+</html>
