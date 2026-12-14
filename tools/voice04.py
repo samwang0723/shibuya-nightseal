@@ -15,10 +15,7 @@ lines={
  'masterWhisper':('jm_kumo',.84,.87,'返事をするな。'),
  'masterTrap':('jm_kumo',.94,.87,'渋谷へ来いと、ささやいたのは。'),
  'masterReveal':('jm_kumo',.74,.77,'わたしだ。'),
- 'airlift':('jm_kumo',1.07,.90,'ななごうきだ！','ついてこい！'),
- 'odaAsk':('jm_kumo',1.03,.90,'おい。','あの声に、返事したのか？'),
  'heroReply':('jm_kumo',.95,1.0,'してない。','あんたは？'),
- 'odaRadio':('jm_kumo',1.0,.90,'おかしい。','無線は、切ったはずだ。'),
  'radioEcho':('jm_kumo',.91,1.0,'きこえてるよ。')
 }
 for name,(voice,speed,pitch,*phrases) in lines.items():

@@ -21,11 +21,11 @@ for row in Path('production/05/lines.tsv').read_text().splitlines():
     key,actor,*text=row.split('\t')
     assert len(text)==4
     mp3=Path("docs/voice/"+key+".mp3")
-    if "--resume" in sys.argv and mp3.exists():
+    if actor!="hero" or ("--resume" in sys.argv and mp3.exists()):
         duration=float(subprocess.check_output(["ffprobe","-v","quiet","-of","csv=p=0","-show_entries","format=duration",str(mp3)]))
         parts[key]=dict(actor=actor,duration=round(duration+.50,2),text=text)
         continue
-    speed,pitch=dict(abbot=(1.01,.82),hero=(.95,1),oda=(1.02,.90))[actor]
+    speed,pitch=.95,1
     audio=np.zeros(950)
     for i,sentence in enumerate(text[2].rstrip('。').split('。')):
         s=cut(sentence)[0]
@@ -39,11 +39,6 @@ for row in Path('production/05/lines.tsv').read_text().splitlines():
         if i: audio=np.r_[audio,np.zeros(4200)]
         audio=np.r_[audio,a]
     y=sosfilt(butter(2,82,fs=24000,btype='highpass',output='sos'),audio)
-    if actor=='abbot':
-        for t,k in [(.056,.12),(.11,.06),(.184,.028)]:
-            n=int(t*24000)
-            y[n:]+=k*audio[:-n]
-    elif actor=='oda': y=sosfilt(butter(2,[310,3600],fs=24000,btype='bandpass',output='sos'),y)
     y=np.tanh(y*(.14/np.sqrt(np.mean(y**2))))*.92
     with TemporaryDirectory() as tmp:
         wav=Path(tmp)/'voice.wav'

@@ -12,8 +12,8 @@ localize()
 await Promise.allSettled(['Iansui','"WenKai Extra"'].map(f=>document.fonts.load('16px '+f)))
 document.documentElement.removeAttribute("data-fonts-pending")
 try{
- if(chapter==='5')await import('./ueno/app.js?v=27')
- else await import('./game.js?v=27')
+ if(chapter==='5')await import('./ueno/app.js?v=29')
+ else await import('./game.js?v=29')
 }
 catch(error){
  console.error(error)

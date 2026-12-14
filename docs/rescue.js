@@ -1,7 +1,7 @@
 import {airframe} from './bluebird.js?v=27'
 import {cabin,departure,skyCut,closeShot,cabinYaw,cabinPoint,flightTime,doorTravel} from './sequence.js?v=27'
 import {smooth,PI,dims} from './engine.js?v=27'
-import {arena} from './master.js?v=27'
+import {arena} from './master.js?v=29'
 import {boardHero} from './prologue.js?v=27'
 const {sin,cos,atan2}=Math
 let craft

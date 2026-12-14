@@ -2,7 +2,7 @@
 export const lines={
  "uPilot": {
   "actor": "oda",
-  "duration": 4.46,
+  "duration": 3.67,
   "text": [
    "七號機到上野了。我在這裡等你。",
    "七号机到上野了。我在这里等你。",
@@ -12,7 +12,7 @@ export const lines={
  },
  "uKnock": {
   "actor": "abbot",
-  "duration": 5.59,
+  "duration": 5.11,
   "text": [
    "慢著。進門以前，先聽一聽。",
    "慢着。进门以前，先听一听。",
@@ -32,7 +32,7 @@ export const lines={
  },
  "uVoice": {
   "actor": "abbot",
-  "duration": 3.67,
+  "duration": 3.5,
   "text": [
    "那第三聲，用的是誰的聲音？",
    "那第三声，用的是谁的声音？",
@@ -42,7 +42,7 @@ export const lines={
  },
  "uMine": {
   "actor": "hero",
-  "duration": 4.85,
+  "duration": 4.84,
   "text": [
    "我的。剛才在直升機上，它還替我回答了。",
    "我的。刚才在直升机上，它还替我回答了。",
@@ -52,7 +52,7 @@ export const lines={
  },
  "uScar": {
   "actor": "abbot",
-  "duration": 6.26,
+  "duration": 5.83,
   "text": [
    "十二年前，你師父把最後一個字，藏在你的掌心。",
    "十二年前，你师父把最后一个字，藏在你的掌心。",
@@ -72,7 +72,7 @@ export const lines={
  },
  "uGate": {
   "actor": "abbot",
-  "duration": 6.11,
+  "duration": 5.44,
   "text": [
    "進來吧。那個字，得由你自己找回來。",
    "进来吧。那个字，得由你自己找回来。",
@@ -82,7 +82,7 @@ export const lines={
  },
  "uWord": {
   "actor": "abbot",
-  "duration": 7.25,
+  "duration": 6.86,
   "text": [
    "這木人會偷走句子裡的字。看清前後，補回缺的那個字。",
    "这木人会偷走句子里的字。看清前后，补回缺的那个字。",
@@ -92,7 +92,7 @@ export const lines={
  },
  "uBind": {
   "actor": "abbot",
-  "duration": 7.54,
+  "duration": 6.96,
   "text": [
    "右手結印，左手寫字。用「言靈」封住木人胸口的聲音。",
    "右手结印，左手写字。用“言灵”封住木人胸口的声音。",
@@ -102,7 +102,7 @@ export const lines={
  },
  "uPulse": {
   "actor": "hero",
-  "duration": 3.14,
+  "duration": 3.12,
   "text": [
    "聲音停了……怎麼還在敲？",
    "声音停了……怎么还在敲？",
@@ -112,7 +112,7 @@ export const lines={
  },
  "uSound": {
   "actor": "abbot",
-  "duration": 5.62,
+  "duration": 5.47,
   "text": [
    "木頭還記得那個音。看著字，找出正確的讀音。",
    "木头还记得那个音。看着字，找出正确的读音。",
@@ -122,7 +122,7 @@ export const lines={
  },
  "uPalm": {
   "actor": "abbot",
-  "duration": 6.51,
+  "duration": 6.55,
   "text": [
    "四指併攏，兩掌齊出。用「般若掌」把餘音震出去！",
    "四指并拢，两掌齐出。用“般若掌”把余音震出去！",
@@ -132,7 +132,7 @@ export const lines={
  },
  "uName": {
   "actor": "hero",
-  "duration": 3.18,
+  "duration": 3.16,
   "text": [
    "掌心裡浮出一個字……「回」。",
    "掌心里浮出一个字……“回”。",
@@ -142,7 +142,7 @@ export const lines={
  },
  "uReturn": {
   "actor": "abbot",
-  "duration": 7.03,
+  "duration": 6.93,
   "text": [
    "對。師父要你回來。十二年了，他一直在等你回家。",
    "对。师父要你回来。十二年了，他一直在等你回家。",
@@ -152,7 +152,7 @@ export const lines={
  },
  "uCall": {
   "actor": "oda",
-  "duration": 3.55,
+  "duration": 3.4,
   "text": [
    "聽得到嗎？這次……是你本人吧？",
    "听得到吗？这次……是你本人吧？",
@@ -162,7 +162,7 @@ export const lines={
  },
  "uReply": {
   "actor": "hero",
-  "duration": 4.14,
+  "duration": 4.12,
   "text": [
    "小田，開門吧。這次是我自己說的。",
    "小田，开门吧。这次是我自己说的。",

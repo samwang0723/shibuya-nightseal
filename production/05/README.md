@@ -9,7 +9,7 @@
 - `python tools/abbot.py INPUT.glb` 讀取 Golden Stillness 的原始 4096 方形材質與 52 骨架，每秒 30 格，保留步行、鞠躬、傾聽、轉身四個動作。優太沿用序章演出骨架、第一章的原始貼圖與第四章登機路徑。七號機為第四章共用模型，窗外貼圖依地點更換。杉木樹冠採用分層枝葉，葉片沿用第三章的 grove。
 - `python tools/ink-paths.py ZhiMangXing-Regular.ttf YujiBoku-Regular.ttf` 依題庫生成言靈的向量字形，「戶」另繪繁體筆畫。授權見 `docs/fonts` 的 OFL 文件，題目與選項沿用芫荽。
 - `blender -b --disable-autoexec INPUT.blend -P tools/ueno-hands.py -- kotodama` 用 Arcane Gesture，`prajna` 用 Marked Hands。兩個檔案都讀取原始 4096 方形底色，分開操作左右手的位移及姿勢，輸出 THR1 網格。般若掌先對整組網格繞 Z 軸轉半圈，保留拇指方向、墨印、袖口。兩種手印都沒有重新繪製手指。角色與手模來源檔不收入網站。
-- `python tools/voice05.py MODEL_DIR` 由 `production/05/lines.tsv` 生成音檔與對白時序。音源為 Kokoro 的 jm_kumo，住持降低音高並混入短混響，小田以無線電濾波播放。字體取自芫荽，使用 `python tools/ueno-font.py Iansui-Regular.ttf` 建立子集。
+- `python tools/voice05.py MODEL_DIR` 由 `production/05/lines.tsv` 生成音檔與對白時序。優太使用 Kokoro 的 jm_kumo。先用 `python tools/cast-voices.py NEMO_DIR` 生成第二至第五章小田與住持的 VOICEVOX Nemo 男声3、男声2，然後執行 `python tools/voice05.py MODEL_DIR --resume` 更新時序。住持加入短混響，小田僅在上野通訊時使用無線電濾波。字體取自芫荽，使用 `python tools/ueno-font.py Iansui-Regular.ttf` 建立子集。
 - `docs/art/chapter05` 是正式貼圖。手機依分鏡串流 2048 版，標準版採 1024。畫質可在設定中更改。只載入第五章及必要的舊章素材。桌機 WebGL 可載入全部 11 張高解析度貼圖。
 - `python tools/shoot-ueno.py` 在 11 張母版全部就緒後，以 3840 × 2160 呈現每個鏡頭，直接輸出遊戲畫布與無光效手印。可選填鏡頭名稱，圖集位於 `docs/ueno/index.html`。圖集不參與遊戲場景貼圖或預載。
 - 驗證使用 `node --test test.mjs`、`python tools/check-art.py`、`python tools/check-ueno.py OUTPUT`。Chromium 測試以 Playwright 操作模擬橫向觸控，僅在本機測試時控制章節時鐘。CHROME 可指定本機執行檔。

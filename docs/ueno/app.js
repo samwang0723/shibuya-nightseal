@@ -1,10 +1,10 @@
-import {film,interior} from './film.js?v=27'
+import {film,interior} from './film.js?v=29'
 import {impact} from './hands.js?v=27'
-import {lines} from './lines.js?v=27'
+import {lines} from './lines.js?v=29'
 import {tr} from './copy.js?v=27'
 import {lessons} from './lesson.js?v=27'
 import {languages,localize,language} from '../locale.js?v=27'
-import {unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=27'
+import {unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=29'
 import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=27'
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
@@ -27,7 +27,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('a').href='./ueno/credits.html'
+$('settings').querySelector('a').href='./ueno/credits.html?v=29'
 $('reset').hidden=false
 $('quality').value=quality
 $('music').value=100*levels.music
@@ -128,7 +128,7 @@ function start(){
  enter(1)
 }
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=27')
+$('home').onclick=()=>location.assign('./?v=29')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
 $('fast').onclick=()=>{
  if(paused()||$('fast').hidden)return
@@ -199,7 +199,7 @@ function tick(dt){
  if(['arrive','board','exit','depart'].includes(key)&&beat(.14))cue('rotor',key==='depart'?4+elapsed*4:4)
  if(key==='board'&&crossing(6.51))cue('slide')
  if(['walk','board','exit'].includes(key)&&beat(.472)&&(key!=='board'||elapsed<4.43))cue('step')
- if(key==='uKnock'&&crossing(4.47))cue('knock')
+ if(key==='uKnock'&&crossing(lines.uKnock.duration-.43))cue('knock')
  if(key==='uWhich'&&crossing(1.46))cue('pulse')
  if(key==='uPulse'&&crossing(1.64))cue('knock')
  if(key==='cast'){

@@ -15,7 +15,7 @@ function shadow(parent,x,z,w,h){
  o.opacity=.94
  return o
 }
-import {seats} from './arrival.js?v=27'
+import {seats} from './arrival.js?v=29'
 const yuta=makeYuta(site,shadow)
 const root=group(site),hips=group(root),back=group(hips),head=group(back,0,.578,-.009)
 const castShadow=shadow(root,0,.018,1.42,1.75)

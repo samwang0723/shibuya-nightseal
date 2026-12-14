@@ -1,11 +1,11 @@
 import {cam,dims,project,paint,ctx,present,materials,light,flat,glow,main,PI,smooth,rnd,clamp,lerp} from '../engine.js?v=27'
-import {monk} from './abbot.js?v=27'
+import {monk} from './abbot.js?v=29'
 import {shrine,recoil} from './shrine.js?v=27'
 import {gesture,cast,impact} from './hands.js?v=27'
 import {airframe} from '../bluebird.js?v=27'
 import {passenger,visitShrine,boardHero} from '../prologue.js?v=27'
 import {doorTravel} from '../sequence.js?v=27'
-import {lines} from './lines.js?v=27'
+import {lines} from './lines.js?v=29'
 const {sin,cos,atan2,hypot,exp}=Math
 const helicopter=airframe(),X=-13.24,Z=9.25
 const {hull,rotor,fan,door,beacon,lamp,shadow,contacts}=helicopter

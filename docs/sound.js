@@ -233,12 +233,18 @@ export function cue(name,n=0){
 
 // One spoken line at a time. Pause keeps the playhead. A pending decode
 // belongs to its line and cannot start after skip, retry or reset.
+// Measured after MP3 encoding. Match the new cast to Yuta at about -19 LUFS.
+const speechTrimDb={
+ rescue:3.8,rest:1.7,check:1.5,follow:3.8,hide:2.7,knees:2.9,keepup:.4,
+ airlift:2.5,odaAsk:1.2,odaRadio:2,uPilot:.9,uCall:3.4,
+ uKnock:-.9,uVoice:1.5,uScar:.8,uGate:-.6,uWord:1.1,uBind:1.1,uSound:.6,uPalm:1,uReturn:1.1
+}
 const voices=new Map()
 let line=null,voiceBus
 function loadVoice(key){
  if(!voices.has(key)){
   const ctx=ac
-  voices.set(key,fetch('./voice/'+key+'.mp3?v=18').then(r=>{
+  voices.set(key,fetch('./voice/'+key+'.mp3?v=29').then(r=>{
    if(!r.ok)throw Error(key)
    return r.arrayBuffer()
   }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{voices.delete(key);return null}))
@@ -258,7 +264,9 @@ function playVoice(){
  if(!line?.buffer||line.source||paused)return
  if(line.offset>=line.buffer.duration){line=null;return}
  const utterance=line,src=ac.createBufferSource()
- src.buffer=line.buffer;src.connect(voiceBus)
+ src.buffer=line.buffer
+ const trim=speechTrimDb[line.key]
+ src.connect(trim?gain(voiceBus,10**(trim/20)):voiceBus)
  src.onended=()=>{if(line===utterance&&line.source===src){line=null;setMix()}}
  line.at=ac.currentTime;line.source=src;src.start(line.at,line.offset)
  setMix()

@@ -3,7 +3,7 @@ import {frames} from './lettering.js?v=27'
 import {letteringTexture,reletter,main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=27'
 const outdoor=group(city),building=group(city),asphalt=group(main),S=PI/2
 import {doorZ,doorX} from './path.js?v=27'
-import {interiors} from './interior.js?v=27'
+import {interiors} from './interior.js?v=29'
 const mat=0x243842, edge=0x5c7479,steel=0x142631
 const rect=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
 export const road=tex(canvas(768,768,(g,w,h)=>{
