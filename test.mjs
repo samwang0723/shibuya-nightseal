@@ -1391,3 +1391,58 @@ test('thunder closes without crossing, holds the opening, then separates without
   if(t>=1.2&&t<=1.28)assert(tips[1]-tips[0]>.32)
  }
 })
+
+import {bank,lessons} from './docs/ueno/lesson.js'
+import {lines as uenoLines} from './docs/ueno/lines.js'
+test('Ueno always teaches three distinct characters before the three reading questions',()=>{
+ assert.equal(bank.length,30)
+ const inventory=new Map()
+ for(const [text,chars,readings] of bank){
+  assert.equal(text.split('□').length,2)
+  assert.equal(new Set(chars).size,4)
+  assert.equal(new Set(readings.split(' ')).size,4)
+  for(const sound of readings.split(' '))assert.match(sound,/^[ㄅ-ㄩ]{1,3}[ˊˇˋ]?$/)
+  inventory.set(chars[0],readings.split(' ')[0])
+ }
+ assert.equal(inventory.size,bank.length)
+ let seed=314159
+ for(let j=0;j<200;j++){
+  const deck=lessons(()=>((seed=seed*16807%2147483647)/2147483647))
+  assert.equal(new Set(deck.map(q=>q.glyph)).size,6)
+  deck.forEach((q,i)=>{
+   assert.equal(q.strong,i>=3)
+   assert.equal(q.answer,i>=3?inventory.get(q.glyph):q.glyph)
+   assert(q.choices.includes(q.answer))
+  })
+ }
+})
+test('All 17 Japanese Ueno lines have four subtitle variants and audio',()=>{
+ assert.equal(Object.keys(uenoLines).length,17)
+ for(const [key,{actor,text,duration}] of Object.entries(uenoLines)){
+  assert(['abbot','oda','hero'].includes(actor))
+  assert.equal(text.length,4)
+  assert(text.every(s=>s.trim().length>0))
+  const bytes=readFileSync('docs/voice/'+key+'.mp3')
+  assert(Math.abs(bytes.length/14000+.5-duration)<.16)
+ }
+})
+test('Ueno hand anchors stay on their own side with the ink toward the first-person camera',()=>{
+ for(const name of ['kotodama','prajna']){
+  const buf=readFileSync('docs/'+name+'.bin')
+  assert.equal(buf.toString('ascii',0,4),'THR1')
+  let pos=4
+  for(const sign of [-1,1]){
+   const n=buf.readUInt32LE(pos),count=buf.readUInt32LE(pos+4),tip=buf.readUInt32LE(pos+8)
+   pos+=12
+   assert(tip<n&&n>10000&&n<65536&&count%3===0)
+   const x=buf.readFloatLE(pos+tip*18),y=buf.readFloatLE(pos+tip*18+4),z=buf.readFloatLE(pos+tip*18+8)
+   if(name==='prajna')assert(x*sign>.43&&y>.7&&z<-.21)
+   else if(sign<0)assert(x>.04&&y>.46)
+   else assert(x>.26&&y>.59)
+   pos+=18*n
+   for(let i=0;i<count;i++,pos+=2)assert(buf.readUInt16LE(pos)<n)
+   pos=(pos+3)&~3
+  }
+  assert.equal(pos,buf.length)
+ }
+})

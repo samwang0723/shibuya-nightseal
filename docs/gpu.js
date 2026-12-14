@@ -32,6 +32,7 @@ uniform sampler2D diffuse;
 uniform sampler2D reflected;
 uniform vec2 resolution;
 uniform float fog;
+uniform bool focusData;
 uniform int flags;
 in vec3 eye;
 in vec3 surfaceNormal;
@@ -68,6 +69,20 @@ void main(){
    vec3 light=mix(texture(reflected,coord+shift).rgb,texture(reflected,coord+shift+offset).rgb,.39);
    float shine=max(.07,.08+min(1.,d*3.1)*.59+.34*(1.-wet)-wet*.3+(sampleColor.b-.5)*.54);
    float base=(3.+wet*14.+max(0.,wet-.685)*260.)/255.;
+   if((flags&134217728)!=0){
+     // The shrine uses the scan itself as a paving relief map. Preserve the
+     // seams under grazing reflections and break the gold up along the joints.
+     float grit=roadDamp(vUV*738.);
+     float puddle=smoothstep(.16,.61,roadDamp(vUV*6.)+.2*(grit-.5));
+     vec2 slope=vec2(dFdx(wet),dFdy(wet));
+     vec2 ripple=vec2(1.3,3.1)*(.00085*(grit-.5)+.025*slope);
+     vec3 sky=texture(reflected,coord+ripple).rgb;
+     sky+=texture(reflected,coord+ripple*-.67+vec2(.0,.001)).rgb*.58;
+     sky+=texture(reflected,coord+vec2(-.0007,.004)*(1.-puddle)).rgb*.47;
+     vec3 stone=vec3(.12,.181,.245)*wet*(.68+.62*grit);
+     color=vec4(stone+(sky/2.05)*(.28+.46*puddle)*smoothstep(.0,.099,wet),1.);
+     return;
+   }
    if((flags&8388608)!=0){
      float film=roadDamp(vUV*vec2(8.,11.))*.64+roadDamp(vUV*vec2(34.,46.))*.36;
      float grit=roadDamp(vUV*vec2(593.,927.));
@@ -260,6 +275,7 @@ void main(){
   vec3 amber=mix(c,vec3(luma),.42)*vec3(.81,.55,.265);
   color.rgb=mix(night,amber,lit);
  }
+ if((flags&12)==0&&focusData)color.a=clamp(d*.0625,0.,1.);
  if((flags&4194304)!=0){
   float tower=smoothstep(.11,.31,c.r-c.b);
   color.a*=max(tower,smoothstep(.37,.85,vUV.y));
@@ -293,10 +309,28 @@ uniform sampler2D glow;
 uniform vec2 stepUV;
 uniform vec3 flash;
 uniform float hurt;
+uniform float focus;
 in vec2 uv;
 out vec4 color;
 void main(){
- vec3 c=texture(screen,uv).rgb;
+ vec4 center=texture(screen,uv);
+ vec3 c=center.rgb;
+ if(focus>0.){
+  // Circle of confusion from the opaque pass distance. Near silhouettes
+  // mask out taps from the background and hands stay sharp in camera space.
+  float blur=smoothstep(focus+.42,focus+2.8,center.a*16.);
+  if(blur>.02){
+   vec3 accum=c;float weight=1.;
+   for(int i=0;i<18;i++){
+    float a=float(i)*2.399963;
+    vec2 dt=stepUV*vec2(cos(a),sin(a))*sqrt(float(i)+1.)*.315*blur;
+    vec4 t=texture(screen,uv+dt);
+    float v=smoothstep(focus+.23,focus+.84,t.a*16.);
+    accum+=t.rgb*v;weight+=v;
+   }
+   c=accum/weight;
+  }
+ }
  vec3 b=texture(glow,uv).rgb*.22;
  for(int i=0;i<8;i++){
    float a=float(i)*.785398;
@@ -309,6 +343,12 @@ void main(){
  float vignette=1.02-d*d*1.9;
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))*.014-.011;
  vec3 source=c*vec3(1.075,1.045,1.025)+b*.477+grain+vec3(hurt*d*1.843,0.,.0078);
+ if(focus>=0.){
+  source=source*vec3(.989,.977,1.022)+vec3(.0,.006,.012);
+  source=(source-.16)*1.045+.16;
+  source+=vec3(.018,.042,.068)*(1.-smoothstep(.06,.58,c.r))*(.4+uv.y);
+  source*=1.-.44*d;
+ }
  color=vec4((source+flash*(1.-d*2.))*vignette,1.);
 }`
 export function createGPU(){
@@ -419,6 +459,7 @@ export function createGPU(){
  // multiple cars can reuse a buffer across both views and every frame.
  const resident=new WeakMap()
  let frameId=0
+ const focusData=new URLSearchParams(location.search).get('chapter')==='5'
  function geometry(o){
   const key=o.resident?o.geometryKey??o:o
   let cached=resident.get(key)
@@ -470,6 +511,7 @@ export function createGPU(){
   gl.useProgram(world.program)
   gl.uniform3f(world.projection,2*f/w,2*f/h,pass===2?.012:.057)
   gl.uniform1f(world.fog,fog)
+  gl.uniform1i(world.focusData,focusData)
   if(ride){
    gl.uniformMatrix3fv(world.basis,false,[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]])
    gl.uniform2f(world.aisle,ride.lateral||0,ride.depth||0)
@@ -545,7 +587,7 @@ export function createGPU(){
    }else gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
   }
  }
- function post(ctx,w,h,amount,tint,hurt){
+ function post(ctx,w,h,amount,tint,hurt,focus){
   frameId++
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(null)
   bloom.activate(w/8,h/8)
@@ -558,6 +600,7 @@ export function createGPU(){
   gl.uniform2f(finish.stepUV,.011*h/w,.011)
   gl.uniform3f(finish.flash,...tint.map(c=>c*amount/255))
   gl.uniform1f(finish.hurt,hurt)
+  gl.uniform1f(finish.focus,focus)
   gl.drawArrays(gl.TRIANGLES,0,3)
   ctx.drawImage(canvas,0,0)
  }

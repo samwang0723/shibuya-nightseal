@@ -1,10 +1,10 @@
 // Omotesando is in the same moving track frame as the cab. X follows the
 // line. Z measures distance from the platform edge, toward the tiled wall.
-import {PI,group,mesh,xy,box,flat,rod,light,glow} from './engine.js?v=25'
-import {stairs,tread,flights,top,riser} from './avenue-path.js?v=25'
-import {officer,atlas} from './oda.js?v=25'
-import {spacing} from './crossing.js?v=25'
-import {grid,CLOTH} from './finish.js?v=25'
+import {PI,group,mesh,xy,box,flat,rod,light,glow} from './engine.js?v=26'
+import {stairs,tread,flights,top,riser} from './avenue-path.js?v=26'
+import {officer,atlas} from './oda.js?v=26'
+import {spacing} from './crossing.js?v=26'
+import {grid,CLOTH} from './finish.js?v=26'
 const S=PI/2
 export const seats=group()
 export let transferHall

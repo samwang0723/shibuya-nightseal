@@ -1,12 +1,12 @@
-import {boardingPose,cabin,heroMetres} from './sequence.js?v=25'
-import {bendLeg} from './avenue-path.js?v=25'
-import {jaw} from './sound.js?v=25'
+import {boardingPose,cabin,heroMetres} from './sequence.js?v=26'
+import {bendLeg} from './avenue-path.js?v=26'
+import {jaw} from './sound.js?v=26'
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=25'
-import {buildSurface,surfaceMesh} from './surface-mesh.js?v=25'
-import {SKIN,CLOTH} from './finish.js?v=25'
+import {main,group,flat,glow,art,tex,smooth,PI} from './engine.js?v=26'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=26'
+import {SKIN,CLOTH} from './finish.js?v=26'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)
@@ -32,7 +32,7 @@ const one=new Vector3(1,1,1),eye=new Vector3(),offset=new Vector3()
 const {rest,skin}=data
 root.visible=false
 export const entranceEnd=6.8
-export function opening(show,time,player,pose=null){
+export function opening(show,time,player,pose=null,visit=null){
  shade.visible=true;root.visible=show
  root.scale.setScalar(pose?heroMetres:1)
  if(!show)return
@@ -48,6 +48,7 @@ export function opening(show,time,player,pose=null){
   q.fromArray(motion,p+3).slerp(end.fromArray(motion,r+3),a)
   if(i===head){
    look.set(.086-.118*turn+.056*listen+.014*sin(3*time),-.12+.39*turn-.235*listen,.026*sin(2*time),'YXZ')
+   if(visit)look.set(visit.nod+.026*sin(visit.t*2.4),.03+.035*sin(visit.t*1.75),.024*sin(visit.t*1.8))
    q.multiply(rot.setFromEuler(look))
   }
   if(i===3)pos.y+=.39*turn*sin(time*2.93)
@@ -55,14 +56,14 @@ export function opening(show,time,player,pose=null){
   if(parents[i]>=0)b.world.premultiply(bones[parents[i]].world)
   b.deform.multiplyMatrices(b.world,b.inverse)
  }
- const mouth=pose?.sit?jaw("heroReply"):0
+ const mouth=visit?jaw(visit.line):pose?.sit?jaw("heroReply"):0
  const incline=pose?.incline??0,cs=cos(incline),sn=sin(incline)
  let lowest=Infinity
  if(pose&&pose.blend){
   if(pose.blend<1)for(const bone of bones)bone.original.copy(bone.deform)
   climb(pose)
  }
- const blink=pose?pose.sit*Math.exp(-(((pose.s-9.48)/.069)**2)):Math.exp(-(((time-4.88)/.069)**2))
+ const blink=visit?Math.exp(-(((visit.t%3.85-2.43)/.073)**2)):pose?pose.sit*Math.exp(-(((pose.s-9.48)/.069)**2)):Math.exp(-(((time-4.88)/.069)**2))
  for(let i=0,k=0,b=0,h=0;i<data.count;i++,k+=6,b+=8,h+=4){
   const x=rest[h]/16000,y=rest[h+1]/16000,z=rest[h+2]/16000
   let X=0,Y=0,Z=0,total=0
@@ -85,6 +86,7 @@ export function opening(show,time,player,pose=null){
  }
  update()
  actor.position.y=(.009-lowest)*(1-(pose?.blend??0))
+ if(visit)return
  if(pose){
   if(pose.s<0)actor.position.y=max(actor.position.y,.003-lowest)/cs
   return
@@ -176,4 +178,15 @@ export function boardHero(t,x,z){
  root.position.set(x+8.4+pose.x,pose.y,z-.2+pose.z)
  root.rotation.set(pose.incline,PI/2+heading-.12*smooth((t-cabin)/.93),0,'YXZ')
  shade.visible=s<.02
+}
+
+export function passenger(parent,t){
+ if(root.parent!==parent)parent.add(root)
+ boardHero(t,-8.4,.2)
+}
+export function visitShrine(x,z,angle,t,line,walk=false,nod=0){
+ if(root.parent!==main)main.add(root)
+ opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{line,t,nod})
+ root.position.set(x,0,z)
+ root.rotation.set(0,angle,0)
 }

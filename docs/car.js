@@ -1,7 +1,7 @@
-import {group,PI,art,tex,xy,mesh,box,rod,light,train,glow} from './engine.js?v=25'
-import {gate,span,boarding} from './path.js?v=25'
-import {halfCar,bridge,spacing,doorFraction} from './crossing.js?v=25'
-import {omote} from './arrival.js?v=25'
+import {group,PI,art,tex,xy,mesh,box,rod,light,train,glow} from './engine.js?v=26'
+import {gate,span,boarding} from './path.js?v=26'
+import {halfCar,bridge,spacing,doorFraction} from './crossing.js?v=26'
+import {omote} from './arrival.js?v=26'
 const S=PI/2,brass=0xc89f6c,chrome=0x94918a
 const u=(a,b,x,y)=>[a/768,b/512,x/768,y/512]
 

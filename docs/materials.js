@@ -1,5 +1,5 @@
-import {flights} from './avenue-path.js?v=25'
-import {packPixels,readStrip} from './texture-worker.js?v=25'
+import {flights} from './avenue-path.js?v=26'
+import {packPixels,readStrip} from './texture-worker.js?v=26'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -47,11 +47,16 @@ const fourthAssets=['roppongi','master','bluebird','aerial','airliner','neon',..
 // The 4096-square seal needs a GPU slot of its own. Carry it through
 // the final answer (clear) and release it when walking resumes.
 const thunderAreas=new Set([gpuBattle,cleared,gpuTrain,battleRoad,motorRoad,streetHD,trialHD,fourth,trial])
+const localArt=['karamon','cedars','ishi','hinoki','abbot','kotodama','prajna']
+export const uenoArt=[...localArt,'grove','hero','bluebird','airliner']
+const outsideGate=['karamon','bluebird','airliner','hero','abbot','ishi']
+const insideGate=['hinoki','kotodama','prajna','abbot','hero','ishi']
 const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
- if(!mobile&&name==='thunder')return './art/chapter01/thunder.jpg?v=25'
+ if(localArt.includes(name))return './art/'+(mobile?'mobile':'chapter05')+'/'+name+'.webp?v=26'
+ if(!mobile&&name==='thunder')return './art/chapter01/thunder.jpg?v=26'
  if(fourthAssets.includes(name))return './art/'+(mobile?'mobile':'chapter04')+'/'+name+'.webp?v=23'
  if(mobile)return './art/mobile/'+name+'.webp?v=20'
  const folder=name==='hero'||name.startsWith('infected-')?'chapter01':
@@ -76,7 +81,7 @@ function fetchArt(name,mobile=false){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=25',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=26',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight,width)=>{
   if(!worker)return null
@@ -195,7 +200,7 @@ export function stream(api,memory,entries,gpu,mobile=false){
    residents.length=0
    for(const name of target)residents.push(previous.has(name)?name:null)
   }else if(residents.length>selected.length)residents.length=selected.length
-  const order=mobile||selected.length<6||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
+  const order=mobile||selected.length<6||selected===uenoArt||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
    :selected===motorRoad?[13,14,15,16,12,6,0,4,10,9,11,3,1,7,8,2,5]
    :(selected===gpuAvenue||selected===battleRoad)?[13,7,6,0,4,11,10,12,3,1,8,9,2,5]
    :selected===gpuStreet?[8,1,3,6,7,2,4,5,0]
@@ -234,7 +239,7 @@ export function stream(api,memory,entries,gpu,mobile=false){
   residents.length=0
   select(none)
  }
- return {area,prefetch,onTrain,fallback,avenue:enterAvenue,fourth:(boss=false,flying=false,wave=false)=>select(!mobile&&gpu()
+ return {area,prefetch,onTrain,fallback,ueno:inside=>select(!gpu()?none:!mobile?uenoArt:inside?insideGate:outsideGate),avenue:enterAvenue,fourth:(boss=false,flying=false,wave=false)=>select(!mobile&&gpu()
    ?(flying?flightHD:boss?trialHD:streetHD):(flying?rescue:boss?trial:wave?fourth:openingStreet)),
   road:traffic=>select(gpu()?(traffic?motorRoad:battleRoad):roadCPU),
   arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),

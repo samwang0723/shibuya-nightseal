@@ -1,4 +1,4 @@
-import {boardingPose} from './sequence.js?v=25'
+import {boardingPose} from './sequence.js?v=26'
 // Path coordinates in metres. s goes toward the trees, x crosses the footway.
 const {min,max,PI,sin,cos,abs}=Math
 const sat=x=>min(1,max(0,x))

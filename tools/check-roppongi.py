@@ -157,8 +157,10 @@ def check(browser, url, options):
             print("Sky B (near, far), tower R and B", ev("qa.checkSky()"), flush=True)
         last=tick
     assert ev("qa.info[0]") == "avenueEnd"
+    assert page.locator("#toUeno").is_visible()
     click(page.locator("#goOut"))
     assert ev("qa.info[0]") == "ready"
+    assert not page.locator("#toUeno").is_visible()
     assert not errors, errors
 
 

@@ -19,6 +19,7 @@ export const strings={
  hordeName:['表參道・屍潮','表参道・尸潮','表参道・死者の群れ','Omote-sando · Horde'],
  waveScore:['你 {h}　小田 {o}','你 {h}　小田 {o}','あなた {h}　小田 {o}','You {h} · Oda {o}'],
  clearedRoad:['往前跑，前往六本木','往前跑，前往六本木','六本木へ走れ','Run on to Roppongi'],
+ fifth:['第五章・上野東照宮','第五章・上野东照宫','第五章・上野東照宮','Chapter 5 · Ueno Tōshō-gū'],
  fourth:['第四章・六本木','第四章・六本木','第四章・六本木','Chapter 4 · Roppongi'],
  reachCrossing:['前往東京鐵塔前方的路口','前往东京塔前方的路口','東京タワーを望む交差点へ','Reach the crossing'],
  master:['邪化師傅','邪化师傅','堕ちた師匠','Fallen master'],

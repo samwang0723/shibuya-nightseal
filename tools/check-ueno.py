@@ -1,0 +1,100 @@
+"""Check the full chapter in a local Chromium with landscape touch input.
+Only this harness can step the story clock and read correct choices.
+Run from game/ with CHROME pointing at Chromium. Pass an output directory.
+"""
+import sys,os,threading,functools
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]/'docs'
+out=Path(sys.argv[1])
+out.mkdir(exist_ok=True,parents=True)
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=26'
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'])
+    page=browser.new_page(viewport=dict(width=844,height=390),is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)')
+    issues=[]
+    page.on('console',lambda m:print(m.type,m.text[:160]) if m.type in ('warning','error') else None)
+    page.on('pageerror',lambda e:(print(e.stack),issues.append(str(e))))
+    page.on('response',lambda r:issues.append(str(r.status)+' '+r.url) if r.status>=400 else None)
+    def local(route):
+        code=(root/'ueno/app.js').read_text().replace(' requestAnimationFrame(frame)','')
+        route.fulfill(body=code+"""
+window.probe=()=>[key,round,question()?.choices.indexOf(question()?.answer),paused(),materials.loaded,materials.total]
+window.advanceBy=(dt,render=true)=>{
+  if(!paused()&&key!=='trial')tick(dt)
+  if(render)film(key,elapsed,clock,question())
+  return probe()
+}
+""",content_type='application/javascript')
+    page.route('**/ueno/app.js*',local)
+    page.goto(url,wait_until='domcontentloaded')
+    page.wait_for_function('!!window.probe',timeout=90000)
+    def snap(name):
+        print(name,page.evaluate('probe()'),flush=True)
+        page.screenshot(path=out/(name+'.png'))
+    def step(t,render=True):
+        return page.evaluate('args=>advanceBy(...args)',[t,render])
+    def tap(selector):
+        page.locator(selector).tap()
+    snap('title')
+    tap('#land')
+    step(3.58);snap('approach')
+    step(4.28)
+    for t in [4,5]:
+        step(t,False)
+    step(3.44);snap('listen')
+    tap('#pause')
+    state=step(3,False)
+    assert state[3] and state[0]=='uKnock'
+    tap('#resume')
+    tap('.tools .language')
+    tap('[data-lang=ja]')
+    step(3)
+    assert page.evaluate('probe()[0]')=='uWhich'
+    snap('yuta')
+    for i in range(7):
+        print(step(10,False)[0],end=' ')
+    step(3);snap('word')
+    step(8,False);step(9,False)
+    for i in range(6):
+        state=step(0)
+        assert state[0]=='trial' and state[1]==i,state
+        answer=state[2]
+        if i in [0,3]:
+            snap('question'+str(i))
+            tap('#choices button:nth-child('+str((answer+1)%4+1)+')')
+            assert page.locator('#choices :disabled').count()==1
+            assert page.evaluate('probe()[1]')==i
+        if i in [1,4]:
+            tap('.tools .language')
+            tap('[data-lang='+('en' if i==1 else 'zh-Hant')+']')
+            snap('question'+str(i))
+        if i%2:page.keyboard.press('Numpad'+str(1+answer))
+        else:tap('#choices button:nth-child('+str(answer+1)+')')
+        assert page.evaluate('probe()[0]')=='cast'
+        step(.74 if i>=3 else 1.5)
+        if i in [0,3]:snap('cast'+str(i))
+        state=step(2,False)
+        if i==2:
+            assert state[0]=='uPulse'
+            for j in range(3):step(10,False)
+    assert state[0]=='uName'
+    for j in range(5):state=step(10,False)
+    assert state[0]=='board'
+    step(3.45);snap('boarding')
+    step(5,False);step(2);snap('fly')
+    assert step(8)[0]=='end'
+    snap('end')
+    tap('#replay')
+    tap('#fast')
+    assert page.evaluate('probe().slice(0,2)')==['trial',0]
+    page.wait_for_function('probe()[4]===probe()[5]',timeout=60000)
+    print('All checks finished',page.evaluate('probe()'),issues)
+    assert not issues
+    browser.close()
+server.shutdown()

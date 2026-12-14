@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles,mobileDevice} from './surface.js?v=25'
-import {createGPU} from './gpu.js?v=25'
+import {makeSurface,profiles,mobileDevice} from './surface.js?v=26'
+import {createGPU} from './gpu.js?v=26'
 const mobile=mobileDevice(navigator)
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
@@ -38,13 +38,15 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=25'
+import {stream} from './materials.js?v=26'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
 const districtArt=new Set(['roppongi','master','bluebird','aerial','airliner','neon','cement','bars','marche','karaoke','hakata'])
-const artNames=['store','distance','mudra','thunder','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall',...districtArt]
+import {uenoArt} from './materials.js?v=26'
+const inUeno=new URLSearchParams(location.search).get('chapter')==='5'
+const artNames=inUeno?uenoArt:['store','distance','mudra','thunder','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall',...districtArt]
 // Keep simultaneous image decode jobs bounded even when the cache is hot.
 const pendingArt=artNames.values()
 async function loadArt(){
@@ -58,6 +60,7 @@ async function loadArt(){
 }
 await Promise.all(Array.from({length:mobile?4:8},loadArt))
 export function tex(src,mask=false,mips=true){
+  if(!src&&inUeno)return 0
   const no=nt++,w=src.width,h=src.height
   let c=canvas(w,h,x=>x.drawImage(src,0,0)),lev=0
   if(mask){
@@ -274,7 +277,7 @@ function updateVisible(node){
  }
  for(const child of node.children)updateVisible(child)
 }
-export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false,ride=null,avenue=false){
+export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false,ride=null,avenue=false,focus=-1){
  if(avenue){updateVisible(city);updateVisible(main)}
  else main.updateMatrixWorld()
  // Paired seals, wrist mounts and the magic circle share this camera space.
@@ -290,7 +293,7 @@ export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stabl
     render(city,camera,i,avenue);render(main,camera,i,avenue);gpu.draw()
    }
    if(view.visible){gpu.begin(2,w,h,h,0);render(view,rv.identity(),2);gpu.draw()}
-   gpu.post(ctx,w,h,flash,tint,hurt)
+   gpu.post(ctx,w,h,flash,tint,hurt,focus)
    return
   }catch(e){
    console.warn('Switching to software rendering',e)

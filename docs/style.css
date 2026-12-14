@@ -279,7 +279,8 @@ body.duel #spells kbd{display:none}
 body:is([data-mode=meet],[data-mode=avenue],[data-mode=cover],[data-mode=avenueEnd]) :is(.status,#spells,#stick,#hints){display:none}
 body:is([data-mode=meet],[data-mode=avenue],[data-mode=cover],[data-mode=avenueEnd]) .tools{margin-left:auto}
 #goOut{bottom:8vh;white-space:nowrap}
-body[data-mode=avenueEnd] #speech{bottom:32vh}
+#toUeno{bottom:calc(8vh + 61px);white-space:nowrap}
+body[data-mode=avenueEnd] #speech{bottom:max(32vh,calc(8vh + 127px))}
 body:is([data-mode=avenue],[data-mode=cover]) #speech{bottom:6vh;max-width:57vw}
 @media(any-pointer:coarse),(max-height:550px){body[data-mode=avenue] #stick{display:grid}}
 body[data-mode=avenue] #route{top:auto;bottom:4.2vh;right:var(--left);left:auto;transform:none;max-width:55vw;font-size:clamp(14px,2.3vh,20px);padding:.28em .6em}
