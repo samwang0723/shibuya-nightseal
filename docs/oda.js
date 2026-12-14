@@ -1,10 +1,11 @@
+import {jaw} from './sound.js?v=21'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
-import {locomotion} from './oda-motion.js?v=20'
-import {rig,wrist} from './cast-rig.js?v=20'
-import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=20'
-import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=20'
-import {surfaceMesh} from './surface-mesh.js?v=20'
+import {locomotion} from './oda-motion.js?v=21'
+import {rig,wrist} from './cast-rig.js?v=21'
+import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=21'
+import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=21'
+import {surfaceMesh} from './surface-mesh.js?v=21'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
@@ -121,7 +122,35 @@ export function officer(parent){
  return (t,time,resting,path=null,visible=true)=>{
   body.visible=visible
   if(!visible)return
-  if(path){follow(path,time);suit(0,0,0,clip);return body.position}
+  if(path){
+   follow(path,time)
+   if(path.escape!=null){
+    const t=path.escape,turn=smooth((t-4.92)/.7),sit=smooth((t-5.23)/.58)
+    contact.visible=false
+    body.position.y+=.59*(smooth((t-4.05)/.32)+smooth((t-4.37)/.42))+10.1*path.lift
+    body.position.x+=3.5*path.lift
+    body.position.z+=.9*path.lift
+    body.rotation.y-=PI*turn
+    hip.position.y-=.446*sit
+    if(sit){
+     const look=smooth((t-8.24)/.62)*(1-smooth((t-15.54)/.67))
+     const breath=.018*sin(t*6.2)
+     chest.rotation.x+=sit*(.11+breath*2)
+     chest.rotation.y+=.25*look
+     head.rotation.y=.12+.51*look+.072*sin(t*2)
+     head.rotation.x=-.104+breath+.28*smooth((t-15.92)/.51)
+     perform(.72*jaw('odaAsk','odaRadio'),.62,Math.exp(-(((t-11.08)/.074)**2)))
+    }
+    for(const leg of limbs){
+     leg.thigh.rotation.x=lerp(leg.thigh.rotation.x,-1.47,sit)
+     leg.shin.rotation.x=lerp(leg.shin.rotation.x,1.44,sit)
+     leg.foot.rotation.x=lerp(leg.foot.rotation.x,.03,sit)
+     leg.shade.visible=false
+    }
+   }else for(const leg of limbs)leg.shade.visible=true
+   suit(0,0,0,clip);return body.position
+  }
+  for(const leg of limbs)leg.shade.visible=true
   prop.visible=false;spill.opacity=0
   chest.scale.set(1+.007*sin(time*2.57),1+.009*sin(time*2.57),1+.019*sin(time*2.57))
   const walk=smooth((t-21.84)/2.36),pulse=sin(time*2.57)

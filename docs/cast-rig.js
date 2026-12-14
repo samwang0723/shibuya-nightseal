@@ -1,10 +1,10 @@
 // Bind poses and reduced weights are extracted from the rigged GLBs.
 // Face UV boundaries and material boundaries share the same skin transform.
 import {Matrix4} from './lib/three.core.min.js'
-import {portrait,smooth,group,rod} from './engine.js?v=20'
-import {buildSurface} from './surface-mesh.js?v=20'
-import {SKIN,CLOTH} from './finish.js?v=20'
-import {costumeHand} from './grasp.js?v=20'
+import {portrait,smooth,group,rod} from './engine.js?v=21'
+import {buildSurface} from './surface-mesh.js?v=21'
+import {SKIN,CLOTH} from './finish.js?v=21'
+import {costumeHand} from './grasp.js?v=21'
 export function wrist(elbow,hand,side,officer){
  const length=-hand.position.y,cloth=officer?0x1d2330:0x5b0b17
  const inner=rod(elbow,[0,-length+.056,0],[0,-length-.007,0],.046,cloth,24,.033)

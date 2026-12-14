@@ -53,17 +53,24 @@ export function partnerFrame(p,time){
   a.flash=1-ease(wave.since/.14)
   a.kick=Math.exp(-13*wave.since)
  }
+ if(p.escape!=null){
+  const t=p.escape,r=ease((t-2.52)/.23)*(1-ease((t-4.23)/.38))
+  const along=roppongiEnd+2.34+min(2.08,max(0,t-2.56))*2.54+1.22*ease((t-4.64)/.65)
+  const point=avenuePoint(along,-1.78+1.17*ease((t-2.56)/1.89))
+  return {...a,active:false,t:-1,run:r,drive:r,breath:sin(t*3),lean:.16*r,along,localX:-point.z,
+   lane:point.x,y:0,incline:0,angle:-.25*(1-ease((t-2.83)/1.6))}
+ }
  const {fall,turn,tired,raise,slump,kick}=a
  const breath=sin(time*2.91+.92*max(0,t)*tired)*(1+.7*tired)
  const stop=guideGoal(p)
  const base=active?checkpoint:p.cleared?barricade+2.3:p.safe?checkpoint+.43:leadStart
  const along=active?base+.43*ease(t/.44):min(stop,max(base,p.guide??base))
- const rest=active?0:ease((stop-along)/1.46)
+ const rest=active||p.wave||p.master?0:ease((stop-along)/1.46)
  const run=rest*ease((along-base)/.86)
  const s=along-leadStart
  const x=1.97+.57*sin(s*.35+.2)*(1-ease((s-8)/5))+.57*ease((s-16)/5)-.61*ease((s-27)/3)
  const road=ease((along-finish)/12)
- const flank=ease((along-bendEnd)/9)*(1-ease((along-barricade-2.3)/7))
+ const flank=p.fourth&&(wave||p.master)?1:ease((along-bendEnd)/9)*(1-ease((along-barricade-2.3)/7))
  const offset=(-.13+.24*sin(s*.53))*(1-flank)-1.78*flank
  const lane=x-1.11*turn+.32*fall-(p.safe&&!active?1.11*(1-ease((s-ambush-.43)/6)):0)
  const point=avenuePoint(along,(lane-2.01)*(1-road)+offset*road)

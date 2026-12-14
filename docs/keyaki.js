@@ -1,17 +1,17 @@
-import {lacquer} from './oda.js?v=20'
-import {waveSize,enemyType} from './wave.js?v=20'
-import {prepareActions} from './infected-motion.js?v=20'
-import {zombie} from './infected.js?v=20'
-import {fleet} from './traffic.js?v=20'
-import {patrol} from './patrol.js?v=20'
+import {lacquer} from './oda.js?v=21'
+import {waveSize,enemyType} from './wave.js?v=21'
+import {prepareActions} from './infected-motion.js?v=21'
+import {zombie} from './infected.js?v=21'
+import {fleet} from './traffic.js?v=21'
+import {patrol} from './patrol.js?v=21'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=20'
-import {road,storm} from './city.js?v=20'
-import {surfaces} from './interior.js?v=20'
-import {transferHall,seats} from './arrival.js?v=20'
-import {witness} from './witness.js?v=20'
-import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=20'
+import {box,train,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=21'
+import {road,storm} from './city.js?v=21'
+import {surfaces} from './interior.js?v=21'
+import {transferHall,seats} from './arrival.js?v=21'
+import {witness} from './witness.js?v=21'
+import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=21'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
@@ -154,16 +154,11 @@ function concourse(p){
   glass.rotation.order='YXZ';glass.rotation.y=-U;glass.gain=1.34
   light(q,13.73,.817,z,.36,.31,0x4ef7b6,.4)
  }
- // The stopped silver train stays behind the tactile strip.
- for(let i=-5;i<=1;i++){
-  const x=3.22*i
-  box(p,x,-2*height+1.25,-1.609,3.221,2.49,3.005,0x737f87)
-  box(p,x,-2*height+.79,-.09,3.221,.184,.044,0x378276)
-  for(const d of [-1,1]){
-   box(p,x+d*.782,-2*height+1.568,-.091,1.311,1.038,.09,0x0c1b28)
-   xy(p,x+d*.782,-2*height+1.568,-.038,1.243,.946,surfaces,0x445567,0,[.045,.52,.452,.958])
-   box(p,x+d*.782,-2*height+1.904,-.025,1.128,.023,.025,0xe3e4c8)
-  }
+ // Reuse the Chapter 1 stainless steel coach at its native texel aspect.
+ for(let i=-3;i<=1;i++){
+  const x=6*i
+  box(p,x,-2*height+1.48,-1.609,6,3,3.005,0x737f87)
+  xy(p,x,-2*height+1.48,-.093,6,3,train,0xc7d8e9,0,[0,.25,1,1])
  }
 }
 const grove=tex(art.grove),paving=tex(art.paving),showcase=tex(art.showcase)
@@ -288,40 +283,8 @@ function pennant(p,v,phase){
   }
  }
 }
-// Distant landmark over the Roppongi crossing. Taper each truss section
-// independently so its silhouette survives the low mobile render scale.
-function landmark(parent){
- const frame=group(parent,125,-1,-10)
- // Overlap the feet with the distant skyline. Use the same 4K office
- // glass as the avenue, at several setbacks to keep the parallax.
- for(const [x,z,h,w] of [[112,-10,4,19],[103,-14,5.1,6],[101,-5,4.7,6],[93,-19,9,8],[95,-1,12,8]]){
-  xy(parent,x,h/2-.15,z,w,h+.4,paint,0x536977,-U,office)
-  for(let j=0;j<5;j++)box(parent,x-.02,h*.8,z+j*.67-1.45,.055,.113,.38,j%3?0xffbe79:0x97cdee).gain=1.5
- }
- for(let i=0;i<2;i++)flat(parent,102+i*12,0,-9,14.5,16,road,0xffffff,2).noReflect=true
- const levels=[[0,5],[3,3.15],[6,2.06],[9,1.41],[12,1.09],[14, .87],[16,.57],[18,.42]]
- for(let i=1;i<levels.length;i++){
-  const [a,u]=levels[i-1],[b,v]=levels[i],tint=i===5||i===7?0xffedcb:0xff4a0b
-  for(const l of [-1,1])for(const r of [-1,1]){
-   const truss=(x,y,w)=>{const o=rod(frame,x,y,w,tint,5);o.gain=2.6}
-   truss([u*l,a,u*r],[v*l,b,v*r],.142)
-   truss([u*l,a,u*r],[v*l,b,-v*r],.055)
-   if(r===1){
-    truss([u*l,a,u],[u*l,a,-u],.071)
-    const mid=(v+u)*.5
-    truss([mid*l,(a+b)/2,mid],[mid*l,(a+b)/2,-mid],.054)
-    truss([mid,(a+b)/2,mid*l],[-mid,(a+b)/2,mid*l],.054)
-   }
-  }
- }
- for(const [y,w] of [[9,4.5],[16,2.04]]){
-  box(frame,0,y,0,w,.82,w,0x48251f)
-  for(const n of [-1,1])box(frame,0,y+n*.37,0,w+.14,.12,w+.14,0xffae4b).gain=3
- }
- for(let i=0;i<6;i++)rod(frame,[0,18+i,0],[0,19+i,0],.21-.023*i,i%2?0xff4e17:0xffefae).gain=3
- for(const h of [24,16,9])light(frame,-.5,h,0,3,3,0xff3214,1.3)
- return frame
-}
+import {masterActor} from './master.js?v=21'
+import {district} from './roppongi.js?v=21'
 function* buildStreet(root,branch=false){
  let seed=branch?7202:21041
  const random=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296)
@@ -450,9 +413,8 @@ function* buildStreet(root,branch=false){
   }
   yield
  }
- let cross,tower,sideBuild
+ let cross,sideBuild
  if(branch){
-  tower=landmark(street)
   for(let i=0;i<13;i++)box(street,69,.018,-1.74-1.194*i,5.5,.009,.527,0xc3cccb)
  }else{
   const bend=group(root,corner-9,0,5.15-(top-20))
@@ -485,10 +447,9 @@ function* buildStreet(root,branch=false){
    if(step.done){cross=step.value;sideBuild=null}
   }
   if(cross)cross(cam.position.x-(5.15-(top-20)),time,path)
-  if(tower)tower.visible=path.fourth
   street.visible=branch?path.s>36:s>15&&cam.position.x<36
   if(!street.visible)return
-  if(parked&&parked(s,path.fourth)&&path.safe){
+  if(parked&&parked(s,path.fourth)&&path.safe&&!path.cleared){
    if(path.fourth||path.s<finish-5)materials.road(false)
    else if(path.s>=finish)materials.road(true)
   }
@@ -497,11 +458,11 @@ function* buildStreet(root,branch=false){
   for(const update of cars)update(s,time)
  }
 }
-let root,walkway,scene,saved,skyMount
+let root,walkway,scene,saved,skyMount,omote,roppongi,performMaster
 export function leaveAvenue(){
  if(!saved)return
  for(const m of pool)m.p.visible=false
- transferHall(null);seats.visible=true;root.visible=false
+ performMaster?.({});transferHall(null);seats.visible=true;root.visible=false
  skyMount.add(storm)
  for(const [o,v] of saved)o.visible=v
  saved=null
@@ -522,15 +483,16 @@ function buildSlice(build){
  do{step=build.next()}while(!step.done&&performance.now()<end)
  return step
 }
-export function onAvenue(path,time,mobs,yaw){
+export function onAvenue(path,time,mobs,yaw,mode,age,clock){
  if(!path.safe)materials.avenue(path.s)
  if(!root){
   prepareActions()
   root=group(city);root.rotation.y=U;root.visible=false
   walkway=group(root,0,-2*height)
-  concourse(root)
+  omote=group(root)
+  concourse(omote)
   // Build in small slices while underground. Never show partial rows.
-  const build=buildStreet(root)
+  const build=buildStreet(omote)
   scene=(s,time,path)=>{
    const step=buildSlice(build)
    if(step.done){scene=step.value;scene(s,time,path)}
@@ -545,10 +507,22 @@ export function onAvenue(path,time,mobs,yaw){
  }
  const guide=avenuePoint(path.guide)
  const guideVisible=path.fight>=0||inView(guide.x,guide.z,4,yaw)
- transferHall(walkway,path,time,guideVisible)
+ transferHall(walkway,path,time,guideVisible||path.escape!=null)
  seats.visible=path.s<12&&inView(3.92,0,2,yaw)
  if(entering||seats.visible)witness({seated:true},{},time)
- scene(path.s,time,path)
+ omote.visible=!path.fourth
+ if(path.fourth||mode==='crossfade'){
+  if(!roppongi){
+   const bend=group(root,corner-9,0,5.15-(top-20))
+   bend.rotation.y=-U
+   roppongi=district(bend,showcase,paint)
+   performMaster=masterActor(city)
+  }
+  materials.fourth(!!path.master,path.escape!=null)
+ }
+ performMaster?.(path,mode,age,clock)
+ if(roppongi)roppongi.visible=!!path.fourth
+ if(!path.fourth)scene(path.s,time,path)
  storm.position.copy(cam.position);storm.rotation.y=.023*sin(time*.18)
  const t=path.fight
  for(let i=0;i<mobs.length;i++){
@@ -563,14 +537,15 @@ export function onAvenue(path,time,mobs,yaw){
   m.pose(time+i*.47,t<0?.08:.94,t>shots[i]-.6?.68:0,dead,0,0,0,
    {cycle:age*.64+i*.39,pace:t<0?0:.95,clock:time+i*2.1,hit:-1})
  }
- if(path.safe)drawWave(path.wave,mobs,time,yaw)
+ if(path.safe)drawWave(path.wave,mobs,time,yaw,path)
  return path.wave?{kick:0,flash:1-smooth(path.wave.since/.14)}:streetAction(t)
 }
-const pool=[],origin=avenuePoint(barricade)
-function drawWave(w,mobs,time,yaw){
+const pool=[]
+function drawWave(w,mobs,time,yaw,path){
+ const origin=avenuePoint(path.s)
  // Keep the full-resolution actors for the closest of each kind.
  // Warm the remaining one per frame after the initial encounter.
- while(pool.length<waveSize){
+ while(pool.length<(path.fourth?10:waveSize)){
   const i=pool.length,m=zombie(enemyType(i),true)
   m.p.visible=false;pool.push(m)
   if(!w)break

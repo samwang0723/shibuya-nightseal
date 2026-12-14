@@ -17,10 +17,21 @@ function source(to,hz,q=.53,loop=false){
  const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=hz;f.Q.value=q
  a.connect(f);f.connect(to);return [a,f]
 }
+let scoreTimer
+// Request playback only after the player starts the game. Retry an OS
+// interruption on the next gesture without changing their mute preference.
+function resumeAudio(){
+ if(ac&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{})
+}
 export function unlock(){
- if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return}
+ if(ac&&ac.state!=='closed'){resumeAudio();return}
+ if(ac){
+  clearInterval(scoreTimer);holdVoice();ac=null
+ }
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
  if(!(window.AudioContext||window.webkitAudioContext))return
- ac=new (window.AudioContext||window.webkitAudioContext)()
+ try{ac=new (window.AudioContext||window.webkitAudioContext)()}
+ catch(error){console.warn('Audio unavailable',error);return}
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-15;comp.ratio.value=5;comp.connect(ac.destination)
  mix=gain(comp);voiceBus=gain(mix,1.48);bgm=gain(mix);sfx=gain(mix)
  noise=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate)
@@ -29,8 +40,18 @@ export function unlock(){
  wind=gain(sfx,0);rumble=gain(sfx,0)
  source(wind,2450,.41,true)[0].start();source(rumble,89,1.3,true)[0].start()
  setMix()
- next=ac.currentTime+.12;setInterval(score,140);score()
- ac.resume().catch(()=>{})
+ next=ac.currentTime+.12;scoreTimer=setInterval(score,140);score()
+ resumeAudio();playVoice()
+}
+export function recoverAudio(){
+ if(ac&&ac.state!=='running'&&!document.hidden)unlock()
+}
+if(typeof document!=='undefined'){
+ for(const type of ['pointerdown','touchend','keydown'])
+  document.addEventListener(type,recoverAudio,{capture:true,passive:true})
+ document.addEventListener('visibilitychange',recoverAudio)
+ window.addEventListener('pageshow',recoverAudio)
+ window.addEventListener('focus',recoverAudio)
 }
 function env(to,t,v,d,a=.006){
  const g=gain(to,0);g.gain.setValueAtTime(.00001,t);g.gain.linearRampToValueAtTime(v,t+a)
@@ -71,8 +92,23 @@ export function audioState(pause,x){
  if(paused!==pause||Math.abs(x-inside)>.04){paused=pause;inside=x;if(paused)holdVoice();else playVoice();setMix()}
 }
 export function cue(name,n=0){
- if(!ac)return
+ if(!ac||ac.state==='closed')return
  switch(name){
+ case 'pant':
+  // An intake and a longer voiced exhalation, close to the listener.
+  hiss(1190,1930,.36*n,.36,0,.89,.155)
+  hiss(895,492,.59*n,.58,.264,1.52,.087)
+  hiss(1622,938,.32*n,.49,.264,1.6,.088)
+  tone(151,.095*n,.43,.261,'triangle',83,.084)
+  break
+ case 'radio':
+  hiss(3100,1280,.61,.24);tone(1240,.09,.123,.034)
+  hiss(2700,1750,.41,.3,1.59);break
+ case 'rotor':{
+  const level=(.32+.62*Math.min(1,n/2.5))*Math.max(0,Math.min(1,(28.45-n)/6))
+  hiss(250,71,(n>8&&n<18.72?.084:.37)*level,.18,0,.54);tone(81,.28*level,.13,0,'sine',48)
+  break
+ }
  case 'cover':
   hiss(2600,220,.84,.178);hiss(1140,220,.51,.39,.052)
   tone(134,.323,.251,0,'triangle',34);hiss(1241,390,.233,.29,.17);break
@@ -195,10 +231,20 @@ export function say(key){
  if(!ac)return
  holdVoice();line=null
  if(!key){setMix();return}
- const request=line={offset:0,source:null}
+ const request=line={key,offset:0,source:null}
  loadVoice(key).then(buffer=>{
   if(line!==request)return
   if(!buffer){line=null;setMix();return}
   request.buffer=buffer;playVoice()
  })
+}
+
+// Follow the recorded syllables, not the rendered frame rate.
+export function jaw(...names){
+ if(!line?.source||!names.includes(line.key))return 0
+ const samples=line.buffer.getChannelData(0)
+ const start=Math.floor((line.offset+ac.currentTime-line.at)*line.buffer.sampleRate)
+ let sum=0
+ for(let i=start;i<Math.min(samples.length,start+2500);i+=8)sum+=samples[i]*samples[i]
+ return Math.min(1,Math.sqrt(sum/8))
 }

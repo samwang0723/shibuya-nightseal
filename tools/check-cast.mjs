@@ -18,7 +18,7 @@ try{
  'export const quality="auto",art={},tex=()=>1,portrait=2,glow=0,satsuki=3;\n'+slice('export function group','// Immutable')+
  'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,tex,color,flags,tex})}\n'+
  slice('export function xy','const mat=new Matrix4'))
- for(const f of ['infected','infected-motion','oda','oda-motion','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ for(const f of ['sound','infected','infected-motion','oda','oda-motion','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
  globalThis.fetch=async path=>new Response(readFileSync('docs/'+path.split('?')[0]))
  const load=name=>import(pathToFileURL(tmp+'/'+name+'.js'))
  put('arrival.js',"import {group} from './engine.js';export const seats=group()")

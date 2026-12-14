@@ -1,6 +1,6 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=20)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=21)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
@@ -12,9 +12,29 @@
 - [男主與可下載的 GLB](https://samwang0723.github.io/shibuya-nightseal/hero/?v=18)　[優太睜眼和閉眼全身](https://samwang0723.github.io/shibuya-nightseal/yuta/?v=18)　[角色新舊對照](https://samwang0723.github.io/shibuya-nightseal/cast/?v=18)
 - [表參道實機與獨立素材](https://samwang0723.github.io/shibuya-nightseal/omote/?v=18)　[材質來源與製作方式](production/03/README.md)
 
+## 第四章　六本木
+
+[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=21)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[登機](docs/flight/boarding4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
+
+和小田清掉路口的十隻殭屍，聽師傅說出十二年前那通電話的秘密。師傅有 100 點生命。封魔符扣 10 點、業火扣 20 點、天雷扣 30 點。每題限時 6 秒。答錯、超時或連續命中兩次，師傅就會交替施放幻術和火攻。主角第一次降到 30 點生命時，自動以天雷反擊一次，接著回到原本選取的術式。
+
+師傅倒地後自動進入撤離段落。直升機降落、滑門、登機與機艙對話都在遊戲中即時演出。Web Audio 播放日語合成語音，字幕跟隨介面語言。重建語音見 `tools/voice04.py`，分鏡與語音時間見 `docs/sequence.js`。
+
+### 素材來源與重建
+
+- `node tools/roppongi.cjs` 以向量圖形、燈光和建築幾何繪製 4096 × 4096 街景圖集。加上 `--flight` 可繪製 4096 × 2304 夜間鳥瞰圖。分鏡參考圖未用作遊戲貼圖。
+- `python3 tools/master.py <GLB>` 讀取 Grey Sentinel 的原始蒙皮、動畫與彩圖。`blender -b --disable-autoexec <BLEND> -P tools/bluebird.py` 從 Bluebird Seven 分離旋翼與艙門。兩份彩圖均來自模型內嵌的 4096 × 4096 原圖。[早期開門設定](production/proof/rescue-open4k.jpg)和[關門設定](production/proof/rescue4k.jpg)由 `tools/rescue.py` 製作，只留作設計紀錄。
+- 車窗以共用的立體窗框包住內外板。車號與無障礙標誌沿用第一章 `docs/art/4k/train.webp`，以獨立等比例貼片放置。行動裝置按場景載入縮小的材質，降低同時解碼的記憶體需求。
+
+### 共用術式
+
+在 `docs/combat.js` 的 `spells` 設定 ID、翻譯鍵、圖示、傷害、手勢、特效、音效與時間，再將 ID 加入指定章節的 `loadouts`。按鈕、鍵盤與觸控會依裝備順序選取。數字作答時用 Q、W、E 切換，其餘用 1、2、3。自動反擊按 ID 選取天雷，與按鈕順序無關。
+
+可以沿用已製作的手勢與特效。新增專屬動作時，另在 `actors.js` 和 `ritual.js` 等模組接入對應素材。新名稱需補齊四語翻譯。各關只決定目標與命中後的結果，結印、發射、命中和收手由同一個 Attack 控制。
+
 ## 第三章　表參道
 
-[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=19)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
+[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=21)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
 
 自動畫質會依裝置耗時調節內部繪製解析度。手動選取 4K 時保留完整的樹枝、遠車和倒影細節。
 

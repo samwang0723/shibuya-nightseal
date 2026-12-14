@@ -1,9 +1,10 @@
+import {jaw} from './sound.js?v=21'
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=20'
-import {buildSurface,surfaceMesh} from './surface-mesh.js?v=20'
-import {SKIN,CLOTH} from './finish.js?v=20'
+import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=21'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=21'
+import {SKIN,CLOTH} from './finish.js?v=21'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)
@@ -30,7 +31,7 @@ const {rest,skin}=data
 root.visible=false
 export const entranceEnd=6.8
 export function opening(show,time,player){
- root.visible=show
+ shade.visible=true;root.visible=show
  if(!show)return
  const stop=3.55,dt=max(0,min(.64,time-stop))
  const path=min(time,stop)+dt*(1-dt/1.28)
@@ -75,7 +76,7 @@ export function opening(show,time,player){
  update()
  actor.position.y=.009-lowest
  root.position.set(.46-.113*path,0,5.16-path*1.31)
- root.rotation.y=PI+.086
+ root.rotation.set(0,PI+.086,0)
  if(time<3.39){
   const pan=smooth(time/3.39)
   player.set(root.position.x+.99-.691*pan,1.127+.114*pan,root.position.z+3.36-.52*pan)
@@ -88,4 +89,29 @@ export function opening(show,time,player){
  offset.set(sin(yaw)*distance,.004-.011*press,cos(yaw)*distance)
  player.copy(eye).add(offset)
  return [yaw,-.019+.014*press]
+}
+
+// Use the same skinned hero as the alley. Bend at hips and knees as the
+// passenger settles, keeping the upper body and the seat pan together.
+export function boardHero(t,x,z){
+ if(t==null){root.visible=false;return}
+ const walk=Math.max(0,Math.min(2.71,t-2.86))
+ const step=smooth((t-5.19)/.31)+smooth((t-5.50)/.34)
+ const turn=smooth((t-5.91)/.59),sit=smooth((t-6.12)/.48)
+ opening(true,walk*1.2,offset)
+ root.position.set(x+walk*2.51+smooth((t-5.57)/.73)*2.04,.59*step,z+.26)
+ root.rotation.y=PI/2-PI*turn-.62*smooth((t-8.6)/1.1)
+ root.rotation.x=.16*smooth(walk/.25)*(1-smooth((t-5.42)/.4))
+ shade.visible=!step
+ if(sit){
+  const mouth=jaw("heroReply"),breath=.013*sin(5.7*t)
+  for(let i=0;i<data.count;i++){
+   const k=i*6,y=vertices[k+1],base=rest[i*4+1]/16000
+   const leg=smooth((.94-base)/.51)
+   vertices[k+1]-=sit*.44*(1-leg)
+   vertices[k+1]+=breath*smooth((base-.89)/.51)-mouth*.008*smooth((base-1.422)/.044)*smooth((1.548-base)/.035)*smooth((rest[i*4+2]/16000-.05)/.04)
+   if(Math.abs(rest[i*4]/16000)<.31)vertices[k+2]+=sit*leg*.398
+  }
+  update()
+ }
 }

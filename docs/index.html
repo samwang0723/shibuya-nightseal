@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#05080b">
 <link rel="preload" as="font" href="fonts/Iansui.woff2?v=18" type="font/woff2" crossorigin>
 <title>夜行｜澀谷封魔錄</title>
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body data-mode="ready">
 <canvas id="world" data-label="world" aria-label="第一人稱澀谷雨夜街景"></canvas>
@@ -42,8 +42,6 @@
 </div>
 <div id="spells" class="center">
  <button data-i="0" class="spell on" aria-pressed="true"><div class="disc"><i></i><kbd>1</kbd></div><span data-msg="spell0">鎮魂符</span></button>
- <button data-i="1" class="spell" aria-pressed="false"><div class="disc"><i></i><kbd>2</kbd></div><span data-msg="spell1">天雷</span></button>
- <button data-i="2" class="spell" aria-pressed="false"><div class="disc"><i></i><kbd>3</kbd></div><span data-msg="spell2">業火</span></button>
 </div>
 <div id="hints"><span><kbd>W A S D</kbd> <span data-msg="move">移動</span></span><span class="sprint"><kbd>Shift</kbd> <span data-msg="sprint">跑步</span></span><span><svg width="15" height="20" viewBox="0 0 15 20"><rect x="1" y="1" width="13" height="18" rx="6"/><path d="M7.5 4v4" stroke-width="2.4"/></svg><span data-msg="look">滑鼠轉向</span></span></div>
 <div id="stick"><i></i></div>
@@ -56,6 +54,7 @@
  </div><div id="feedback" aria-live="polite"></div>
 </section>
 <div id="route" class="center" hidden><div id="objective"></div><button id="guide" aria-keyshortcuts="E">自動前往</button></div>
+<div id="masterBar" class="center" hidden><i></i><b></b></div>
 <div id="castName" class="center" hidden></div>
 <dialog id="languages" aria-labelledby="langHeading">
  <h2 id="langHeading" data-msg="language">切換語言</h2>
@@ -110,6 +109,6 @@
  <h2 data-msg="rotate">請將手機橫放</h2><p data-msg="rotateHint">橫向遊玩，才能看見完整的戰鬥畫面</p>
  <button class="language" data-label="language" aria-haspopup="dialog" aria-controls="languages" aria-label="切換語言"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18M5 6.3Q12 10 19 6.3M5 17.7Q12 14 19 17.7"/></svg><span data-msg="short">繁中</span></button>
 </section>
-<script type="module" src="boot.js?v=20"></script>
+<script type="module" src="boot.js?v=21"></script>
 </body>
 </html>

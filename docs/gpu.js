@@ -214,6 +214,7 @@ void main(){
   c+=vTint.a*(vec3(.38,.039,.018)*pupil + vec3(.099,.008,.006)*exp(-r*r/1800.));
   color=vec4(c,1.);
  }else color=vec4(c,sampleColor.a*vTint.a);
+ if((flags&4194304)!=0)color.a*=smoothstep(0.,.093,vUV.y);
 }`
 const postVS=`#version 300 es
 out vec2 uv;

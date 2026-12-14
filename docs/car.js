@@ -1,7 +1,7 @@
-import {group,PI,art,tex,xy,mesh,box,rod,light,train,glow} from './engine.js?v=20'
-import {gate,span,boarding} from './path.js?v=20'
-import {halfCar,bridge,spacing,doorFraction} from './crossing.js?v=20'
-import {omote} from './arrival.js?v=20'
+import {group,PI,art,tex,xy,mesh,box,rod,light,train,glow} from './engine.js?v=21'
+import {gate,span,boarding} from './path.js?v=21'
+import {halfCar,bridge,spacing,doorFraction} from './crossing.js?v=21'
+import {omote} from './arrival.js?v=21'
 const S=PI/2,brass=0xc89f6c,chrome=0x94918a
 const u=(a,b,x,y)=>[a/768,b/512,x/768,y/512]
 
@@ -19,47 +19,56 @@ function frame(p,z,map,X,Y,U,V,tint){
  const o=mesh(p,points,indices,map,tint)
  o.position.z=z
 }
-function windowGlass(p,z,left,right,top,bottom){
+// Wrap the cutout from the cabin face to the outside of the coach. Each
+// radial sample shares its two neighbours, including across the corners.
+function windowGlass(p,z,left,right,top,bottom,lo=z-.004,hi=z+.004){
  const w=right-left,h=top-bottom,x=(left+right)/2,y=(top+bottom)/2
- const tint=xy(p,x,y,z,w,h,0,0x7499ae,0,undefined,8)
- tint.opacity=.105
- // Dim reflected ceiling bar and a curved glint along the top seal.
- const line=xy(p,x,top-h*.12,z,w*.88,.024,glow,0xffda9b,0,undefined,4)
- line.opacity=.4
- const sheen=xy(p,x,top-h*.21,z,w,.34*h,glow,0xb5defe,0,undefined,4)
- sheen.opacity=.105
- const r=Math.min(.078,w*.135)
- for(const a of [-1,1])for(const b of [-1,1]){
-  const v=[x+a*w/2,y+b*h/2,z,0,0,1],indices=[]
-  for(let i=0;i<=5;i++){
-   v.push(x+a*(w/2-r+r*Math.cos(i*S/5)),y+b*(h/2-r+r*Math.sin(i*S/5)),z,0,0,1)
-   if(i>0)indices.push(0,i,i+1)
+ const r=Math.min(.081,w*.17),n=10,count=4*(n+1)
+ const rim=[],tri=[],glass=[x,y,z,0,0,1],fan=[]
+ for(let k=0;k<4;k++)for(let j=0;j<=n;j++){
+  const angle=(k+j/n)*S,c=Math.cos(angle),s=Math.sin(angle)
+  const cx=(k===0||k===3?right-r:left+r),cy=k<2?top-r:bottom+r
+  // The outer ring meets the square aperture and laps the sheet metal.
+  const outer=(r+.009)/Math.max(Math.abs(c),Math.abs(s))
+  const section=[[outer,hi,.42],[r+.004,hi,.46],[r,hi+.002,1],[r-.007,hi,.18],
+   [r-.015,z,.1],[r-.007,lo,.16],[r,lo-.002,.87],[r+.004,lo,.46],[outer,lo,.42]]
+  const a=k*(n+1)+j,b=(a+1)%count
+  for(let i=0;i<section.length;i++){
+   const [radius,depth,shade]=section[i]
+   rim.push(cx+radius*c,cy+radius*s,depth,0,0,shade)
+   const u=a*section.length+i,v=b*section.length+i
+   if(i)tri.push(u-1,v-1,v,u-1,v,u)
   }
-  mesh(p,v,indices,0,0x121d1e)
+  glass.push(cx+(r-.014)*c,cy+(r-.014)*s,z,0,0,1)
+  fan.push(0,a+1,b+1)
  }
+ mesh(p,rim,tri,0,0xc3a88a)
+ mesh(p,glass,fan,0,0x7499ae,8).opacity=.105
+ xy(p,x,top-h*.12,z,w*.88,.024,glow,0xffda9b,0,undefined,4).opacity=.4
+ xy(p,x,top-h*.21,z,w-.04,.32*h,glow,0xb5defe,0,undefined,4).opacity=.105
 }
 function seatBay(seat,cab,near){
  const edges=[0,538,998,1536],holes=[[164,505],[573,963],[1032,1374]]
  const pos=x=>(x/1536-.5)*5.69
  for(let i=0;i<3;i++){
   const [a,b]=holes[i],bounds=[edges[i],a,b,edges[i+1]],xs=bounds.map(pos)
-  frame(seat,0,cab,xs,[2.47,1.826,1.017,.08],bounds,[1,142,318,511],0xffeadd)
+  frame(seat,0,cab,xs,[2.47,1.826,1.017,.08],[bounds[0],a-14,b+14,bounds[3]],[1,127,329,511],0xffeadd)
   if(near){
    // The side wall covers the sliding door pockets but not the windows.
-   const outside=[i===0?1535:1528,1495,1041,i===2?943:1014]
-   frame(seat,-.095,train,xs,[2.365,1.826,1.017,-.086],outside,[395,428,708,1023],0xffffff)
+   const outside=[2,24,509,i===2?580:533]
+   frame(seat,-.095,train,xs,[2.365,1.826,1.017,-.086],outside,[395,410,723,1023],0xffffff)
   }
-  windowGlass(seat,near?-.044:0,xs[1],xs[2],1.826,1.017)
+  windowGlass(seat,near?-.044:0,xs[1],xs[2],1.826,1.017,near?-.099:-.004,.004)
  }
 }
 function doorPanel(p,cab,d,near){
  const xs=[-.338,-.196,.196,.338],ys=[2.36,2.052,1.028,.073]
  if(near){
-  frame(p,.015,train,xs,ys,d<0?[596,629,731,768]:[768,801,903,940],[399,434,708,964],0xffffff)
+  frame(p,.015,train,xs,ys,d<0?[596,623,736,768]:[768,796,908,940],[399,427,714,964],0xffffff)
  }
- const side=near?-d:d,uv=side<0?[529,584,716,768]:[768,818,951,1006]
- frame(p,near?-.017:0,cab,xs,ys,near?uv.reverse():uv,[518,559,831,1022],0xffefd6)
- windowGlass(p,0,-.196,.196,2.052,1.028)
+ const side=near?-d:d,uv=side<0?[529,573,725,768]:[768,809,960,1006]
+ frame(p,near?-.017:0,cab,xs,ys,near?uv.reverse():uv,[518,547,841,1022],0xffefd6)
+ windowGlass(p,0,-.196,.196,2.052,1.028,near?-.021:-.004,near?.019:.004)
  box(p,-d*.328,1.218,0,.019,2.27,.054,0x262525)
 }
 function tunnel(p,surfaces,arcade,stationName){
@@ -307,6 +316,10 @@ function coach(p,cab,surfaces,vinyl,index){
   doorPanel(group(inside,d*.336,0,-3.02),cab,d,false)
   for(let z of [.017,-.105,-3.004])rod(p,[.679*d,.043,z],[.679*d,2.37,z],.018,brass,8)
   light(p,d*.75,2.234,.026,.34,.34,0xff6c1a,.39)
+ }
+ // Keep the square signs off the mirrored and stretched pillar UVs.
+ for(const [y,v] of [[1.965,416],[1.77,462]]){
+  xy(p,.886,y,.002,.158,.158,train,0xffffff,0,[961/1536,v/1024,1003/1536,(v+42)/1024])
  }
  box(p,0,.052,-.048,1.41,.091,.344,chrome)
  box(inside,0,2.414,-3.012,1.4,.118,.084,0x8c7359)

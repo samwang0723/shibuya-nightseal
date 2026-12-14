@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles,mobileDevice} from './surface.js?v=20'
-import {createGPU} from './gpu.js?v=20'
+import {makeSurface,profiles,mobileDevice} from './surface.js?v=21'
+import {createGPU} from './gpu.js?v=21'
 const mobile=mobileDevice(navigator)
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
@@ -38,16 +38,24 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=20'
+import {stream} from './materials.js?v=21'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
-const artNames=['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall']
-await Promise.all(artNames.map(async name=>{
- const img=new Image();img.src='./art/'+name+'.webp?v=18';await img.decode();art[name]=img
- if(progress)progress.value=++received/artNames.length
-}))
+const artNames=['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall','roppongi','master','bluebird','aerial']
+// Keep simultaneous image decode jobs bounded even when the cache is hot.
+const pendingArt=artNames.values()
+async function loadArt(){
+ for(const name of pendingArt){
+  const img=new Image()
+  img.src='./art/'+name+'.webp?v=21'
+  await img.decode()
+  art[name]=img
+  if(progress)progress.value=++received/artNames.length
+ }
+}
+await Promise.all(Array.from({length:mobile?4:8},loadArt))
 export function tex(src,mask=false,mips=true){
   const no=nt++,w=src.width,h=src.height
   let c=canvas(w,h,x=>x.drawImage(src,0,0)),lev=0
@@ -240,7 +248,7 @@ function render(root,inv,pass,avenue=false){
   let c=o.color,g=(o.gain??1)/255
   if(gpu){
    const draw=!pass&&quality==='auto'&&o.reflectionMesh||o
-   draw.streamLocal=avenue&&draw.n>=1000
+   draw.streamLocal=avenue&&pass!==2&&draw.n>=1000
    gpu.push(draw,mat.elements,(c>>16)*g,((c>>8)&255)*g,(c&255)*g,draw.opacity)
   }
   else{
@@ -266,7 +274,9 @@ function updateVisible(node){
 }
 export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false,ride=null,avenue=false){
  if(avenue){updateVisible(city);updateVisible(main)}
- else{main.updateMatrixWorld();view.updateMatrixWorld()}
+ else main.updateMatrixWorld()
+ // Paired seals, wrist mounts and the magic circle share this camera space.
+ if(view.visible)view.updateMatrixWorld()
  cam.updateMatrixWorld();inverse.copy(cam.matrixWorld).invert()
  const {w,h,f}=dims,key=stable?[w,h,materials.revision,document.documentElement.lang,...inverse.elements].join(','):''
  if(gpu){

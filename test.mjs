@@ -1065,6 +1065,13 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.avenue(17);assert(s.ready)
  s.road(false);await ready(5)
  s.road(true);await ready(5)
+ s.fourth();await ready(5)
+ assert(levels.has("roppongi"))
+ s.fourth(true);await ready(5)
+ assert(levels.has("master"))
+ s.fourth(true,true);await ready(5)
+ assert(levels.has("bluebird")&&levels.has("aerial"))
+ assert(levels.has("hero"))
  assert(requests.every(url=>url.startsWith('./art/mobile/')))
  assert(published.every(([w,h])=>w===2048&&h===2048))
  const n=published.length
@@ -1072,4 +1079,89 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  await ready(0)
  s.avenue(24);await ready(0)
  assert.equal(published.length,n)
+})
+
+import {challenge,hitHero,hitMaster,startAttack} from './docs/duel.js'
+test('master alternates spells, grants a single automatic lightning counter at 30 and caps damage',()=>{
+ const b=challenge(),hero=new Run(10)
+ assert.equal(b.hp,100)
+ for(let i=1;i<=10;i++){
+  startAttack(b)
+  assert.equal(b.attack,i%2?'illusion':'burning')
+  assert.equal(hitHero(b,hero),i===7)
+  assert.equal(hero.hp,100-10*i)
+  if(i===7)hitMaster(b,1)
+ }
+ assert.equal(b.hp,70)
+ for(const [spell,hp] of [[0,60],[2,40],[1,10],[2,0]]){
+  hitMaster(b,spell)
+  assert.equal(b.hp,hp)
+ }
+ assert.equal(challenge().counter,false)
+})
+test('Roppongi sends ten enemies and leaves at least five for the player',()=>{
+ const w=newWave(10,5)
+ for(let i=0;i<900;i++)advanceWave(w,.05)
+ assert.equal(w.oda,5)
+ for(let i=0;i<5;i++){assert(reserveTarget(w));resolveSeal(w)}
+ assert.equal(totalDown(w),10)
+ assert.equal(reserveTarget(w),null)
+})
+test('master skin and full GLB collapse duration are present',()=>{
+ const src=readFileSync('docs/master.bin')
+ assert.deepEqual([8,12,16,20,24].map(i=>src.readUInt32LE(i)),[52,32,96,81,69])
+})
+
+import {Attack,loadoutFor,lightning,spellName,spells} from './docs/combat.js'
+test('spell slots and shortcuts follow the loadout, not the gesture or damage order',()=>{
+ for(const chapter of [1,2,3,4]){
+  const slots=loadoutFor(chapter,chapter===2)
+  assert.equal(slots.map(s=>s.key).join(''),chapter===2?'qwe':'123')
+  for(const {index} of slots)assert(strings[spellName(index,chapter===4)])
+ }
+ assert.deepEqual(loadoutFor(5,false,['fire','seal']).map(s=>spells[s.index].damage),[20,10])
+ assert.equal(spellName(lightning,true,true),'counter')
+ assert.throws(()=>loadoutFor(4,true,['fire','fire']))
+ assert.throws(()=>loadoutFor(4,false,['typo']))
+})
+test('all spells release, impact and recover exactly once across pauses and skipped frames',()=>{
+ const events=[]
+ const a=new Attack((key,slot)=>events.push([key,slot]),i=>events.push(['damage',i]))
+ for(const {index} of loadoutFor(1)){
+  for(const frames of [[0,.32,1.2,1.2,1.8,1.8,2.79,3],[4,5]]){
+   events.length=0
+   a.start(index)
+   assert.equal(frames.filter(t=>a.advance(t)).length,1)
+   assert.deepEqual(events,['seal','launch','damage','hit'].map(e=>[e,index]))
+   assert.equal(a.clock,0)
+  }
+ }
+ a.start(0);a.advance(.2);a.start(lightning)
+ events.length=0;a.advance(4)
+ assert.deepEqual(events,[['launch',lightning],['damage',lightning],['hit',lightning]])
+})
+import {summons,flight,cabin,departure,flightTime,duelAt,skyCut,finishAt} from './docs/sequence.js'
+test('dialogue has localized captions, voice and no overlap before the next shot',()=>{
+ for(const [shots,end] of [[summons,duelAt],[flight,finishAt]]){
+  for(const [i,[t,key,duration]] of shots.entries()){
+   assert(t+duration<=(shots[i+1]?.[0]??end))
+   assert.equal(strings[key].length,languages.length)
+   assert(readFileSync('docs/voice/'+key+'.mp3').length>5000)
+  }
+ }
+ assert.equal(flightTime(departure),cabin)
+ assert.equal(flightTime(cabin+1),cabin)
+ assert(Math.abs(flightTime(skyCut)-11.34)<.0001)
+})
+test('aircraft, rotors and sliding door have complete vertex and index buffers',()=>{
+ const buffer=readFileSync('docs/bluebird.bin')
+ let pos=0
+ for(const part of ['body','rotor','fan','door']){
+  const n=buffer.readUInt32LE(pos),k=buffer.readUInt32LE(pos+4)
+  assert(n>0&&k>0&&k%3===0,part)
+  pos+=8
+  for(let j=0;j<n*6;j++,pos+=4)assert(Number.isFinite(buffer.readFloatLE(pos)),part)
+  for(let j=0;j<k;j++,pos+=4)assert(buffer.readUInt32LE(pos)<n,part)
+ }
+ assert.equal(pos,buffer.length)
 })

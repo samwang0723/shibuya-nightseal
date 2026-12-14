@@ -3,15 +3,15 @@
 export const waveSize=20,maxAssists=12
 export const enemyType=i=>(Math.floor(i/5)*2+i%5)%3
 const interval=()=>2+2*Math.random()
-export function newWave(){
- const enemies=Array.from({length:waveSize},(_,i)=>{
+export function newWave(size=waveSize,assists=maxAssists){
+ const enemies=Array.from({length:size},(_,i)=>{
   const row=Math.floor(i/5),col=i%5
   const lane=[0,-1.44,1.48,-2.85,2.84][col]
   return {id:i,type:enemyType(i),lane,depth:10.4+row*2.74+.5*Math.sin(7*i)+Math.abs(lane)*.32,
    speed:(i%4===1||i%7===0?2.93:1.44)+.27*Math.sin(4.8*i),side:lane,died:null,by:null,
    cycle:(i*.618)%1,clock:i*1.73,pace:0,hit:-1}
  })
- return {enemies,time:0,since:99,next:interval(),oda:0,hero:0,locked:null}
+ return {enemies,assists,time:0,since:99,next:interval(),oda:0,hero:0,locked:null}
 }
 export const totalDown=w=>w.oda+w.hero
 export function reserveTarget(w){
@@ -53,7 +53,7 @@ export function advanceWave(w,dt){
   e.hit=w.attacker===e?w.time-w.hitAt:-1
   tail.set(e.lane,e.depth+1.55)
  }
- if(w.time<w.next||w.oda>=maxAssists||totalDown(w)>=waveSize-1)return null
+ if(w.time<w.next||w.oda>=w.assists||totalDown(w)>=w.enemies.length-1)return null
  const rank=e=>e.depth+.45*Math.abs(e.side+1.55)
  const victim=w.enemies.filter(e=>!e.by&&e!==w.locked).sort((a,b)=>rank(a)-rank(b))[0]
  if(!victim)return null
