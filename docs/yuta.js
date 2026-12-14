@@ -1,7 +1,7 @@
 // Lying in the aisle. Local +Z points toward the ceiling, +Y to the head.
 // Face and left index performance are baked from the separate male MPFB rig.
-import {group,mesh,tex,art,rod,PI,smooth} from './engine.js?v=12'
-import {readMesh} from './grasp.js?v=12'
+import {group,mesh,tex,art,rod,PI,smooth} from './engine.js?v=14'
+import {readMesh} from './grasp.js?v=14'
 const {sin,cos,pow,abs}=Math
 const data=await readMesh('yuta'),cloth=tex(art.yuta)
 const denim=[.504,.536,.746,.767],sweat=[.504,.01,.747,.52],jeans=[.504,.784,.746,.997]
@@ -20,7 +20,7 @@ function mount(parent,{rest,indices},side=1){
  }
  return mesh(parent,a,indices,cloth,0xffffff,128)
 }
-import {garment} from './garment.js?v=12'
+import {garment} from './garment.js?v=14'
 const form=garment.bind(null,cloth)
 function line(p,a,b,r,c,d=r){
  const o=rod(p,a,b,r,c,9,d);o.flags=128

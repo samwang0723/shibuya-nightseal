@@ -1,6 +1,8 @@
 # 第三章開場　表參道
 
-[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=12&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
+[小田與巡邏車的 Meshy 網格、材質及實拍](../03/meshy.md)
+
+[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=14&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
 
 第二章結束後選「第三章」，跟著小田離開車站。第一人稱視角保持在男主身上。用方向鍵、WASD 或左側搖桿走動，拖曳轉頭。按「自動前往」會跟著小田走，移動或轉向就能接手。
 

@@ -1,6 +1,8 @@
 # 第二章　停電車廂
 
-[進入停電車廂](https://samwang0723.github.io/shibuya-nightseal/?v=12&chapter=2)　｜　[角色與場景設定集](../nightseal-design.pdf)
+[小田與巡邏車的 Meshy 網格、材質及實拍](../03/meshy.md)
+
+[進入停電車廂](https://samwang0723.github.io/shibuya-nightseal/?v=14&chapter=2)　｜　[角色與場景設定集](../nightseal-design.pdf)
 
 第一章通關後，點「第二章・停電車廂」接續原車廂。直接開啟上方連結也可以從列車行進時開始。手電筒亮起後，穿過兩道隔門，在一號車迎戰紅衣女子。
 

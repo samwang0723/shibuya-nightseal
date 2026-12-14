@@ -1,18 +1,18 @@
-import {polish,SKIN} from './finish.js?v=12'
-import {mesh,lerp} from './engine.js?v=12'
+import {polish,SKIN} from './finish.js?v=14'
+import {mesh,lerp} from './engine.js?v=14'
 // Only the isolated MPFB wrist and three baked deformations are shipped.
 // Keep the UV fixed and interpolate both position and lighting from rest.
 export async function readMesh(name){
- const result=await fetch('./'+name+'.bin?v=12')
+ const result=await fetch('./'+name+'.bin?v=14')
  if(!result.ok)throw Error('Missing mesh '+name)
  return result.arrayBuffer()
 }
-function handData(data){
+export function handData(data){
  const [nv,nt]=new Uint32Array(data,0,2)
  return {nv,palette:new Float32Array(data,8,nv*14),topology:new Uint16Array(data,8+nv*56,nt*3)}
 }
-const [street,oda,satsuki]=await Promise.all(['crimson-hand','oda-hand','satsuki-hand'].map(async name=>handData(await readMesh(name))))
-export function makeClutch(parent,side,material,decay=false,rig=oda){
+const [street,satsuki]=await Promise.all(['crimson-hand','satsuki-hand'].map(async name=>handData(await readMesh(name))))
+export function makeClutch(parent,side,material,decay=false,rig=satsuki){
  const {nv,palette,topology}=decay?street:rig
  const va=new Float32Array(nv*6)
  for(let i=0;i<nv;i++){

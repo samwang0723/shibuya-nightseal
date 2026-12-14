@@ -1,12 +1,12 @@
-import {patrol} from './patrol.js?v=12'
+import {patrol} from './patrol.js?v=14'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=12'
-import {road,storm} from './city.js?v=12'
-import {surfaces} from './interior.js?v=12'
-import {transferHall} from './arrival.js?v=12'
-import {witness} from './witness.js?v=12'
-import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=12'
+import {box,city,main,view,group,xy,flat,mesh,art,tex,rod,light,glow,PI,cam,smooth} from './engine.js?v=14'
+import {road,storm} from './city.js?v=14'
+import {surfaces} from './interior.js?v=14'
+import {transferHall} from './arrival.js?v=14'
+import {witness} from './witness.js?v=14'
+import {flights,tread,riser,stairs,height,top,shots,streetAction} from './avenue-path.js?v=14'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
@@ -324,7 +324,7 @@ function street(root){
   }
  }
  const cars=[[32.6,-4.4,.34],[40,-13,.52],[53,-4,.294],[69,-10,-.3]]
-  .map(([x,z,yaw])=>patrol(street,x,z,yaw,paint))
+  .map(([x,z,yaw])=>patrol(street,x,z,yaw))
  for(const d of [-1,1])for(let i=0;i<6;i++){
   const x=d>0?89:4
   xy(street,x,8+.5*i,-28+7*i,7.12,18+1.04*i,paint,0x798a99,-d*U,office)

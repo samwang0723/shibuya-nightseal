@@ -14,9 +14,9 @@ const gpuTrain=[...inTrain.slice(0,4),'surfaces','crimson','yuta']
 // After the tenth seal the hands leave the screen. Recycle the
 // same slot for Oda before the platform comes into view.
 const landingCast=names=>names.map(name=>name==='mudra'?'oda':name)
-const arrival=landingCast(inTrain),gpuArrival=landingCast(gpuTrain)
+const arrival=landingCast(inTrain),gpuArrival=[...landingCast(gpuTrain),'officer']
 const avenue=['keyaki','oda','creatures','sky','surfaces','crimson']
-const gpuAvenue=[...avenue,'car']
+const gpuAvenue=[...avenue,'sedan','officer']
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function fetchArt(name){
@@ -24,7 +24,7 @@ function fetchArt(name){
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),45000)
   try{
-   const r=await fetch('./art/'+(name==='keyaki'?'chapter03/':name==='crimson'||name==='portrait'||name==='yuta'||name==='oda'?'chapter02/':'4k/')+name+'.webp?v=12',{signal:controller.signal})
+   const r=await fetch('./art/'+(name==='keyaki'||name==='sedan'?'chapter03/':name==='crimson'||name==='portrait'||name==='yuta'||name==='oda'||name==='officer'?'chapter02/':'4k/')+name+'.webp?v=14',{signal:controller.signal})
    if(!r.ok)throw Error(name+' unavailable')
    return await r.blob()
   }finally{clearTimeout(timeout)}
@@ -34,7 +34,7 @@ function fetchArt(name){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=12',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=14',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight)=>{
   if(!worker)return null
@@ -72,7 +72,7 @@ export function stream(api,memory,entries,gpu){
   if(!current)return
   const blob=await fetchArt(name)
   if(!blob||target[slot]!==name)return
-  const maxHeight=slot===0?4096:2732
+  const maxHeight=slot===0||slot>=6?4096:2732
   const packed=await unpack(blob,current.mask,maxHeight)
   if(target[slot]!==name)return
   const bitmap=packed?null:await decode(blob)
@@ -140,12 +140,13 @@ export function stream(api,memory,entries,gpu){
  }
  function select(selected){
   if(selected===target)return
-  if(selected.length===6&&residents[6]){
-   gpu()?.demote(entries.get(residents[6]).id)
-   residents.length=6
+  // Extra square levels are GPU-only. Retire all of them on a restart.
+  while(residents.length>selected.length){
+   const old=residents.pop()
+   if(old)gpu()?.demote(entries.get(old).id)
   }
   target=selected
-  const order=selected.length===7?[3,4,5,0,2,1,6]:target===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
+  const order=selected.length===8?[7,6,1,0,2,4,3,5]:selected.length===7?[3,4,5,0,2,1,6]:target===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
   waiting=order.filter(i=>target[i]!==residents[i])
   pending=waiting.length;ready=false
   for(let name of selected)fetchArt(name)
@@ -162,6 +163,6 @@ export function stream(api,memory,entries,gpu){
  function prefetch(){
   for(let name of new Set([...battle,...shop,...platform]))fetchArt(name)
  }
- return {area,avenue:()=>select(gpu()?gpuAvenue:avenue),prefetch,onTrain:()=>{fetchArt('oda');select(gpu()?gpuTrain:inTrain)},arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(battle),clear:()=>select(cleared),
+ return {area,avenue:()=>select(gpu()?gpuAvenue:avenue),prefetch,onTrain:()=>{fetchArt('oda');if(gpu())fetchArt('officer');select(gpu()?gpuTrain:inTrain)},arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(battle),clear:()=>select(cleared),
   get revision(){return batch},get ready(){return ready},get loaded(){return target.length-pending}}
 }

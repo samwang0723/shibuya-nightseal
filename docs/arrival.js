@@ -1,10 +1,10 @@
 // Omotesando is in the same moving track frame as the cab. X follows the
 // line. Z measures distance from the platform edge, toward the tiled wall.
-import {PI,group,mesh,xy,box,flat,rod,light,glow,crimson} from './engine.js?v=12'
-import {stairs,tread,flights,top,riser} from './avenue-path.js?v=12'
-import {officer,atlas} from './oda.js?v=12'
-import {spacing} from './crossing.js?v=12'
-import {grid,CLOTH} from './finish.js?v=12'
+import {PI,group,mesh,xy,box,flat,rod,light,glow} from './engine.js?v=14'
+import {stairs,tread,flights,top,riser} from './avenue-path.js?v=14'
+import {officer,atlas} from './oda.js?v=14'
+import {spacing} from './crossing.js?v=14'
+import {grid,CLOTH} from './finish.js?v=14'
 const S=PI/2
 export const seats=group()
 export let transferHall
@@ -20,7 +20,7 @@ export function omote(parent,tile){
  hall.add(seats)
  seats.position.set(0,0,3.92);seats.rotation.y=PI
  const overshoot=[]
- const animate=officer(hall,crimson)
+ const animate=officer(hall)
  for(let i=-5;i<=3;i++){
   const x=i*4.21,bay=group(hall)
   if(i>1)overshoot.push(bay)

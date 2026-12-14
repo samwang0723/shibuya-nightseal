@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小田與巡邏車 · 表參道｜夜行</title>
+<style>
+@font-face{font-family:Iansui;src:url(../fonts/Iansui.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#f4e8d1;background:#070d13;font:16px Iansui,serif}
+article{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;height:100dvh;max-width:2180px;margin:auto;padding:env(safe-area-inset-top) max(3vw,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(3vw,env(safe-area-inset-left))}
+header,footer,nav,aside{display:flex;align-items:center;gap:6px}
+header,footer{justify-content:space-between;padding:12px 0;gap:12px}
+h1{font-size:21px;font-weight:normal;letter-spacing:.13em;margin:0}
+small{color:#96acbb;letter-spacing:.08em}
+a,button{display:inline-flex;align-items:center;justify-content:center;color:inherit;font:inherit;min-height:44px;padding:8px 16px;text-decoration:none;cursor:pointer;white-space:nowrap;border-radius:3px}
+button{background:none;border:1px solid transparent;color:#b2c2ca}
+button:hover,a:hover{background:#1f2b36}
+button[aria-pressed=true]{border-color:#a99062;color:#ffe2a6;background:#332b20}
+header a{color:#c8dfed;border:1px solid #455664}
+main{min-height:0;position:relative;background:#05090e}
+main a{position:absolute;inset:0;width:100%;padding:0}
+img{width:100%;height:100%;object-fit:contain;touch-action:pinch-zoom}
+output{position:absolute;inset:0;display:grid;place-items:center;background:#070d13cc;pointer-events:none}
+output:empty{display:none}
+aside{border-left:1px solid #394652;padding-left:12px}
+@media(max-width:900px){small{display:none}button,a{padding:6px 11px}nav,aside{gap:1px}h1{font-size:18px}}
+@media(max-width:620px){footer{flex-direction:column;gap:4px}aside{border:0;padding:0}button,a{padding:5px 9px}body{font-size:15px}h1{font-size:16px}header{padding:6px 0}}
+@media(max-height:510px){article{grid-template-rows:1fr auto}header{display:none}footer{padding:4px 0;gap:0;flex-direction:row}button,a{padding:4px 7px}}
+</style>
+<article>
+<header><h1>夜行　小田與巡邏車</h1><small>表參道　／　遊戲實拍　3840 × 2160</small><a href="../?chapter=3&amp;v=14">進入第三章　→</a></header>
+<main><a id="open" aria-label="開啟原尺寸實拍"><img id="picture" alt="小田的臉部特寫"></a><output id="status" aria-live="polite"></output></main>
+<footer>
+<nav aria-label="鏡頭"><button data-scene="oda">臉部</button><button data-scene="rest">月台</button><button data-scene="run">跑步</button><button data-scene="patrol">警車</button><button data-scene="saloon">側面</button></nav>
+<small>點圖看原尺寸</small>
+<aside aria-label="版本"><button data-ver="before">舊版</button><button data-ver="after">Meshy</button></aside>
+</footer>
+</article>
+<script type="module">
+const buttons=[...document.querySelectorAll('button')]
+const picture=document.querySelector('#picture'),link=document.querySelector('#open'),status=document.querySelector('#status')
+let scene='oda',ver='after',ticket=0
+async function show(){
+ const current=++ticket
+ const label=buttons.find(b=>b.dataset.scene===scene).textContent
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.scene===scene||b.dataset.ver===ver))
+ const path='./stills/'+scene+'-'+ver+'.jpg?v=14'
+ const next=new Image()
+ next.src=path
+ status.value='載入中…'
+ link.removeAttribute('href')
+ try{
+  await next.decode()
+  if(current!==ticket)return
+  picture.src=link.href=path
+  picture.alt=label+' · '+(ver==='after'?'Meshy':'舊版')
+  status.value=''
+  history.replaceState(null,'','#'+scene)
+ }catch{if(current===ticket)status.value='載入失敗，請再點一次'}
+}
+for(const b of buttons)b.onclick=()=>{
+ scene=b.dataset.scene||scene
+ ver=b.dataset.ver||ver
+ show()
+}
+const initial=location.hash.slice(1)
+if(buttons.some(b=>b.dataset.scene===initial))scene=initial
+show()
+</script>
+</html>

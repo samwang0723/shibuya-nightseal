@@ -227,7 +227,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading keeps six levels, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','creatures','distance','sky','claw','depot','arcade','surfaces','aisle','train','vinyl','car','crimson','portrait','yuta','oda','keyaki']
+ const names=['evacuees','mudra','store','creatures','distance','sky','claw','depot','arcade','surfaces','aisle','train','vinyl','car','crimson','portrait','yuta','oda','keyaki','officer','sedan']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -266,8 +266,8 @@ test('staged loading keeps six levels, does no work at the gates, and recovers a
  assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
  s.onTrain();await ready(7)
  assert.deepEqual(levels,new Set(['vinyl','mudra','portrait','car','yuta','crimson','surfaces']))
- s.arrive();await ready(7);assert(levels.has('oda')&&!levels.has('mudra'))
- s.avenue();await ready(7);assert(levels.has('keyaki')&&levels.has('oda'))
+ s.arrive();await ready(8);assert(levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
+ s.avenue();await ready(8);assert(levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
  s.area(5,true);s.area(0);await ready()
  assert.deepEqual(levels,new Set(names.slice(0,6)))
 })
@@ -733,4 +733,45 @@ test('fitted suit has valid two-bone weights and in-bounds UVs and indices',()=>
  }
  assert.equal(joints.size,9)
  for(let i=0;i<f*3;i++)assert(data.readUInt16LE(8+48*n+2*i)<n)
+})
+
+for (const name of ['officer','sedan'])test(name+' has complete UV batches, bounded triangles and a valid rest pose',()=>{
+ const bytes=readFileSync('docs/'+name+'.bin')
+ const n=bytes.readUInt32LE(0),parts=bytes.readUInt32LE(4)
+ assert(n>20000&&n<65536)
+ assert.equal(parts,4)
+ let offset=8
+ if(name==='officer'){
+  const matrices=new Float32Array(bytes.buffer,bytes.byteOffset+offset,15*16)
+  assert(matrices.every(Number.isFinite))
+  offset+=matrices.byteLength+n*14
+  for(let i=0;i<n;i++){
+   const k=i*6+offset
+   const sum=bytes[k+3]+bytes[k+4]+bytes[k+5]
+   assert(sum>=254&&sum<=256)
+   assert(bytes[k]<15&&bytes[k+1]<15&&bytes[k+2]<15)
+  }
+  offset+=n*6
+ }else{
+  const positions=new Float32Array(bytes.buffer,bytes.byteOffset+offset,n*3)
+  assert(positions.every(Number.isFinite))
+  offset+=positions.byteLength
+ }
+ let triangles=0
+ for(let i=0;i<parts;i++){
+  const kind=bytes.readUInt32LE(offset),count=bytes.readUInt32LE(offset+4),len=bytes.readUInt32LE(offset+8)
+  offset+=12
+  assert.equal(kind,i)
+  assert(count<65536&&count>0)
+  assert(len>0&&len%3===0)
+  const uvIndices=new Uint16Array(bytes.buffer,bytes.byteOffset+offset,3*count)
+  for(let j=0;j<uvIndices.length;j+=3)assert(uvIndices[j]<n)
+  offset+=count*6
+  const indices=new Uint16Array(bytes.buffer,bytes.byteOffset+offset,len)
+  assert(indices.every(index=>index<count))
+  offset=(offset+len*2+3)&~3
+  triangles+=len/3
+ }
+ assert.equal(offset,bytes.length)
+ assert.equal(triangles,name==='officer'?121906:52108)
 })

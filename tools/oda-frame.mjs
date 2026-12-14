@@ -18,7 +18,8 @@ try{
  'export const art={},tex=()=>1,glow=0;\n'+slice('export function group','// Immutable')+
  'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,color,flags,tex})}\n'+
  slice('export function xy','const mat=new Matrix4'))
- for(const f of ['oda','garment','grasp','finish','avenue-path'])put(f+'.js',src(f+'.js'))
+ put('oda.js',readFileSync('tools/oda-classic.js','utf8'))
+ for(const f of ['garment','grasp','finish','avenue-path'])put(f+'.js',src(f+'.js'))
  globalThis.fetch=async path=>new Response(readFileSync('docs/'+path))
  const {group,Vector3}=await import(pathToFileURL(tmp+'/engine.js'))
  const {officer}=await import(pathToFileURL(tmp+'/oda.js'))

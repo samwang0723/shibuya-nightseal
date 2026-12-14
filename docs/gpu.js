@@ -71,7 +71,17 @@ void main(){
   float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
   float gloss=clamp(dot(N,H),0.,1.);
   float key=dot(N,L);
-  if((flags&256)!=0){
+  if((flags&32768)!=0){
+   // The scanned uniform and face share one atlas. Blend cloth and skin
+   // response continuously at the hairline, visor, collar and wrists.
+   float skin=smoothstep(.01,.13,sampleColor.r-sampleColor.b);
+   float fill=smoothstep(-.57,1.,key);
+   float fibre=pow(gloss,39.)+.26*pow(gloss,8.);
+   vec3 cloth=c*(.75+.51*fill)+vec3(.059,.083,.118)*fibre+vec3(.1,.15,.19)*rim;
+   vec3 face=c*mix(vec3(.56,.56,.65),vec3(1.06,1.03,1.01),fill)
+             +vec3(.072,.056,.041)*pow(gloss,47.)+vec3(.085,.135,.19)*rim;
+   c=mix(cloth,face,skin);
+  }else if((flags&256)!=0){
    float fill=smoothstep(-.56,1.,key);
    float oils=.55+sampleColor.r*.43;
    c*=mix(vec3(.56,.56,.65),vec3(1.13,1.105,1.09),fill);
@@ -144,6 +154,10 @@ void main(){
      c*=fill+red*(.14+.44*edge);
     }else c=c*(base+red+cold)+cold*.036+red*.015;
    }
+ }
+ if((flags&32768)!=0){
+  vec3 shoulder=max(c-.67,vec3(0.));
+  c=min(vec3(.67),c)+shoulder/(1.+shoulder*3.25);
  }
  color=vec4(c,sampleColor.a*vTint.a);
 }`

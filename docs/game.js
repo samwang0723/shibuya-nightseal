@@ -1,17 +1,17 @@
-import {witness} from './witness.js?v=12'
-import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=12'
-import {evacuate} from './crowd.js?v=12'
-import {t,localize} from './locale.js?v=12'
-import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=12'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=12'
-import {environment} from './city.js?v=12'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=12'
-import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=12'
-import {phone} from './phone.js?v=12'
-import {hands,zombie} from './actors.js?v=12'
-import {ritual,layers,flashColors} from './ritual.js?v=12'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=12'
-import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=12'
+import {witness} from './witness.js?v=14'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=14'
+import {evacuate} from './crowd.js?v=14'
+import {t,localize} from './locale.js?v=14'
+import {cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=14'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=14'
+import {environment} from './city.js?v=14'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=14'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=14'
+import {phone} from './phone.js?v=14'
+import {hands,zombie} from './actors.js?v=14'
+import {ritual,layers,flashColors} from './ritual.js?v=14'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=14'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=14'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -78,10 +78,10 @@ function update(){
  $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=run.done
 }
 function reset(){
- if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=12')}
+ if(route){leaveAvenue();route=null;show('goOut',false);history.replaceState(null,'',location.pathname+'?v=14')}
  duelMode(false);trainRun=null;caption()
  cue('railsOff')
- if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=12')}
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=14')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -545,8 +545,8 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=12'
-import {gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=12'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=14'
+import {gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,finish as endOfWalk,elevation,top} from './avenue-path.js?v=14'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'
