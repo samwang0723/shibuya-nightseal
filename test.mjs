@@ -989,3 +989,21 @@ test('parked models have two grounded LODs with valid UV references and triangle
   }
  }
 })
+
+test('the horde mixes speeds and stops advancing foot cycles while blocked',()=>{
+ const w=newWave()
+ for(let i=0;i<20;i++)advanceWave(w,.025)
+ assert(w.enemies.some(e=>e.pace>2.7))
+ assert(w.enemies.some(e=>e.pace>.9&&e.pace<1.8))
+ assert.equal(new Set(w.enemies.map(e=>e.cycle)).size,waveSize)
+ const e=reserveTarget(w)
+ const {depth,cycle}=e
+ for(let i=0;i<40;i++)advanceWave(w,.025)
+ assert.equal(e.depth,depth)
+ assert.equal(e.cycle,cycle)
+ assert(e.pace<.001)
+ w.attacker=e;w.hitAt=w.time
+ advanceWave(w,.05)
+ assert(Math.abs(e.hit-.05)<1e-6)
+ assert(w.enemies.every(other=>other===e||other.hit<0))
+})

@@ -3,7 +3,7 @@ Make a small animated street variant of each existing rig. Keep the exact
 skeleton, clip, material islands and jaw controls used by the full model.
 """
 from pathlib import Path
-import bpy
+import bpy, bmesh
 import numpy as np
 from struct import pack
 from mathutils.kdtree import KDTree
@@ -45,6 +45,18 @@ def build(tag):
     mod.ratio=min(1,2850/len(tris))
     mod.use_collapse_triangulate=True
     result=obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    # Long skirt panels can collapse into half-metre edges across the knees.
+    # Restore support along those edges before sampling the skin and jaw.
+    result=result.copy()
+    bm=bmesh.new()
+    bm.from_mesh(result)
+    for _ in range(3):
+        long=[e for e in bm.edges if e.calc_length()>.23]
+        if not long:break
+        bmesh.ops.subdivide_edges(bm,edges=long,cuts=1,use_grid_fill=True)
+        bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3])
+    bm.to_mesh(result)
+    bm.free()
     result.calc_loop_triangles()
     layers=[({},[]) for _ in range(m)]
     coords=result.uv_layers.active.data

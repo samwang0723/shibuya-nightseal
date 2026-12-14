@@ -1,4 +1,4 @@
-export {zombie} from './infected.js?v=18'
+export {zombie} from './infected.js?v=19'
 import {view,mesh,group,light,hand,PI,lerp,smooth,clamp,dims} from './engine.js?v=18'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow

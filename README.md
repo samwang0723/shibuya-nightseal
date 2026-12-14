@@ -14,15 +14,17 @@
 
 ## 第三章　表參道
 
-[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=18)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
+[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=19)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
 
 自動畫質會依裝置耗時調節內部繪製解析度。手動選取 4K 時保留完整的樹枝、遠車和倒影細節。
 
-[小田與巡邏車新舊對照](https://samwang0723.github.io/shibuya-nightseal/oda/compare.html?v=18)　｜　[舊版小田白模、線框與手部](https://samwang0723.github.io/shibuya-nightseal/oda/?v=13)　｜　[小田近景](production/proof/oda4k.jpg)　｜　[表參道巡邏車](production/proof/patrol4k.jpg)　｜　[直接進入表參道](https://samwang0723.github.io/shibuya-nightseal/?v=18&chapter=3)　｜　[路線與四句日語試音](production/03/README.md)
+[小田與巡邏車新舊對照](https://samwang0723.github.io/shibuya-nightseal/oda/compare.html?v=18)　｜　[舊版小田白模、線框與手部](https://samwang0723.github.io/shibuya-nightseal/oda/?v=13)　｜　[小田近景](production/proof/oda4k.jpg)　｜　[表參道巡邏車](production/proof/patrol4k.jpg)　｜　[直接進入表參道](https://samwang0723.github.io/shibuya-nightseal/?v=19&chapter=3)　｜　[路線與四句日語試音](production/03/README.md)
 
 第二章結尾，列車停靠表參道。[小田](production/proof/oda4k.jpg)在長椅旁照顧[紗月和優太](production/proof/rest4k.jpg)。進入第三章後，小田先跑到路口等你。穿過[閘門](docs/omote/gates.jpg)，從 A2 出口走到[雨中的櫸樹大道](production/proof/keyaki4k.jpg)。用方向鍵或搖桿移動，也可以按自動前往。遇襲時鏡頭短暫跟隨小田，等他重新站起來就能繼續走。小田先擊退三隻，過斑馬線後往右轉，沿車道中央迎戰另計的 20 隻。每答對一題施法擊退一隻，小田每 2～4 秒支援一次，最多 12 隻，最後一隻留給玩家。清場後按 E 或點自動前往，進入第四章六本木的開場路口。
 
 [四款棄車](production/concepts/vehicles/)使用提供的 Meshy Blender 模型及其內嵌的 4096 × 4096 彩圖。轉角後共停放 15 輛，表參道原有四輛警車保留原模型、車身與燈光。見[轉角](docs/omote/corner.jpg)與[屍潮](docs/omote/horde.jpg)實拍。
+
+第三章的三款殭屍按實際移動距離推進步伐，被前排擋住時會停下。三款都使用各自 GLB 的 Walking 和 Running。西裝與女殭屍有 Zombie_Scream，女殭屍另有 Attack，工裝殭屍有 Walking_Scan_with_Sudden_Look_Back。倒地採用另製的 Blender 骨盆、脊椎、肩膀與膝關節曲線。用 `blender -b --disable-autoexec -t 3 --python-exit-code 1 -P tools/infected-actions.py -- /path/to/uploads` 重建動作。工具以 30 fps 取樣，並比對每根骨頭的 Walking 軌跡與遊戲現有骨架。
 
 殭屍遠景模型由 `blender -b -t 4 --python tools/horde-distance.py` 從第一章三套原骨架衍生，沿用 4K 材質。優太的眼瞼、指節與指甲在原始 4096 × 4096 材質上依雙腕座標重繪。男主沿用原 24 骨架與四段動作，新增三維濕髮髮束。
 

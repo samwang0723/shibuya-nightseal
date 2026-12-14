@@ -18,8 +18,8 @@ try{
  'export const quality="auto",art={},tex=()=>1,portrait=2,glow=0,satsuki=3;\n'+slice('export function group','// Immutable')+
  'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,tex,color,flags,tex})}\n'+
  slice('export function xy','const mat=new Matrix4'))
- for(const f of ['infected','oda','oda-motion','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
- globalThis.fetch=async path=>new Response(readFileSync('docs/'+path))
+ for(const f of ['infected','infected-motion','oda','oda-motion','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ globalThis.fetch=async path=>new Response(readFileSync('docs/'+path.split('?')[0]))
  const load=name=>import(pathToFileURL(tmp+'/'+name+'.js'))
  put('arrival.js',"import {group} from './engine.js';export const seats=group()")
  const {group,main}=await load('engine')
@@ -67,6 +67,29 @@ try{
    maxEdge=Math.max(maxEdge,Math.sqrt(checkSkin(draws)))
   }
   console.log('Infected',type,maxEdge.toFixed(3),'m')
+ }
+ const {prepareActions,mixer}=await load('infected-motion')
+ await prepareActions()
+ for(const type of [0,1,2]){
+  const sample=mixer(type,type?52:60)
+  assert(sample({pace:3,cycle:.52,clock:2,hit:-1},0).used>0)
+  const pair=[zombie(type),zombie(type,true)]
+  for(const [pace,clock,hit,fall] of [[3,0,-1,0],[1.3,1,-1,0],[0,1.3,-1,0],[0,2,.39,0],[0,3,-1,.55],[0,3,-1,.84]]){
+   const jaws=pair.map(m=>{
+    m.pose(3,pace>.5?1:.08,hit>0?1:0,fall,Math.max(0,hit),0,0,{pace,cycle:.51,clock,hit})
+    const body=m.p.children[0],draws=body.children.filter(o=>o.vertices)
+    const edge=Math.sqrt(checkSkin(draws))
+    assert(edge<.43,'bad motion skin '+type+' '+edge)
+    let low=Infinity
+    for(const o of draws)for(let k=1;k<o.vertices.length;k+=6)
+     low=Math.min(low,o.vertices[k]*body.scale.y+body.position.y)
+    assert(low>=.005&&low<.14,'bad ground contact '+low)
+    return m.mouth().clone()
+   })
+   assert(jaws[0].distanceTo(jaws[1])<.06,'head jump at LOD change')
+   if(fall>.8)assert(jaws[0].y<.72,'collapse did not complete')
+  }
+  console.log('Blender tracks and LOD contact',type)
  }
  const {makeYuta}=await load('yuta')
  const aisle=group(),bench=group(),yuta=makeYuta(aisle,()=>{})

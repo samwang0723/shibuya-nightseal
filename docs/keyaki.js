@@ -1,6 +1,7 @@
 import {lacquer} from './oda.js?v=18'
-import {waveSize,enemyType} from './wave.js?v=18'
-import {zombie} from './infected.js?v=18'
+import {waveSize,enemyType} from './wave.js?v=19'
+import {prepareActions} from './infected-motion.js?v=19'
+import {zombie} from './infected.js?v=19'
 import {fleet} from './traffic.js?v=18'
 import {patrol} from './patrol.js?v=18'
 // A continuous walk in the local frame of the platform. Local X runs
@@ -511,6 +512,7 @@ function inView(x,z,r,yaw){
 }
 export function onAvenue(path,time,mobs,yaw){
  if(!root){
+  prepareActions()
   root=group(city);root.rotation.y=U;root.visible=false
   walkway=group(root,0,-2*height)
   concourse(root)
@@ -545,7 +547,9 @@ export function onAvenue(path,time,mobs,yaw){
   if(!inView(x,z,2,yaw)){m.p.visible=false;continue}
   m.p.position.set(x,0,z)
   m.p.rotation.y=Math.atan2(1.56-x,-36-z)
-  m.pose(time,.87,t>shots[i]-.6?.68:0,dead)
+  const age=max(0,t)
+  m.pose(time+i*.47,t<0?.08:.94,t>shots[i]-.6?.68:0,dead,0,0,0,
+   {cycle:age*.64+i*.39,pace:t<0?0:.95,clock:time+i*2.1,hit:-1})
  }
  if(path.safe)drawWave(path.wave,mobs,time,yaw)
  return path.wave?{kick:0,flash:1-smooth(path.wave.since/.14)}:streetAction(t)
@@ -566,14 +570,14 @@ function drawWave(w,mobs,time,yaw){
   if(!e.by&&e.depth<5.4&&e.depth<(nearest[e.type]?.depth??Infinity))nearest[e.type]=e
  }
  for(const e of w.enemies){
-  const dead=e.by?smooth((w.time-e.died)/.67):0
+  const dead=e.by?Math.min(1,(w.time-e.died)/.9):0
   if(dead>=1)continue
   const m=nearest[e.type]===e?mobs[e.type]:pool[e.id]
   const x=origin.x+e.depth,z=origin.z+e.side
   if(!inView(x,z,1.35,yaw))continue
   m.p.visible=true;m.p.position.set(x,0,z)
   m.p.rotation.y=Math.atan2(cam.position.x-x,cam.position.z-z)
-  const attack=w.attacker===e?1-smooth((w.time-w.hitAt)/.9):0
-  m.pose(time+e.id*.61,e===w.locked?.1:.86,attack,dead,attack)
+  const attack=e.hit>=0?smooth(e.hit/.2)*(1-smooth((e.hit-.42)/.51)):0
+  m.pose(time+e.id*.61,.09+.91*smooth(e.pace/.84),attack,dead,max(0,e.hit),0,e.id%2,e)
  }
 }

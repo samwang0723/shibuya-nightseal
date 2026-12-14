@@ -8,7 +8,8 @@ export function newWave(){
   const row=Math.floor(i/5),col=i%5
   const lane=[0,-1.44,1.48,-2.85,2.84][col]
   return {id:i,type:enemyType(i),lane,depth:10.4+row*2.74+.5*Math.sin(7*i)+Math.abs(lane)*.32,
-   speed:1.4+.23*Math.sin(4.8*i),side:lane,died:null,by:null}
+   speed:(i%4===1||i%7===0?2.93:1.44)+.27*Math.sin(4.8*i),side:lane,died:null,by:null,
+   cycle:(i*.618)%1,clock:i*1.73,pace:0,hit:-1}
  })
  return {enemies,time:0,since:99,next:interval(),oda:0,hero:0,locked:null}
 }
@@ -38,11 +39,18 @@ export function advanceWave(w,dt){
  for(const e of w.enemies){
   if(e.by)continue
   const stop=Math.max(tail.get(e.lane)??0,2.35+Math.abs(e.lane)*.98)
+  const previous=e.depth
   if(e!==w.locked){
    const gap=Math.max(0,e.depth-stop)
    e.depth-=Math.min(gap,e.speed*dt*Math.min(1,gap*2))
-   e.side=e.lane*(.86+.14*Math.min(1,e.depth/10))+.17*Math.sin(1.6*w.time+e.id*31)
+   e.side=e.lane*(.86+.14*Math.min(1,e.depth/10))+.15*Math.sin(e.cycle*2*Math.PI)*Math.min(1,e.pace)
   }
+  // Pace derives from actual travel, so a blocked lane settles to idle.
+  const travel=previous-e.depth
+  e.pace+=((dt>0?travel/dt:0)-e.pace)*(1-Math.exp(-dt*10))
+  e.cycle+=travel/(1.49+.36*Math.min(1,Math.max(0,e.pace-1.5)))
+  e.clock+=dt
+  e.hit=w.attacker===e?w.time-w.hitAt:-1
   tail.set(e.lane,e.depth+1.55)
  }
  if(w.time<w.next||w.oda>=maxAssists||totalDown(w)>=waveSize-1)return null

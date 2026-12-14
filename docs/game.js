@@ -1,7 +1,7 @@
 import {opening,entranceEnd} from './prologue.js?v=18'
 import {witness} from './witness.js?v=18'
 import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=18'
-import {evacuate} from './crowd.js?v=18'
+import {evacuate} from './crowd.js?v=19'
 import {t,localize} from './locale.js?v=18'
 import {view,cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=18'
 import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=18'
@@ -9,8 +9,8 @@ import {environment} from './city.js?v=18'
 import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=18'
 import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=18'
 import {phone} from './phone.js?v=18'
-import {hands,zombie} from './actors.js?v=18'
-import {ritual,layers,flashColors} from './ritual.js?v=18'
+import {hands,zombie} from './actors.js?v=19'
+import {ritual,layers,flashColors} from './ritual.js?v=19'
 import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=18'
 import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=18'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
@@ -556,8 +556,8 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=18'
-import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=18'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=19'
+import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=19'
 import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=18'
 let route=null
 function streetText(){

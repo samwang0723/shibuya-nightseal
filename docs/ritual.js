@@ -31,7 +31,7 @@ const cards=Array.from({length:9},()=>{
  return p
 })
 import {makeFire} from './flame.js?v=18'
-import {trails} from './trails.js?v=18'
+import {trails} from './trails.js?v=19'
 const fire=makeFire(root)
 let origin=new Vector3(),dest=new Vector3()
 export function ritual(clock,spell,target){
