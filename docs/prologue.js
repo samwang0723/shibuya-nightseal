@@ -1,12 +1,12 @@
-import {boardingPose,cabin,heroMetres} from './sequence.js?v=22'
-import {bendLeg} from './avenue-path.js?v=22'
-import {jaw} from './sound.js?v=22'
+import {boardingPose,cabin,heroMetres} from './sequence.js?v=23'
+import {bendLeg} from './avenue-path.js?v=23'
+import {jaw} from './sound.js?v=23'
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=22'
-import {buildSurface,surfaceMesh} from './surface-mesh.js?v=22'
-import {SKIN,CLOTH} from './finish.js?v=22'
+import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=23'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=23'
+import {SKIN,CLOTH} from './finish.js?v=23'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)

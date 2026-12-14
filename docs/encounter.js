@@ -1,6 +1,6 @@
 // World distances in metres relative to the passenger. The time warp also
 // drives breathing, the cloth and the camera so a held frame never drifts.
-import {womanAt,spacing} from './crossing.js?v=22'
+import {womanAt,spacing} from './crossing.js?v=23'
 const {PI,sin,max,min}=Math
 function ease(t){t=max(0,min(t,1));return t*t*(3-2*t)}
 const mix=(x,y,t)=>x+(y-x)*t

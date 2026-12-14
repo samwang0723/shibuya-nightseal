@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles,mobileDevice} from './surface.js?v=22'
-import {createGPU} from './gpu.js?v=22'
+import {makeSurface,profiles,mobileDevice} from './surface.js?v=23'
+import {createGPU} from './gpu.js?v=23'
 const mobile=mobileDevice(navigator)
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
@@ -38,7 +38,7 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=22'
+import {stream} from './materials.js?v=23'
 export const art={}
 const entries=new Map()
 let received=0
@@ -50,7 +50,7 @@ const pendingArt=artNames.values()
 async function loadArt(){
  for(const name of pendingArt){
   const img=new Image()
-  img.src='./art/'+name+'.webp?v=22'
+  img.src='./art/'+name+'.webp?v=23'
   await img.decode()
   art[name]=img
   if(progress)progress.value=++received/artNames.length

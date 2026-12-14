@@ -1,23 +1,23 @@
-import {Attack,spells,loadoutFor,lightning,spellName,recoil} from './combat.js?v=22'
-import {summons,duelAt,flight,cabin,closeShot,doorOpen,doorClose,stepSounds,departure,skyCut,finishAt} from './sequence.js?v=22'
-import {challenge,hitHero,hitMaster,startAttack} from './duel.js?v=22'
-import {arena,range} from './master.js?v=22'
-import {extraction} from './rescue.js?v=22'
-import {opening,entranceEnd} from './prologue.js?v=22'
-import {witness} from './witness.js?v=22'
-import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=22'
-import {evacuate} from './crowd.js?v=22'
-import {t,localize} from './locale.js?v=22'
-import {view,cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=22'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=22'
-import {environment} from './city.js?v=22'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=22'
-import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=22'
-import {phone} from './phone.js?v=22'
-import {hands,zombie} from './actors.js?v=22'
-import {ritual,layers,flashColors} from './ritual.js?v=22'
-import {unlock,recoverAudio,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=22'
-import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=22'
+import {Attack,spells,loadoutFor,lightning,spellName,recoil} from './combat.js?v=23'
+import {summons,duelAt,flight,cabin,closeShot,doorOpen,doorClose,stepSounds,departure,skyCut,finishAt} from './sequence.js?v=23'
+import {challenge,hitHero,hitMaster,startAttack} from './duel.js?v=23'
+import {arena,range} from './master.js?v=23'
+import {extraction} from './rescue.js?v=23'
+import {opening,entranceEnd} from './prologue.js?v=23'
+import {witness} from './witness.js?v=23'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=23'
+import {evacuate} from './crowd.js?v=23'
+import {t,localize} from './locale.js?v=23'
+import {view,cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=23'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=23'
+import {environment} from './city.js?v=23'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=23'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=23'
+import {phone} from './phone.js?v=23'
+import {hands,zombie} from './actors.js?v=23'
+import {ritual,layers,flashColors} from './ritual.js?v=23'
+import {unlock,recoverAudio,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=23'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=23'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const buttonTemplate=$('spells').querySelector('.spell')
 let slots=[],spellButtons=[]
@@ -116,10 +116,10 @@ function update(){
  $('hp').textContent=run.hp;$('bar').style.width=run.hp+'%';$('kills').textContent=route?.wave?totalDown(route.wave):run.done
 }
 function reset(){
- if(route){show('masterBar',false);document.body.classList.remove('horde','master');extraction(null);show('chapterFour',false);leaveAvenue();route=null;frames=cost=0;resize();show('goOut',false);history.replaceState(null,'',location.pathname+'?v=22')}
+ if(route){show('masterBar',false);document.body.classList.remove('horde','master');extraction(null);show('chapterFour',false);leaveAvenue();route=null;frames=cost=0;resize();show('goOut',false);history.replaceState(null,'',location.pathname+'?v=23')}
  duelMode(false);trainRun=null;caption()
  cue('railsOff')
- if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=22')}
+ if(direct){direct=false;history.replaceState(null,'',location.pathname+'?v=23')}
  heardLast=false;pendingBattle=false;shownSpell=spell;materials.area(0);auto=false;enemy=null;hitText='';damage=clock=transition=open=trainTime=0;prevStage=-1
  yaw=0;pitch=-.086;player.set(0,1.55,0);step=bob=0
  run=new Run(total.value);update();refreshCount();stateTo('ready')
@@ -601,9 +601,9 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=22'
-import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=22'
-import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=22'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=23'
+import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=23'
+import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=23'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'

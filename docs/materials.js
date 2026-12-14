@@ -1,5 +1,5 @@
-import {flights} from './avenue-path.js?v=22'
-import {packPixels,readStrip} from './texture-worker.js?v=22'
+import {flights} from './avenue-path.js?v=23'
+import {packPixels,readStrip} from './texture-worker.js?v=23'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -48,7 +48,7 @@ const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
- if(fourthAssets.includes(name))return './art/'+(mobile?'mobile':'chapter04')+'/'+name+'.webp?v=22'
+ if(fourthAssets.includes(name))return './art/'+(mobile?'mobile':'chapter04')+'/'+name+'.webp?v=23'
  if(mobile)return './art/mobile/'+name+'.webp?v=20'
  const folder=name==='hero'||name.startsWith('infected-')?'chapter01':
   name.startsWith('traffic-')||['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03':
@@ -72,7 +72,7 @@ function fetchArt(name,mobile=false){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=22',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=23',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight,width)=>{
   if(!worker)return null
