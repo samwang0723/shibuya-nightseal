@@ -1,11 +1,11 @@
-import {cam,dims,project,paint,ctx,present,materials,light,flat,glow,main,PI,smooth,rnd,clamp,lerp} from '../engine.js?v=26'
-import {monk} from './abbot.js?v=26'
-import {shrine,recoil} from './shrine.js?v=26'
-import {gesture,cast,impact} from './hands.js?v=26'
-import {airframe} from '../bluebird.js?v=26'
-import {passenger,visitShrine,boardHero} from '../prologue.js?v=26'
-import {doorTravel} from '../sequence.js?v=26'
-import {lines} from './lines.js?v=26'
+import {cam,dims,project,paint,ctx,present,materials,light,flat,glow,main,PI,smooth,rnd,clamp,lerp} from '../engine.js?v=27'
+import {monk} from './abbot.js?v=27'
+import {shrine,recoil} from './shrine.js?v=27'
+import {gesture,cast,impact} from './hands.js?v=27'
+import {airframe} from '../bluebird.js?v=27'
+import {passenger,visitShrine,boardHero} from '../prologue.js?v=27'
+import {doorTravel} from '../sequence.js?v=27'
+import {lines} from './lines.js?v=27'
 const {sin,cos,atan2,hypot,exp}=Math
 const helicopter=airframe(),X=-13.24,Z=9.25
 const {hull,rotor,fan,door,beacon,lamp,shadow,contacts}=helicopter
@@ -119,7 +119,7 @@ export function film(key,t,time,q){
  }
  const reverse=(z,nod=.036)=>{
   focus=1.02
-  visitShrine(0,z,PI,time,key,false,nod)
+  visitShrine(0,z,PI,time,false,nod)
   shot(.304+pan,1.612+pan,z-.89,-.063,1.542+pan*.4,z-.05,1.517+.09*u)
  }
  switch(key){
@@ -127,13 +127,13 @@ export function film(key,t,time,q){
  case 'exit':{
   // Cut on the door slide to the passenger leaving the rotor wash.
   const k=smooth(t/3.56)
-  visitShrine(X+2.91*k,Z+2.51+1.46*k,PI*.31,time,key,true)
+  visitShrine(X+2.91*k,Z+2.51+1.46*k,PI*.31,time,true)
   shot(X+5.58,1.12+pan,Z+6.61-k*1.19,X+2.51*k,1.53,Z+2.19+1.61*k,1.28)
   break
  }
  case 'walk':{
   const k=smooth(t/4.72)
-  visitShrine(-3.54*(1-k),9.24-4.65*k,PI-.56,t,key,true)
+  visitShrine(-3.54*(1-k),9.24-4.65*k,PI-.56,t,true)
   monk(0,t%1.033,0,1.77+.75*k,0,key)
   shot(-4.37+1.1*k,1.22+pan,13.6-k*3.87,-.52+.22*k,3.83-1.92*k,1.07,1.09)
   break
@@ -142,7 +142,7 @@ export function film(key,t,time,q){
   const knock=key==='uKnock',scar=key==='uScar'
   if((knock&&t<2.42)||(scar&&t<2.61)){
    focus=2.49
-   visitShrine(0,4.59,PI,time,key)
+   visitShrine(0,4.59,PI,time)
    monk(knock?2:1,knock?t*.73:.5+.14*t,0,2.52,0,key)
    shot(.632+pan,1.62,5.1,-.038,1.46,2.59,1.67)
   }else closeMonk(knock||key==='uVoice'?2:1,2.52,knock?t*.81:key==='uVoice'?5.6+t*.87:.1+u*1.04)
@@ -167,12 +167,12 @@ export function film(key,t,time,q){
  case 'uName':case 'uPulse':reverse(4.36,.336*(1-u));break
  case 'uReturn':closeMonk(1,3.28,.11+u*1.06);break
  case 'bow':
-  visitShrine(0,4.99,PI,time,key,false,.32*sin(t*.71))
+  visitShrine(0,4.99,PI,time,false,.32*sin(t*.71))
   monk(1,t*1.34,0,3.28,0,key)
   shot(3.84,1.33,5.76,0,1.17,4,1.61)
   break
  case 'uCall':case 'uReply':
-  visitShrine(X,Z+8.34,PI,time,key)
+  visitShrine(X,Z+8.34,PI,time)
   if(key==='uCall')shot(X+4.71,1.77,Z+10.6,X,1.74,Z+3.6,1.25)
   else shot(X+.36,1.663,Z+7.32,X-.03,1.563,Z+8.26,1.37+.038*u)
   break
@@ -184,11 +184,11 @@ export function film(key,t,time,q){
   break
  }
  }
- const flash=strike<0?0:exp(-strike*10)*(strong?.23:.092)
+ const flash=strike<0?0:exp(-strike*10)*(strong?.126:.049)
  paint(time,flash,strong?[255,205,74]:[68,255,128],0,false,false,null,false,focus)
  rain(time,room?.31:quiz?.27:floating?.94:.57)
  if(floating)spray(time)
- if(doCast)cast(strong,t,project(point.x,point.y,point.z),q.glyph)
+ if(doCast)cast(strong,t,point,q.glyph)
  if(key==='gate'||key==='bow')fade(smooth((t-3.34)/1.08))
  if(['arrive','uWord','uCall'].includes(key))fade(1-smooth(t/.51))
  if(key==='depart')fade(smooth((t-6.18)/1.4)*.76)

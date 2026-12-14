@@ -1,14 +1,14 @@
-import {film,interior} from './film.js?v=26'
-import {impact} from './hands.js?v=26'
-import {lines} from './lines.js?v=26'
-import {tr} from './copy.js?v=26'
-import {lessons} from './lesson.js?v=26'
-import {languages,localize,language} from '../locale.js?v=26'
-import {unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=26'
-import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=26'
+import {film,interior} from './film.js?v=27'
+import {impact} from './hands.js?v=27'
+import {lines} from './lines.js?v=27'
+import {tr} from './copy.js?v=27'
+import {lessons} from './lesson.js?v=27'
+import {languages,localize,language} from '../locale.js?v=27'
+import {unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=27'
+import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=27'
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
-css.rel='stylesheet';css.href='./ueno/style.css?v=26'
+css.rel='stylesheet';css.href='./ueno/style.css?v=27'
 await new Promise((ok,no)=>{css.onload=ok;css.onerror=no;document.head.append(css)})
 document.body.dataset.mode='ueno'
 document.body.insertAdjacentHTML('beforeend',`
@@ -128,7 +128,7 @@ function start(){
  enter(1)
 }
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=26')
+$('home').onclick=()=>location.assign('./?v=27')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
 $('fast').onclick=()=>{
  if(paused()||$('fast').hidden)return

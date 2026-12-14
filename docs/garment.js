@@ -1,4 +1,4 @@
-import {mesh,PI} from './engine.js?v=26'
+import {mesh,PI} from './engine.js?v=27'
 const {sin,cos}=Math
 // Rings [height, width, thickness, lateral centre, front centre].
 export function garment(cloth,p,uv,rows,crease=.035,n=32,start=-PI,end=PI){

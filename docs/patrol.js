@@ -1,8 +1,8 @@
 // One textured sedan, four independent transforms. The roof lights live
 // on the original lightbar mesh, so only their glow is camera-facing.
-import {Group,group,quality,flat,light,glow,tex,art,PI} from './engine.js?v=26'
-import {GLASS,PAINT} from './finish.js?v=26'
-import {surfaceMesh,buildSurface} from './surface-mesh.js?v=26'
+import {Group,group,quality,flat,light,glow,tex,art,PI} from './engine.js?v=27'
+import {GLASS,PAINT} from './finish.js?v=27'
+import {surfaceMesh,buildSurface} from './surface-mesh.js?v=27'
 const {cos,max,abs}=Math
 const [data,distant]=await Promise.all(['sedan','sedan-far'].map(name=>surfaceMesh(name)))
 const paint=tex(art.sedan)

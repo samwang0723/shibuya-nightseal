@@ -1,4 +1,4 @@
-import {localize} from './locale.js?v=26'
+import {localize} from './locale.js?v=27'
 const chapter=new URLSearchParams(location.search).get('chapter')
 if(['2','3','4','5'].includes(chapter)){
  const intro=document.getElementById('loading')
@@ -11,8 +11,8 @@ localize()
 // Load both subsets before the first scene's signs and spell textures are rasterized.
 await Promise.allSettled(['Iansui','"WenKai Extra"'].map(f=>document.fonts.load('16px '+f)))
 try{
- if(chapter==='5')await import('./ueno/app.js?v=26')
- else await import('./game.js?v=26')
+ if(chapter==='5')await import('./ueno/app.js?v=27')
+ else await import('./game.js?v=27')
 }
 catch(error){
  console.error(error)

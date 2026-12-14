@@ -1446,3 +1446,13 @@ test('Ueno hand anchors stay on their own side with the ink toward the first-per
   assert.equal(pos,buf.length)
  }
 })
+
+import {ink} from './docs/ueno/ink.js'
+test('Each correct Kotodama answer has a distinct brush outline',()=>{
+ assert.deepEqual(Object.keys(ink).sort(),bank.map(([,chars])=>chars[0]).sort())
+ assert.equal(new Set(Object.values(ink)).size,bank.length)
+ for(const d of Object.values(ink)){
+  assert.match(d,/^M/)
+  assert.doesNotMatch(d,/NaN|Infinity/)
+ }
+})

@@ -53,6 +53,11 @@ float roadDamp(vec2 p){
 void main(){
  vec4 sampleColor=texture(diffuse,vUV);
  if((flags & 1)!=0 && sampleColor.a<.45)discard;
+ if((flags&268435456)!=0){
+   vec2 leaf=(vUV-vec2(.75,.241))*4.04;
+   float contour=.73+.31*roadDamp(vUV*44.)+.16*roadDamp(vUV*212.);
+   if(dot(leaf,leaf)>contour)discard;
+ }
  if((flags&262144)!=0){
   vec2 p=fract(vUV*2.);
   vec2 edge=min(p,1.-p);
@@ -105,6 +110,10 @@ void main(){
  }
  float m=(flags & 16)!=0?0.:min(.88,1.-1./(1.+d*d*fog));
  vec3 c=sampleColor.rgb*vTint.rgb;
+ if((flags&536870912)!=0){
+  // Dissolve the top of the cedar panorama into the night sky.
+  c=mix(vec3(.06,.125,.2),c,smoothstep(.0,.215,vUV.y));
+ }
 
  if((flags&67108864)!=0){
    // Along-span stains and oxide at the flange. Use the concrete scan

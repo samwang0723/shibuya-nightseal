@@ -9,22 +9,23 @@ from playwright.sync_api import sync_playwright
 docs=Path(__file__).resolve().parents[1]/'docs'
 shots={
     'landing':['arrive',4.03,False],
+    'depart':['depart',5.6,False],
     'abbot':['uKnock',3.74,False],
     'yuta':['uWhich',1.8,False],
     'court':['uWord',2.3,False],
     'ink':['cast',.75,False],
     'kotodama':['cast',1.48,False],
     'ready':['cast',.41,True],
-    'prajna':['cast',.73,True],
+    'prajna':['cast',.87,True],
     'gesture':['hands',0,False],
     'palms':['hands',0,True],
 }
 script="""
-import {film} from './ueno/film.js?v=26'
-import {gesture} from './ueno/hands.js?v=26'
-import {view,city,main,cam,xy,paint,present,materials,can,accelerated,setQuality} from './engine.js?v=26'
+import {film} from './ueno/film.js?v=27'
+import {gesture} from './ueno/hands.js?v=27'
+import {view,city,main,cam,xy,paint,present,materials,can,accelerated,setQuality} from './engine.js?v=27'
 const css=document.createElement('link')
-css.href='./ueno/style.css?v=26'
+css.href='./ueno/style.css?v=27'
 css.rel='stylesheet'
 await new Promise(resolve=>{css.onload=resolve;document.head.append(css)})
 await document.fonts.load('bold 90px Ueno','兔')

@@ -1,6 +1,6 @@
 // A shared origin inside the seal keeps the knuckles registered through
 // the forward stroke. The hands separate as rigid objects on recovery.
-import {sealPhase} from './poses.js?v=26'
+import {sealPhase} from './poses.js?v=27'
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 export function thunderPose(t,i){
  const {palm,dip}=sealPhase(t,i)

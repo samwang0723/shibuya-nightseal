@@ -1,6 +1,6 @@
-import {steps,deck,treadDepth,cabinYaw,seatLanes,recessInsert} from './sequence.js?v=26'
-import {group,mesh,flat,xy,box,rod,light,glow,PI,tex,art} from './engine.js?v=26'
-import {grid,CLOTH,PAINT,polish} from './finish.js?v=26'
+import {steps,deck,treadDepth,cabinYaw,seatLanes,recessInsert} from './sequence.js?v=27'
+import {group,mesh,flat,xy,box,rod,light,glow,PI,tex,art} from './engine.js?v=27'
+import {grid,CLOTH,PAINT,polish} from './finish.js?v=27'
 const data=await (await fetch('./bluebird.bin?v=23')).arrayBuffer()
 const {sin,cos}=Math
 export const forest=art.cedars?tex(art.cedars):0

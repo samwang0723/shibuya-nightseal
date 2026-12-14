@@ -1,7 +1,7 @@
 // Six photographic plates. Rectify each facade on its own plane, leaving
 // doors, projecting signs, returns and railings at separate depths.
-import {art,tex,group,flat,xy,box,rod,light,PI,store,mesh} from './engine.js?v=26'
-import {road} from './city.js?v=26'
+import {art,tex,group,flat,xy,box,rod,light,PI,store,mesh} from './engine.js?v=27'
+import {road} from './city.js?v=27'
 const U=PI/2
 // Source landmarks in 460-wide survey coordinates, clockwise from top left.
 const shops=[

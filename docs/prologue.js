@@ -1,12 +1,11 @@
-import {boardingPose,cabin,heroMetres} from './sequence.js?v=26'
-import {bendLeg} from './avenue-path.js?v=26'
-import {jaw} from './sound.js?v=26'
+import {boardingPose,cabin,heroMetres} from './sequence.js?v=27'
+import {bendLeg} from './avenue-path.js?v=27'
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {main,group,flat,glow,art,tex,smooth,PI} from './engine.js?v=26'
-import {buildSurface,surfaceMesh} from './surface-mesh.js?v=26'
-import {SKIN,CLOTH} from './finish.js?v=26'
+import {main,group,flat,glow,art,tex,smooth,PI} from './engine.js?v=27'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
+import {SKIN,CLOTH} from './finish.js?v=27'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)
@@ -56,7 +55,6 @@ export function opening(show,time,player,pose=null,visit=null){
   if(parents[i]>=0)b.world.premultiply(bones[parents[i]].world)
   b.deform.multiplyMatrices(b.world,b.inverse)
  }
- const mouth=visit?jaw(visit.line):pose?.sit?jaw("heroReply"):0
  const incline=pose?.incline??0,cs=cos(incline),sn=sin(incline)
  let lowest=Infinity
  if(pose&&pose.blend){
@@ -81,7 +79,6 @@ export function opening(show,time,player,pose=null,visit=null){
    Y-=100*total*blink*delta*.87*smooth((.019-Math.abs(Math.abs(x+.009)-.029))/.008)*smooth((.012-Math.abs(delta))/.005)
   }
   vertices[k]=X/(total*100);vertices[k+1]=Y/(total*100);vertices[k+2]=Z/(total*100)
-  if(mouth&&z>.05)vertices[k+1]-=mouth*.008*smooth((y-1.422)/.044)*smooth((1.548-y)/.035)
   lowest=min(lowest,cs*vertices[k+1]-sn*vertices[k+2])
  }
  update()
@@ -184,9 +181,9 @@ export function passenger(parent,t){
  if(root.parent!==parent)parent.add(root)
  boardHero(t,-8.4,.2)
 }
-export function visitShrine(x,z,angle,t,line,walk=false,nod=0){
+export function visitShrine(x,z,angle,t,walk=false,nod=0){
  if(root.parent!==main)main.add(root)
- opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{line,t,nod})
+ opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{t,nod})
  root.position.set(x,0,z)
  root.rotation.set(0,angle,0)
 }

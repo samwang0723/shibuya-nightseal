@@ -1,7 +1,7 @@
-import {jaw} from '../sound.js?v=26'
-import {group,tex,art,flat,glow,smooth,Vector3} from '../engine.js?v=26'
-import {buildSurface,surfaceMesh} from '../surface-mesh.js?v=26'
-import {CLOTH} from '../finish.js?v=26'
+import {jaw} from '../sound.js?v=27'
+import {group,tex,art,flat,glow,smooth,Vector3} from '../engine.js?v=27'
+import {buildSurface,surfaceMesh} from '../surface-mesh.js?v=27'
+import {CLOTH} from '../finish.js?v=27'
 const model=await surfaceMesh('abbot',read=>{
  const [n,...lengths]=read(Uint32Array,5)
  return {n,actions:lengths.map(length=>({length,frames:read(Float32Array,length*n*12)}))}

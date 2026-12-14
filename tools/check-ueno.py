@@ -13,7 +13,7 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
-url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=26'
+url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=27'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page=browser.new_page(viewport=dict(width=844,height=390),is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)')
@@ -34,6 +34,17 @@ window.advanceBy=(dt,render=true)=>{
     page.route('**/ueno/app.js*',local)
     page.goto(url,wait_until='domcontentloaded')
     page.wait_for_function('!!window.probe',timeout=90000)
+    assert page.evaluate('''async()=>{
+      const {ink}=await import('./ueno/ink.js?v=27')
+      const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+      ctx.canvas.width=ctx.canvas.height=128
+      ctx.setTransform(.108,0,0,.108,64,64)
+      return Object.values(ink).filter(d=>{
+        ctx.clearRect(-600,-600,1200,1200)
+        ctx.fill(new Path2D(d))
+        return ctx.getImageData(0,0,128,128).data.some(v=>v>0)
+      }).length
+    }''')==30
     def snap(name):
         print(name,page.evaluate('probe()'),flush=True)
         page.screenshot(path=out/(name+'.png'))

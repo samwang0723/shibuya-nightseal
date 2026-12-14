@@ -1,6 +1,6 @@
-import {view,mesh,tex,art,dims,Vector3} from './engine.js?v=26'
-import {readThunder,thunderPose} from './thunder.js?v=26'
-import {tigerPair} from './tiger.js?v=26'
+import {view,mesh,tex,art,dims,Vector3} from './engine.js?v=27'
+import {readThunder,thunderPose} from './thunder.js?v=27'
+import {tigerPair} from './tiger.js?v=27'
 
 // The fire seal keeps its original cuffs and first-chapter atlas.
 // The last three values are uv centre, radius and row in the right cuff.
@@ -18,7 +18,7 @@ const fabric=[
  [-370,1110,159,621,206,1757],[-462,1380,148,621,206,1543]
 ]
 
-const response=await fetch('./thunder.bin?v=26')
+const response=await fetch('./thunder.bin?v=27')
 if(!response.ok)throw Error('Missing thunder hands')
 const texture=tex(art.thunder)
 function makeHand({vertices,indices,tip},i){

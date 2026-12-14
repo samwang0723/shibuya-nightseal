@@ -1,7 +1,7 @@
-import {group,mesh,flat,xy,box,rod,light,tex,glow,art,city,PI,rnd,smooth,Vector3} from '../engine.js?v=26'
-import {forest} from '../bluebird.js?v=26'
-import {grid} from '../finish.js?v=26'
-const {sin,cos}=Math
+import {group,mesh,flat,xy,box,rod,light,tex,glow,art,city,PI,rnd,smooth,Vector3} from '../engine.js?v=27'
+import {forest} from '../bluebird.js?v=27'
+import {grid} from '../finish.js?v=27'
+const {sin,cos,exp}=Math
 const gate=tex(art.karamon),wood=tex(art.hinoki),grove=tex(art.grove),stone=tex(art.ishi)
 const court=group(city),garden=group(city),lintel=group(court),doors=[],lights=[]
 const black=0x13151c,bronze=0x674731,red=0x602220
@@ -102,20 +102,59 @@ function lantern(p,x,z,small=false){
  lights.push(light(g,0,2,.36,2.45,2.53,0xff8729,.47))
  flat(g,0,.004,0,4.73,4.1,glow,0xff8939,4).opacity=.21
 }
+// A tapered central leader, alternating whorls and a feathered crown.
+// Draw each tree as a single branch mesh and a single foliage mesh.
 function cypress(g,x,z,size){
  const tree=group(g,x,0,z)
- tree.rotation.y=rnd()*PI
- post(tree,[0,0,0],[.6*size,24*size,0],.73*size,.25*size,0x27384a,[.002,.507,.495,.995],11).tex=grove
- for(let j=0;j<5;j++){
-  const t=j*2.4,y=(5+rnd()*8)*size,a=2.9*cos(t)*size,b=sin(t)*3*size
-  rod(tree,[0,y-2.1*size,0],[a,y,b],.17*size,0x171821,6,.04*size)
-  xy(tree,a,y+.5,b,(5+rnd()*6)*size,(4+rnd()*2)*size,grove,0x233f55,t,[.503,.001,.999,.497],1)
+ const height=(13.4+7.1*rnd())*size,lean=(rnd()-.5)*2.25
+ tree.rotation.y=rnd()*2*PI
+ const bark=[],needles=[],twigs=[],leaves=[]
+ function branch(x,y,z,X,Y,Z,r,R,n){
+  const k=bark.length/6
+  const axis=new Vector3(X-x,Y-y,Z-z).normalize()
+  const u=new Vector3(0,0,1).cross(axis).normalize(),v=axis.clone().cross(u)
+  for(let j=0;j<=n;j++){
+   const theta=2*PI*j/n,a=cos(theta),b=sin(theta)
+   const p=u.x*a+v.x*b,q=u.y*a+v.y*b,s=u.z*a+v.z*b
+   const l=.73+.26*cos(theta+.51)
+   for(const [cx,cy,cz,w,t] of [[x,y,z,r,.995],[X,Y,Z,R,.504]])
+    bark.push(cx+w*p,cy+w*q,cz+w*s,.004+.49*j/n,t,l)
+   const i=k+j*2
+   if(j)twigs.push(i-2,i-1,i,i-1,i+1,i)
+  }
  }
+ function spray(x,y,z,w,h,a,pitch,shade){
+  const k=needles.length/6
+  const roll=.33*(rnd()-.5)
+  for(const [i,j] of [[-1,1],[1,1],[1,-1],[-1,-1]]){
+   const dx=w*.5*i,dy=h*.5*j+roll*dx,dz=sin(pitch)*dy
+   needles.push(x+dx*cos(a)+dz*sin(a),y+dy*cos(pitch),z-dx*sin(a)+dz*cos(a),
+    .75+.247*i,.241-.237*j,shade*(.83+j*.17))
+  }
+  leaves.push(k,k+1,k+2,k,k+2,k+3)
+ }
+ const trunk=t=>lean*t*t
+ for(let j=0;j<4;j++){
+  const l=j*.25,r=l+.25
+  branch(trunk(l),height*l,0,trunk(r),height*r,0,size*(.52*(1-l)+.014),size*(.52*(1-r)+.014),10)
+ }
+ const width=(3.5+rnd()*1.5)*size
+ for(let j=0;j<16;j++){
+  const t=.32+(j+rnd()*.7)*.0415,a=j*2.4+.31*rnd()
+  const h=t*height,d=width*(.73+.42*rnd())*(1.23-t)*.96
+  const X=trunk(t)+cos(a)*d,Z=sin(a)*d
+  branch(trunk(t),h-d*.38,0,X,h,Z,.043*d,.014,5)
+  spray(X,h,Z,d*1.68,d*1.15,a+.62,.18+rnd()*.52,.83+rnd()*.42)
+  spray(X*.82,h+.41*d,Z*.82,d*1.47,d*1.12,a-.84,-.29,.86+rnd()*.39)
+ }
+ for(let j=0;j<3;j++)spray(lean,height*.963,0,width*.55,height*.175,j*PI/3,.1,1.17)
+ mesh(tree,bark,twigs,grove,0x374e61)
+ mesh(tree,needles,leaves,grove,0x355869,1|268435456)
 }
 function surroundings(){
  for(let i=0;i<8;i++){
   const a=i*PI/4
-  xy(city,40*sin(a),9,7-40*cos(a),33.22,34,forest,0xffffff,-a,undefined,16)
+  xy(city,40*sin(a),9,7-40*cos(a),33.22,34,forest,0xffffff,-a,undefined,16|536870912)
  }
  for(let i=-4;i<=3;i++)for(let j=-4;j<=4;j++){
   const o=flat(city,i*8+4,0,8*j+4,8,8,stone,0xffffff,2|134217728)
@@ -124,7 +163,7 @@ function surroundings(){
  for(const s of [-1,1]){
   for(let j=0;j<8;j++)cypress(city,s*(5.8+2.4*j),-4.6-rnd()*6,.9+rnd()*.65)
   for(let j=0;j<8;j++)cypress(city,s*(24+rnd()*4),2.7+j*4,.92+rnd()*.66)
-  for(let j=0;j<6;j++)cypress(city,s*(1.4+3.1*j),26+rnd()*5,1.15)
+  for(let j=0;j<6;j++)cypress(city,s*(1.4+3.1*j),34+rnd()*3,1.15)
   for(let j=0;j<4;j++)lantern(court,s*(3.63+j*4.3),2.27)
   for(let j=0;j<3;j++)lantern(court,s*21.4,7.55+5.7*j)
   for(let j=0;j<4;j++)lantern(court,s*(3.73+j*3.42),29.42)
@@ -137,6 +176,7 @@ function surroundings(){
    post(garden,[s*(1.51+j*3.4),0,-1.6],[s*(1.51+j*3.4),4.3,-1.6],.16,.16,0x984337,lacquer)
   }
  }
+ for(let i=-1;i<=1;i++)cypress(city,i*3.7,-15+2*cos(i),1.03+.08*i)
  for(let j=0;j<5;j++)wall(garden,(j-2)*3.42,12)
  for(let j=0;j<4;j++)beam(garden,0,3.22+j*.18,-1.54,19,.155,.55,0x7a433c)
 }
@@ -193,6 +233,8 @@ function dummy(){
  flat(base,0,.015,-.02,1.86,1.28,glow,0x0b0806,8).noReflect=true
 }
 dummy()
+const bounce=flat(base,0,.013,.27,4.72,3.29,glow,0xffffff,4)
+bounce.noReflect=true
 const pulse=light(seal,0,0,.09,.95,.95,0xffc142)
 export function recoil(t,strong,time){
  const m=Math.max(0,t),hit=Math.sin(m*18)*Math.exp(-4.75*m)
@@ -201,6 +243,8 @@ export function recoil(t,strong,time){
  for(const arm of arms)arm.rotation.x=-hit*(strong?.69:.093)
  pulse.opacity=.12+.08*sin(time*5)+(t<0?0:Math.exp(-3*m))
  pulse.color=strong?0xffb12f:0x64fff1
+ bounce.color=pulse.color;bounce.opacity=t<0?0:.65*exp(-m*5)
+ bounce.scale.setScalar(.44+.77*(1-exp(-8*m)))
  seal.rotation.z=time*.26+m*2
  return seal.localToWorld(new Vector3(0,0,.1))
 }
