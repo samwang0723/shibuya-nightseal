@@ -1620,7 +1620,7 @@ test('hospital: all 20 dialogue cues have four tracks, and treatment precedes th
  assert.equal(wardLines.hSaved.text[0],'終於得救了！')
 })
 
-import {cuffBoundary,inkCoordinates,coverage,floorAfter} from './docs/hospital/binding.js'
+import {cuffBoundary,inkCoordinates,coverage,floorAfter,labScale,tippedStool,caseRestY} from './docs/hospital/binding.js'
 test('hospital: the officer wrist connects to one closed 40-edge ring on every hand pose',()=>{
  const rig=readFileSync('docs/oda-hand.bin')
  const n=rig.readUInt32LE(0),tri=rig.readUInt32LE(4)
@@ -1658,4 +1658,29 @@ test('hospital: wrist-first ink follows the back of the hand and clears in rever
  assert.equal(inkCoordinates(0,-.01,-.02)[2],0)
  assert.equal(inkCoordinates(0,.136,.01)[2],0)
  assert.deepEqual(Array.from({length:8},(_,i)=>floorAfter(i)),[11,11,10,10,9,9,8,8])
+})
+
+test('hospital lab: an overturned stool rests on both its cushion and a caster',()=>{
+ const {angle,lift}=tippedStool()
+ const {seatRadius,footRadius,stoolHeight,roller,rimDrop}=labScale
+ const height=(x,y)=>lift+x*Math.sin(angle)+y*Math.cos(angle)
+ assert(Math.abs(height(-seatRadius,stoolHeight-rimDrop))<1e-6)
+ assert(Math.abs(height(roller-footRadius,roller)-roller)<1e-6)
+ assert(stoolHeight<labScale.worktop&&labScale.worktop<.96)
+ assert(labScale.wall-labScale.bench>.7&&labScale.wall-labScale.bench<1)
+})
+test('hospital lab: the actual vaccine case touches the tabletop and fits within its edges',()=>{
+ const data=readFileSync('docs/hospital/case.bin')
+ let lowest=Infinity
+ for(let p=0;p<data.length;){
+  const n=data.readUInt32LE(p+4),k=data.readUInt32LE(p+8)
+  const points=new Float32Array(data.buffer,data.byteOffset+p+12,n)
+  for(let i=0;i<n;i+=6){
+   assert(Math.abs(points[i])<labScale.tableWidth/2)
+   assert(Math.abs(points[i+2])<labScale.tableDepth/2)
+   lowest=Math.min(lowest,points[i+1]+caseRestY)
+  }
+  p+=12+4*(n+k)
+ }
+ assert(Math.abs(lowest-labScale.tableHeight)<1e-6)
 })

@@ -1,7 +1,7 @@
 // Hospital model study. Coordinates are landmarks in the 16:9 camera reference.
 // Each material rectangle is tied to its physical surface, including moving doors.
-import {group,mesh,xy,PI,rod,box,light,canvas,tex,smooth,clamp,lerp} from '../engine.js?v=33'
-import {floorAfter} from './binding.js?v=34'
+import {group,mesh,xy,flat,glow,PI,rod,box,light,canvas,tex,smooth,clamp,lerp} from '../engine.js?v=33'
+import {floorAfter,labScale,tippedStool} from './binding.js?v=34'
 import {roofArt,stairsArt,labArt} from './maps.js?v=34'
 const W=1672,H=941
 function panel(parent,map,x,y,z,w,h,[l,t,r,b],yaw=0,tint=0xffffff){
@@ -112,56 +112,147 @@ export function gate(parent,x,z,outside){
  return p=>pivots.forEach((o,i)=>o.rotation.y=(i?-1:1)*p*1.49)
 }
 
-export function laboratory(root){
- const back=-10.64,inside=-17.48,top=4.75
- // Single-point perspective solved from both floor stripes and the steel table.
- // Mirror the extreme out-of-frame edges in the blind spot beside the entry.
- const mirror=(px,n)=>n-1-Math.abs(Math.abs(px-1)%(2*n-4)-n+2)
- function project(x,y,z,l=1){
-  const f=1110/(12.5-z)
-  return [x,y,z,mirror(838+x*f,W),mirror(467+(2.24-y)*f,H),l]
+// Each pair of end points traces the top and bottom of a cabinet in the source.
+// Rectify each bay independently. The fallen seat belongs to a separate model,
+// so none of the rectangles below contain the silhouette of the stool.
+const cabinets=[
+ [35,639,916,294,598,790], [420,551,679,455,546,667],
+ [1149,534,617,1180,537,627], [1215,542,638,1240,543,644],
+ [1420,565,697,1493,570,718], [1290,548,614,1341,553,616],
+ [463,546,661,498,543,651]
+]
+function benches(root,s){
+ const {wall,bench,worktop:h,thickness}=labScale
+ const far=-7.2,near=6.5,width=wall-bench,x=s*(bench+wall)/2
+ // Worktop grain is sampled along the steel edge, away from the drawer faces.
+ floor(root,labArt,x,h,(far+near)/2,width+.04,near-far,[1354,544,1413,549],0x868d91)
+ const fascia=[1348,552,1409,557]
+ panel(root,labArt,s*(bench-.02),h-thickness/2,(far+near)/2,near-far,thickness,fascia,-s*PI/2)
+ panel(root,labArt,x,h-thickness/2,near,width+.04,thickness,fascia)
+ panel(root,labArt,x,(h-thickness)/2,near,width,h-thickness,[1420,563,1493,708],0,0x7a848b)
+ panel(root,labArt,x,(h-thickness)/2,far,width,h-thickness,[1245,548,1280,634])
+ const bays=s<0?[1,6,0,1,3,6,2,1,0,4,0,3,1]:[2,3,4,5,4,6,2,3,5,4,2,1,5]
+ const span=(near-far)/bays.length
+ for(const [i,id] of bays.entries()){
+  const [l,t,b,r,T,B]=cabinets[id],z=far+i*span
+  strip(root,labArt,1,(u,v)=>{
+   const q=s<0?1-u:u
+   return [s*bench,lerp(.075,h-thickness,v),z+u*span,lerp(l,r,q),
+    lerp(lerp(b,B,q),lerp(t,T,q),v),.81+.16*v]
+  })
  }
- function run(a,b,c,d,near=10.33,far=back,shade=1){
-  strip(root,labArt,66,(u,t)=>project(lerp(a,c,u),lerp(b,d,u),lerp(far,near,t),shade),12)
+ panel(root,labArt,s*(bench+.034),.038,(far+near)/2,near-far,.078,[1214,656,1236,660],-s*PI/2,0x777e80)
+ // Occlude the original photograph below the desk. Projecting it all the
+ // way to the floor would duplicate the furniture at oblique angles.
+ panel(root,labArt,s*wall,h/2,(far+near)/2,near-far,h,[1248,549,1280,633],-s*PI/2,0x43484e)
+}
+function stool(parent,x,z,tipped){
+ const {seatRadius:r,footRadius,stoolHeight:h,roller,rimDrop}=labScale
+ const frame=group(parent,x,0,z),base=group(frame)
+ const seat=group(base,0,h-.032,0)
+ // Seat and post tilt as one piece. Set the final height from the actual
+ // contact points of the cushion and caster, not the centre of the axle.
+ if(tipped){
+  frame.rotation.y=.39
+  const {angle,lift}=tippedStool()
+  base.rotation.z=angle
+  base.position.set(.22,lift,0)
+ }
+ const pad=flat(frame,0,.006,0,tipped?1.23:.91,.69,glow,0x02050c,8|16)
+ pad.opacity=.92
+ // Sample the leather ellipse in the original photo in polar coordinates.
+ strip(seat,labArt,5,(u,v)=>{
+  const angle=u*2*PI,d=[.90,.995,1,.978,.86,0][Math.round(v*5)]
+  const X=d*Math.cos(angle),Z=d*Math.sin(angle)
+  return [r*X,[-.033,-.025,.032-rimDrop,.024,.031,.032][Math.round(v*5)],r*Z,
+   1302+X*14,659+Z*35,1.03+.32*Z]
+ },32)
+ rod(seat,[0,-.045,0],[0,-.02,0],.12,0x121c22,24,.16)
+ rod(base,[0,.064,0],[0,.25,0],.029,0x1d292e,16)
+ rod(base,[0,.244,0],[0,h-.074,0],.017,0x7d9096,16)
+ rod(seat,[0,-.034,0],[0,-.029,0],r*.93,0x4e6468,32)
+ for(let i=0;i<5;i++){
+  const a=i*2*PI/5,dx=Math.cos(a),dz=Math.sin(a),X=dx*(footRadius-roller),Z=dz*(footRadius-roller)
+  rod(base,[0,.095,0],[X,.063,Z],.019,0x52646b,8,.012)
+  rod(base,[X,.063,Z],[X,.033,Z],.009,0x58696e)
+  rod(base,[X-dz*.017,roller,Z+dx*.017],[X+dz*.017,roller,Z-dx*.017],roller,0x11171b,12)
+ }
+}
+function caseTable(root){
+ const {tableWidth:w,tableDepth:d,tableZ:z,tableHeight:h,thickness}=labScale
+ floor(root,labArt,0,h,z,w,d,[792,512,883,516],0xafc1ca)
+ const edge=[787,514,890,521]
+ for(const s of [-1,1]){
+  panel(root,labArt,0,h-thickness/2,z+d*.5*s,w,thickness,edge)
+  panel(root,labArt,w*.5*s,h-thickness/2,z,d,thickness,edge,s*PI/2)
+  const x=s*(w*.5-.07)
+  for(const sign of [-1,1]){
+   const Z=z+sign*(d*.5-.06)
+   strip(root,labArt,1,(u,v)=>{
+    const a=u*PI*2
+    return [x+.022*Math.cos(a),v*(h-thickness),Z+.022*Math.sin(a),
+      790.5+3*Math.cos(a),558-41*v,.7+.3*Math.sin(a)]
+   },12)
+  }
+  panel(root,labArt,x,.16,z,d-.12,.032,edge,PI/2)
+ }
+ panel(root,labArt,0,.16,z-.21,w-.14,.035,edge)
+ flat(root,0,.007,z,2.6,1.22,glow,0x00111a,8|16).opacity=.7
+}
+export function laboratory(root){
+ const back=-10.64,inside=-17.48,top=3.76,jamb=1.43,lintel=2.67
+ const {wall,worktop}=labScale
+ // Calibrate from floor stripes and the far doorway. Register the back of
+ // the counter independently to prevent cabinet doors stretching up the wall.
+ function project(x,y,z){
+  const f=1300/(10.75-z)
+  return [x,y,z,838+x*f,467+(1.78-y)*f]
+ }
+ function run(a,b,c,d,near=10.33,far=back){
+  strip(root,labArt,70,(u,t)=>project(lerp(a,c,u),lerp(b,d,u),lerp(far,near,t)),14)
  }
  function end(x,y,w,h,z){
   const [,,,l,t]=project(x-w/2,y+h/2,z),[,,,r,b]=project(x+w/2,y-h/2,z)
   panel(root,labArt,x,y,z,w,h,[l,t,r,b])
  }
- run(-4.86,0,4.86,0)
- run(-4.86,top,4.86,top)
- for(const s of [-1,1]){
-  run(s*4.86,0,s*4.86,top)
-  const x=s*3.55
-  // Register the counter lip at the actual height of the photographed worktop.
-  // The front and the backsplash must share horizontal coordinates along it.
-  const counter=s<0?1.51:1.62
-  run(x,.005,x,counter,6.97,-7.21)
-  run(x,counter,s*4.86,counter,6.97,-7.21)
-  panel(root,labArt,s*4.204,counter/2,6.978,1.31,counter,s<0?[32,628,280,846]:[1305,560,1489,687],0,0x85878a)
-  // Entrance to the separate cold room. Project the two open glass wings onto
-  // their own planes, so the frames move past the lens during collection.
-  end(s*3.33,top/2,3.06,top,back)
-  run(s*1.80,0,s*1.80,3.36,back,inside)
-  strip(root,labArt,16,(u,t)=>project(s*(1.8+.68*t),u*3.36,back+t*2.02))
+ // Keep the stripes running straight all the way to the entry. These planes
+ // have a longer projection distance than the back wall to fit the full dolly.
+ for(const y of [0,top]){
+  strip(root,labArt,60,(u,t)=>{
+   const z=lerp(back,10.33,t),x=lerp(-wall,wall,u),d=17.5-z
+   return [x,y,z,838+x*1510/d,467+(y?-3300:3040)/d]
+  },16)
  }
- end(0,(3.36+top)/2,3.6,top-3.36,back)
- floor(root,labArt,0,0,(back+inside)/2,3.6,back-inside,[755,562,922,575])
- run(-1.8,3.36,1.8,3.36,back,inside)
- panel(root,labArt,0,1.68,inside,3.6,3.36,[757,425,920,508])
- // The table in the plate occupies its own depth, in front of the cyan back wall.
-
- floor(root,labArt,0,1.136,-14.28,2.43,1.28,[788,510,886,517])
  for(const s of [-1,1]){
-  panel(root,labArt,0,1.084,-14.28+.63*s,2.435,.104,[787,514,890,521])
-  panel(root,labArt,1.21*s,1.084,-14.28,1.28,.104,[787,514,890,521],s*PI/2)
-  for(const d of [-1,1]){
-   const x=s*1.106,z=-14.28+d*.53
-   panel(root,labArt,x,.52,z,.085,1.04,[787,517,794,558])
-   panel(root,labArt,x,.52,z,.078,1.04,[787,517,794,558],PI/2)
-  }
+  // Register the visible instrument bases against the rear countertop seam.
+  // Interpolate monotonically up the wall to avoid a folded reflection.
+  const edge=s<0?[[0,594],[311,554],[460,537],[610,516]]:
+   [[1050,519],[1139,525],[1295,533],[1450,546],[1672,553]]
+  strip(root,labArt,90,(u,t)=>{
+   const z=lerp(back,6.5,t),px=838+s*6020/(13.8-z)
+   const k=edge.findIndex(([a])=>a>=px),left=edge[Math.max(0,k-1)],right=edge[k]||edge.at(-1)
+   const lip=lerp(left[1],right[1],clamp((px-left[0])/(right[0]-left[0]||1)))
+   return [wall*s,lerp(worktop,top,u),z,px,lerp(lip,467-3300/(17.5-z),u)]
+  },4)
+  panel(root,labArt,s*wall,worktop/2,(back-7.2)/2,-7.2-back,worktop,[1245,548,1280,634],s*PI/2,0x606e75)
+  // Entry return beyond the photographed workstations. Use the existing
+  // frosted transom instead of reflecting a second row of instruments.
+  panel(root,labArt,s*wall,top/2,8.42,3.85,top,[1305,234,1435,470],s*PI/2,0x96a1a6)
+  panel(root,labArt,s*(wall-.019),top/2,6.505,.077,top,[1437,234,1444,450],s*PI/2)
+  benches(root,s)
+  // The glazed cold room is a real opening, deep enough for the collection dolly.
+  end(s*(wall+jamb)/2,top/2,wall-jamb,top,back)
+  run(s*jamb,0,s*jamb,lintel,back,inside)
+  strip(root,labArt,16,(u,t)=>project(s*(jamb+.54*t),u*lintel,back+t*1.65))
  }
- light(root,0,3.15,-13.6,3.45,2.14,0x4cfff4,.11)
+ end(0,(lintel+top)/2,2*jamb,top-lintel,back)
+ floor(root,labArt,0,0,(back+inside)/2,2*jamb,back-inside,[755,562,922,575])
+ run(-jamb,lintel,jamb,lintel,back,inside)
+ panel(root,labArt,0,lintel/2,inside,2*jamb,lintel,[757,425,920,508])
+ stool(root,-2.76,1.17,false)
+ stool(root,2.72,2.49,true)
+ caseTable(root)
+ light(root,0,2.46,-13.6,2.85,1.84,0x4cfff4,.11)
 }
 // Floors change after each pair of flights. The number is typeset separately,
 // allowing the same photographed sign face to serve four distinct landings.

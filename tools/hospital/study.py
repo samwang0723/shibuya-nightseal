@@ -16,9 +16,28 @@ OUT = Path(os.getenv('D', ART / 'study')).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 VIEW = """
 import {film} from './hospital/film.js?v=34'
-import {can} from './engine.js?v=33'
+import {cam,can,main,group,paint,present,dims} from './engine.js?v=33'
+import {officer} from './oda.js?v=33'
+import {visitShrine} from './prologue.js?v=33'
+import {heroMetres} from './sequence.js?v=31'
+let partner,pose
+// Keep the two scale references in this viewer only. Their rig scale is
+// identical to the run across the helipad, both feet on the laboratory floor.
+function fit(t){
+ film('collect',1,t)
+ if(!partner){partner=group(main);pose=officer(partner)}
+ partner.visible=true
+ visitShrine(-2.23,2.1,.6,t,false,0,heroMetres)
+ pose(0,t,false,{blocking:true,x:-2.31,z:.21,yaw:1})
+ cam.position.set(1.18,1.31,3.55)
+ cam.rotation.set(-.107,Math.atan2(3.53,2.43),0,'YXZ')
+ dims.f=dims.h*1.51
+ paint(t,0,undefined,0,true);present()
+ partner.visible=false
+}
 window.snap=([shot,t,i])=>{
- film(shot,t,24+t,i)
+ if(shot==='scale')fit(t)
+ else film(shot,t,24+t,i)
  return can.toDataURL('image/jpeg',.94).split(',')[1]
 }
 """

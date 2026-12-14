@@ -4,6 +4,16 @@
 
 這組檔案供模型與鏡頭校對。正式遊戲仍使用原本的材質。四張原圖由圖像生成工具分別製作，檔案保留原始尺寸，尚未取得原生 4K 母版。
 
+## 研究室桌椅比例
+
+[角色比對鏡位](study/scale-1.6.jpg) 沿用男主與小田在停機坪的身形，只供確認尺寸。左右工作檯各高 90 公分，圓椅座高 48 公分、直徑 36 公分。走道右側的倒椅有獨立的座墊、支架與滾輪。疫苗桌寬 152、深 76、高 84 公分，箱子沿用原尺寸。
+
+| 調整前 | 調整後 |
+| --- | --- |
+| ![原工作檯與椅子](study/lab-before.jpg) | ![調整後的同一鏡位](study/lab-1.jpg) |
+
+[手機橫屏](study/lab-landscape.jpg) · [小田近景](study/hLock-0.5.jpg) · [疫苗桌](study/hSee-2.5.jpg) · [取箱](study/hGrab-1.jpg)
+
 ## 小田的手背
 
 | 從袖口蔓延至指節 | 拉袖口遮掩 | 注射後退去 |
@@ -34,7 +44,8 @@
 ```sh
 python3 tools/hospital/study.py mark,1.48 mark,2.17 mark,3.96 cure,2.2 cure,5.56
 python3 tools/hospital/study.py sprint,2 stairs,1,0 descend,1,7 breach,1.82 lab,1 hGrab,1
-PHONE=1 python3 tools/hospital/study.py
+python3 tools/hospital/study.py scale,1.6 hLock,0.5 hSee,2.5
+PHONE=1 D=/tmp/hospital-mobile python3 tools/hospital/study.py lab,1
 python3 tools/hospital/study.py --reel
 ```
 

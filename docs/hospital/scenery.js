@@ -1,3 +1,4 @@
+import {labScale,caseRestY} from './binding.js?v=34'
 import {setsReady} from './maps.js?v=34'
 import {gate,laboratory,flights} from './sets.js?v=34'
 import {group,mesh,main,tex,art,xy,PI,rod,flat,box,light,glow,smooth,clamp} from '../engine.js?v=33'
@@ -198,7 +199,8 @@ box(lab,0,1.08,-14.28,2.81,.102,1.38,0x617179)
 led(lab,0,1.016,-13.62,2.4,0x67f7ee,.22)
 }
 const data=await (await fetch('./hospital/case.bin?v=33')).arrayBuffer()
-export const cargo=group(lab,0,1.136,-14.28)
+export const restY=setsReady?caseRestY:1.136
+export const cargo=group(lab,0,restY,labScale.tableZ)
 for(let p=0;p<data.byteLength;){
  const [col,n,k]=new Uint32Array(data,p,3);p+=12
  const v=new Float32Array(data,p,n);p+=4*n

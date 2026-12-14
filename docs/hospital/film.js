@@ -10,9 +10,10 @@ import {zombie} from '../infected.js?v=33'
 import {hands} from '../actors.js?v=27'
 import {ritual,layers,flashColors} from '../ritual.js?v=27'
 import {cast,gesture,impact} from '../ueno/hands.js?v=27'
+import {labScale} from './binding.js?v=34'
 import {ink,setsReady} from './maps.js?v=34'
 const {detail}=await (ink?import('./sleeve.js?v=34'):import('./closeup.js?v=33'))
-import {roof,lab,stair,town,cargo,signal,hatch,push,reds,stairsPoint} from './scenery.js?v=34'
+import {roof,lab,stair,town,cargo,restY,signal,hatch,push,reds,stairsPoint} from './scenery.js?v=34'
 import {zone,attackPose} from './chapter.js?v=33'
 const {sin,cos,atan2,hypot,max,min,exp}=Math
 const {hull,city,rotor,fan,door,beacon,lamp,shadow,contacts}=airframe()
@@ -38,6 +39,7 @@ for(const s of [-1,1])for(let i=0;i<10;i++){
 const halo=light(crown,0,.052,-.115,1.23,1.02,0xf55e0b,.47)
 king.eyes.forEach(o=>{o.color=0xffad18;o.scale.setScalar(1.43)})
 // Pool contact shadows, with no per-frame tree mutations.
+const caseShadow=setsReady?flat(lab,0,labScale.tableHeight+.001,labScale.tableZ,.98,.68,glow,0x030c0c,8|16):null
 const shade=Array.from({length:setsReady?22:0},()=>flat(main,0,0,0,1,1,glow,0x010306,8|16))
 let used=0
 function contact(x,y,z,size=1){
@@ -155,7 +157,9 @@ function ward(key,t,time,c){
  const move=open?smooth((t-.49)/2.14):before?0:1
  push(move)
  signal.opacity=.32+.13*sin(time*3)
- cargo.position.set(0,1.136,-14.28);cargo.rotation.set(0,0,0)
+ if(caseShadow)caseShadow.opacity=.94
+ const dy=restY-1.136
+ cargo.position.set(0,restY,labScale.tableZ);cargo.rotation.set(0,0,0)
  if(before||open){
   const reach=open?smooth(t/.62):key==='hPush'?smooth((t-2.3)/1.06)*.6:0
   const z=11.21-.14*reach-1.05*move,x=.64+.39*move
@@ -164,10 +168,11 @@ function ward(key,t,time,c){
   if(before)shot(key==='hKnock'?-1.62:1.42,1.56,13.45,0,1.43,10.57,1.16)
   else shot(0,1.24+.32*move,15.12-5.36*smooth(t/3.57),0,1.54,8.66,1.12)
  }else if(intro){
-  if(key==='hSee'&&t>1.84)shot(-.42+.1*t,1.76,-8.42-.44*t,0,1.39,-14.28,2.37)
+  if(key==='hSee'&&t>1.84)shot(-.42+.1*t,1.76,-8.42-.44*t,0,1.39+dy,labScale.tableZ,2.37)
   else if(key==='hLock'){
    standing(time,1.43,7.42,-1.04,{watch:1,crouch:.37})
-   shot(-.29,1.43,9.01,1.2,1.37,7.27,1.33)
+   if(setsReady)shot(.52,1.43,9.39,1.19,1.38,7.27,1.41)
+   else shot(-.29,1.43,9.01,1.2,1.37,7.27,1.33)
   }else shot(.15,1.64,9.54-t*.77,0,1.37,-6.1,1.22)
  }else if(fight)shot(.017*sin(time*2),1.597,8.56,0,.89,2.74,1.18)
  if(before||open||intro||fight){
@@ -200,9 +205,10 @@ function ward(key,t,time,c){
   else shot(0,1.46,8.61+.53*lunge,0,1.38+.31*raise,z,1.04-.11*raise)
  }else{
   const f=key==='hGrab'?1:smooth((t-3.22)/2.3),k=key==='hGrab'?1:smooth((t-4.08)/1.54)
-  cargo.position.set(.035*k,1.136+.26*k,-14.28+.234*k);cargo.rotation.y=-.059*k
-  if(t<3.22&&key==='collect')shot(0,1.61+.029*sin(t*12),6.62-t*5.22,0,1.23,-14.28,1.23)
-  else shot(.85-.41*f,1.798+.22*f,-12.77-.4*f,0,1.31+.21*k,-14.21+.25*k,1.34)
+  if(caseShadow)caseShadow.opacity=.94-.74*k
+  cargo.position.set(.035*k,restY+.26*k,labScale.tableZ+.234*k);cargo.rotation.y=-.059*k
+  if(t<3.22&&key==='collect')shot(0,1.61+.029*sin(t*12),6.62-t*5.22,0,1.23+dy,labScale.tableZ,1.23)
+  else shot(.85-.41*f,1.798+dy+.22*f,-12.77-.4*f,0,1.31+dy+.21*k,labScale.tableZ+.07+.25*k,1.34)
  }
 }
 const streetPeople=[[-.47,.21],[.48,-.1],[-1.62,-1.87],[1.54,-2.35]]
