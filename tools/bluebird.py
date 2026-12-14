@@ -1,6 +1,6 @@
 """blender -b --disable-autoexec path/to/Bluebird.blend -P tools/bluebird.py
-Preserve Meshy's packed albedo and seam UVs. Separate rotor, fan and
-copy the port door skin across the model's open starboard door frame.
+Preserve Meshy's packed albedo and seam UVs. Keep the open starboard side.
+The game constructs a separate sliding carriage in rescue.js.
 """
 import bpy, numpy as np, subprocess, tempfile, struct
 from pathlib import Path
@@ -25,11 +25,11 @@ d=o.data
 d.calc_loop_triangles()
 uv=d.uv_layers.active.data
 v=np.array([a.co[:] for a in d.vertices])
-parts=[{} for _ in range(4)]
+parts=[{} for _ in range(3)]
 ix=[[] for _ in parts]
 def tri(t,part):
     lookup=parts[part]
-    for i in (tuple(t.loops)[::-1] if part==3 else t.loops):
+    for i in t.loops:
         u,w=uv[i].uv
         key=(d.loops[i].vertex_index,round(u*65535),round((1-w)*65535))
         ix[part].append(lookup.setdefault(key,len(lookup)))
@@ -41,14 +41,11 @@ for t in d.loop_triangles:
         tri(t,2)
     else:
         tri(t,0)
-        if -.414<x<-.119 and -.189<z<.05 and y>.111:
-            tri(t,3)
 with (docs/'bluebird.bin').open('wb') as f:
     for part,lookup in enumerate(parts):
         data=np.array(list(lookup))
         p=v[data[:,0]].copy()
-        if part==3:p[:,1]=-np.maximum(p[:,1],.144)
-        origin=[(-.27,0,-.317),(-.201,0,.224),(.801,0,.007),(-.27,0,-.317)][part]
+        origin=[(-.27,0,-.317),(-.201,0,.224),(.801,0,.007)][part]
         p=(p-origin)[:,[1,2,0]]*8.65
         print(part,len(p),len(ix[part]),p.min(0),p.max(0))
         f.write(struct.pack('<II',len(p),len(ix[part])))

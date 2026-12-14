@@ -3,6 +3,8 @@
 const {createCanvas}=require('@napi-rs/canvas')
 const {execFileSync}=require('node:child_process')
 const {mkdirSync}=require('node:fs')
+// Preserve this historical study separately from the live photography.
+mkdirSync('production/concepts/v21/mobile',{recursive:true})
 const canvas=createCanvas(4096,4096),c=canvas.getContext('2d')
 let seed=794
 function r(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -211,8 +213,7 @@ rect(2048,3696,2048,400,'#0b493f')
 rect(2060,3707,2024,378,'#e5f9e6');rect(2070,3717,2004,358,'#094338')
 text(3060,3910,119,'#f4fff2','←  渋谷　　六本木  ↑　　赤坂  →')
 text(3060,4025,58,'#f4fff2','Shibuya                 Roppongi                 Akasaka')
-mkdirSync('docs/art/chapter04',{recursive:true})
-const dst='docs/art/chapter04/roppongi.webp'
+const dst='production/concepts/v21/roppongi.webp'
 execFileSync('magick',['png:-','-quality','96',dst],{input:canvas.toBuffer('image/png')})
-for(const [f,w] of [['',1024],['mobile/',2048]])
- execFileSync('magick',[dst,'-resize',String(w),'-quality','92','docs/art/'+f+'roppongi.webp'])
+for(const [f,w] of [['preview-',1024],['mobile/',2048]])
+ execFileSync('magick',[dst,'-resize',String(w),'-quality','92','production/concepts/v21/'+f+'roppongi.webp'])

@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles,mobileDevice} from './surface.js?v=21'
-import {createGPU} from './gpu.js?v=21'
+import {makeSurface,profiles,mobileDevice} from './surface.js?v=22'
+import {createGPU} from './gpu.js?v=22'
 const mobile=mobileDevice(navigator)
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
@@ -38,18 +38,19 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=21'
+import {stream} from './materials.js?v=22'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
-const artNames=['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall','roppongi','master','bluebird','aerial']
+const districtArt=new Set(['roppongi','master','bluebird','aerial','airliner','neon','cement','bars','marche','karaoke','hakata'])
+const artNames=['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall',...districtArt]
 // Keep simultaneous image decode jobs bounded even when the cache is hot.
 const pendingArt=artNames.values()
 async function loadArt(){
  for(const name of pendingArt){
   const img=new Image()
-  img.src='./art/'+name+'.webp?v=21'
+  img.src='./art/'+name+'.webp?v=22'
   await img.decode()
   art[name]=img
   if(progress)progress.value=++received/artNames.length
@@ -70,10 +71,11 @@ export function tex(src,mask=false,mips=true){
   }
   const name=Object.keys(art).find(k=>art[k]===src)
   if(name)entries.set(name,{id:no,mask:name==='grove'?2:mask})
+  // When WebGL holds the full level, the fixed WASM heap only needs
+  // smaller recovery mips. Reserve aircraft space on CPU-only devices too.
+  const recovery=mobile||gpu||districtArt.has(name)
   while(c.width>=2&&c.height>=2){
-    // WebGL keeps the original base level. On phones keep only the smaller
-    // CPU mips for software recovery, without duplicating the full atlas.
-    const first=c.width===w,keep=!mobile||!mips||Math.max(c.width,c.height)<=512
+    const first=c.width===w,keep=!recovery||!mips||Math.max(c.width,c.height)<=512
     if(keep||(first&&gpu)){
       const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data
       if(first)gpu?.upload(no,w,h,a)

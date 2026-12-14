@@ -12,3 +12,9 @@ export const cabin=8.22,departure=18.72,skyCut=21.84,finishAt=28.54
 export function flightTime(t){
  return t<cabin?t:cabin+Math.max(0,t-departure)
 }
+// The starboard door rides one straight double rail. Positions in metres,
+// measured towards the tail (screen right in both exterior shots).
+export function doorTravel(t){
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ return 2.34*ease((t-2.51)/1.04)*(1-ease((t-6.97)/1.03))
+}

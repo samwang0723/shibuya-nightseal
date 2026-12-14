@@ -1,5 +1,6 @@
 export const languages=['zh-Hant','zh-Hans','ja','en']
 export const strings={
+ photoCredits:['街景攝影與素材授權','街景摄影与素材授权','街並みの写真と素材の出典','Street photography and credits'],
  third:['第三章・表參道','第三章・表参道','第三章・表参道','Chapter 3 · Omote-sando'],
  z02:['表參道站・月台','表参道站・站台','表参道駅・ホーム','Omote-sando · Platform'],
  upstairs:['往改札口','前往检票口','改札へ','To the gates'],

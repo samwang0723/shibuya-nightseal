@@ -92,8 +92,8 @@ module.exports=({c,canvas,rect,grad,line,glow,r,noise,beacon,tower})=>{
   p[k]+=15*a+n;p[k+1]+=49*a+n;p[k+2]+=75*a+n
  }
  c.putImageData(field,0,0)
- const {execFileSync}=require('child_process'),base='docs/art/',m=base+'chapter04/aerial.webp'
+ const {execFileSync}=require('child_process'),base='production/concepts/v21/',m=base+'aerial.webp'
  execFileSync('magick',['png:-','-crop','4096x2304+0+0','+repage','-quality','97',m],{input:canvas.toBuffer('image/png')})
- for(let [name,w] of [['aerial',1024],['mobile/aerial',2048]])
+ for(let [name,w] of [['preview',1024],['mobile/aerial',2048]])
   execFileSync('magick',[m,'-resize',String(w),'-quality','94',base+name+'.webp'])
 }

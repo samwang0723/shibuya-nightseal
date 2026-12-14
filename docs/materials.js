@@ -1,5 +1,5 @@
-import {flights} from './avenue-path.js?v=21'
-import {packPixels,readStrip} from './texture-worker.js?v=21'
+import {flights} from './avenue-path.js?v=22'
+import {packPixels,readStrip} from './texture-worker.js?v=22'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -36,14 +36,18 @@ const mobileLevels=new Map([
  [battleRoad,['officer','keyaki','grove','sedan','paving']],
  [motorRoad,['mudra','cast','infected-suited','infected-female','infected-overalls']]
 ])
-const fourth=['roppongi','officer','oda','mudra','cast']
+const fourth=['roppongi','officer','neon','mudra','cast']
 const trial=['master','roppongi','mudra','cast','officer']
-const rescue=['bluebird','roppongi','officer','hero','aerial']
+const rescue=['bluebird','airliner','officer','hero','aerial']
+const elevations=['bars','marche','karaoke','hakata','cement']
+const streetHD=[...fourth,...elevations],trialHD=[...trial,'neon',...elevations]
+const flightHD=[...rescue,'roppongi','neon',...elevations]
+const fourthAssets=['roppongi','master','bluebird','aerial','airliner','neon',...elevations]
 const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
- if(['roppongi','master','bluebird','aerial'].includes(name))return './art/'+(mobile?'mobile':'chapter04')+'/'+name+'.webp?v=21'
+ if(fourthAssets.includes(name))return './art/'+(mobile?'mobile':'chapter04')+'/'+name+'.webp?v=22'
  if(mobile)return './art/mobile/'+name+'.webp?v=20'
  const folder=name==='hero'||name.startsWith('infected-')?'chapter01':
   name.startsWith('traffic-')||['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03':
@@ -67,7 +71,7 @@ function fetchArt(name,mobile=false){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=21',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=22',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight,width)=>{
   if(!worker)return null
@@ -184,7 +188,7 @@ export function stream(api,memory,entries,gpu,mobile=false){
    for(const name of selected)residents.push(previous.has(name)?name:null)
   }else if(residents.length>selected.length)residents.length=selected.length
   target=selected
-  const order=mobile||selected.length<6?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
+  const order=mobile||selected.length<6||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
    :selected===motorRoad?[13,14,15,16,12,6,0,4,10,9,11,3,1,7,8,2,5]
    :(selected===gpuAvenue||selected===battleRoad)?[13,7,6,0,4,11,10,12,3,1,8,9,2,5]
    :selected===gpuStreet?[8,1,3,6,7,2,4,5,0]
@@ -222,7 +226,8 @@ export function stream(api,memory,entries,gpu,mobile=false){
   residents.length=0
   select(none)
  }
- return {area,prefetch,onTrain,fallback,avenue:enterAvenue,fourth:(boss=false,flying=false)=>select(flying?rescue:boss?trial:fourth),
+ return {area,prefetch,onTrain,fallback,avenue:enterAvenue,fourth:(boss=false,flying=false)=>select(!mobile&&gpu()
+   ?(flying?flightHD:boss?trialHD:streetHD):(flying?rescue:boss?trial:fourth)),
   road:traffic=>select(gpu()?(traffic?motorRoad:battleRoad):roadCPU),
   arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),
   get revision(){return batch},get ready(){return ready},get blocking(){return !mobile&&!ready},get total(){return target.length},get loaded(){return target.length-pending}}

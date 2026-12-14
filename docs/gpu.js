@@ -68,6 +68,13 @@ void main(){
    vec3 light=mix(texture(reflected,coord+shift).rgb,texture(reflected,coord+shift+offset).rgb,.39);
    float shine=max(.07,.08+min(1.,d*3.1)*.59+.34*(1.-wet)-wet*.3+(sampleColor.b-.5)*.54);
    float base=(3.+wet*14.+max(0.,wet-.685)*260.)/255.;
+   if((flags&8388608)!=0){
+     float film=roadDamp(vUV*vec2(8.,11.))*.64+roadDamp(vUV*vec2(34.,46.))*.36;
+     float grit=roadDamp(vUV*vec2(593.,927.));
+     float puddle=smoothstep(.24,.71,film+.29*(grit-.5));
+     shine*=.34+.57*puddle+.13*grit;
+     base+=.046*grit*(1.-puddle);
+   }
    color=vec4(base*vec3(.68,1.,1.25)+shine*light,1.);
    return;
  }
@@ -214,7 +221,19 @@ void main(){
   c+=vTint.a*(vec3(.38,.039,.018)*pupil + vec3(.099,.008,.006)*exp(-r*r/1800.));
   color=vec4(c,1.);
  }else color=vec4(c,sampleColor.a*vTint.a);
- if((flags&4194304)!=0)color.a*=smoothstep(0.,.093,vUV.y);
+ if((flags&16777216)!=0){
+  // Restore the amber beacon colour clipped by the long exposure.
+  vec2 px=(vUV-vec2(.633,.456))*vec2(1.77778,1.);
+  float cone=.006+.27*max(0.,px.y);
+  float lattice=(1.-smoothstep(cone,cone+.007,abs(px.x)))*
+    smoothstep(-.193,-.165,px.y)*(1.-smoothstep(.15,.18,px.y));
+  color.rgb*=mix(vec3(.95,.99,1.08),vec3(1.18,.61,.26),lattice);
+ }
+ if((flags&4194304)!=0){
+  float tower=smoothstep(.11,.31,c.r-c.b);
+  color.a*=max(tower,smoothstep(.0,.44,vUV.y));
+  color.rgb=mix(c,vec3(.075,.169,.213),(.23+.58*smoothstep(.73,1.,vUV.y))*(1.-tower));
+ }
 }`
 const postVS=`#version 300 es
 out vec2 uv;

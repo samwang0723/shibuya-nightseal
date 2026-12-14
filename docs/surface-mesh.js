@@ -1,7 +1,7 @@
 // Welded vertex space is independent of material boundaries and UV seams.
 // All GPU batches and the software rasterizer share the same split indices.
-import {mesh} from './engine.js?v=21'
-import {polish} from './finish.js?v=21'
+import {mesh} from './engine.js?v=22'
+import {polish} from './finish.js?v=22'
 export async function surfaceMesh(name,rig=false,version=18){
  const file=await fetch('./'+name+'.bin?v='+version)
  if(!file.ok)throw Error('Missing mesh '+name)

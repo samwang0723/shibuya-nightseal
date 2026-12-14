@@ -1153,10 +1153,10 @@ test('dialogue has localized captions, voice and no overlap before the next shot
  assert.equal(flightTime(cabin+1),cabin)
  assert(Math.abs(flightTime(skyCut)-11.34)<.0001)
 })
-test('aircraft, rotors and sliding door have complete vertex and index buffers',()=>{
+test('open airframe and both rotors have complete vertex and index buffers',()=>{
  const buffer=readFileSync('docs/bluebird.bin')
  let pos=0
- for(const part of ['body','rotor','fan','door']){
+ for(const part of ['body','rotor','fan']){
   const n=buffer.readUInt32LE(pos),k=buffer.readUInt32LE(pos+4)
   assert(n>0&&k>0&&k%3===0,part)
   pos+=8
@@ -1164,4 +1164,19 @@ test('aircraft, rotors and sliding door have complete vertex and index buffers',
   for(let j=0;j<k;j++,pos+=4)assert(buffer.readUInt32LE(pos)<n,part)
  }
  assert.equal(pos,buffer.length)
+})
+
+import {doorTravel} from './docs/sequence.js'
+test('Bluebird slides aft, holds clear of boarding, then seats before liftoff',()=>{
+ assert.equal(doorTravel(0),0)
+ const travel=doorTravel(4)
+ assert(travel>2.312)
+ for(let i=1;i<=822;i++){
+  const t=i/100,z=doorTravel(t)
+  assert(z>=0&&z<=travel)
+  if(t<=3.56)assert(z>=doorTravel(t-.01))
+  if(t>=3.56&&t<=6.97)assert.equal(z,travel)
+  if(t>6.97)assert(z<=doorTravel(t-.01))
+ }
+ for(const t of [8.01,cabin,cabin+5,departure,skyCut,finishAt])assert.equal(doorTravel(flightTime(t)),0)
 })

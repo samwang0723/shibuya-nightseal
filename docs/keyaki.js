@@ -1,17 +1,17 @@
-import {lacquer} from './oda.js?v=21'
-import {waveSize,enemyType} from './wave.js?v=21'
-import {prepareActions} from './infected-motion.js?v=21'
-import {zombie} from './infected.js?v=21'
-import {fleet} from './traffic.js?v=21'
-import {patrol} from './patrol.js?v=21'
+import {lacquer} from './oda.js?v=22'
+import {waveSize,enemyType} from './wave.js?v=22'
+import {prepareActions} from './infected-motion.js?v=22'
+import {zombie} from './infected.js?v=22'
+import {fleet} from './traffic.js?v=22'
+import {patrol} from './patrol.js?v=22'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,train,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=21'
-import {road,storm} from './city.js?v=21'
-import {surfaces} from './interior.js?v=21'
-import {transferHall,seats} from './arrival.js?v=21'
-import {witness} from './witness.js?v=21'
-import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=21'
+import {box,train,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=22'
+import {road,storm} from './city.js?v=22'
+import {surfaces} from './interior.js?v=22'
+import {transferHall,seats} from './arrival.js?v=22'
+import {witness} from './witness.js?v=22'
+import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=22'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
@@ -283,8 +283,8 @@ function pennant(p,v,phase){
   }
  }
 }
-import {masterActor} from './master.js?v=21'
-import {district} from './roppongi.js?v=21'
+import {masterActor} from './master.js?v=22'
+import {district} from './roppongi.js?v=22'
 function* buildStreet(root,branch=false){
  let seed=branch?7202:21041
  const random=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296)
@@ -463,7 +463,7 @@ export function leaveAvenue(){
  if(!saved)return
  for(const m of pool)m.p.visible=false
  performMaster?.({});transferHall(null);seats.visible=true;root.visible=false
- skyMount.add(storm)
+ storm.scale.setScalar(1);skyMount.add(storm)
  for(const [o,v] of saved)o.visible=v
  saved=null
 }
@@ -515,7 +515,7 @@ export function onAvenue(path,time,mobs,yaw,mode,age,clock){
   if(!roppongi){
    const bend=group(root,corner-9,0,5.15-(top-20))
    bend.rotation.y=-U
-   roppongi=district(bend,showcase,paint)
+   roppongi=district(bend)
    performMaster=masterActor(city)
   }
   materials.fourth(!!path.master,path.escape!=null)
@@ -523,6 +523,7 @@ export function onAvenue(path,time,mobs,yaw,mode,age,clock){
  performMaster?.(path,mode,age,clock)
  if(roppongi)roppongi.visible=!!path.fourth
  if(!path.fourth)scene(path.s,time,path)
+ storm.scale.setScalar(path.fourth?2:1)
  storm.position.copy(cam.position);storm.rotation.y=.023*sin(time*.18)
  const t=path.fight
  for(let i=0;i<mobs.length;i++){
