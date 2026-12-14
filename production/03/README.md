@@ -1,6 +1,6 @@
 # 第三章開場　表參道
 
-[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=11&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
+[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=12&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
 
 第二章結束後選「第三章」，跟著小田離開車站。第一人稱視角保持在男主身上。用方向鍵、WASD 或左側搖桿走動，拖曳轉頭。按「自動前往」會跟著小田走，移動或轉向就能接手。
 
@@ -32,7 +32,7 @@
 
 參考玩家提供的表參道照片和[東京 Metro 表參道站構內圖](https://www.tokyometro.jp/station/omote-sando/yardmap/index_print.html)。為了在短距離內看見站內與地面環境，遊戲壓縮了樓層、路程和街區間距。通道與店面採虛構配置。
 
-- [生成程式](../../tools/keyaki.mjs)在 4096 × 2732 畫布繪製石材、指示牌、服飾、書架和樓面，另輸出載入用縮圖。使用 Node、Inkscape、ImageMagick 和芫荽字型重製。
+- [生成程式](../../tools/keyaki.mjs)在 4096 × 4096 畫布繪製石材、指示牌、服飾、書架、植栽和樓面，另輸出載入用縮圖。使用 Node、C++ 編譯器、Inkscape、ImageMagick 和字型檔重製。
 - [小田的步態](../../docs/avenue-path.js)依走過的距離排定腳掌支撐點，兩段樓梯各 18 階。腳跟落下後維持位置，下一步先抬腳再跨階。膝蓋、髖關節由腿長和足踝目標反推，肩膀與骨盆反向旋轉。轉身、跌坐和重新站穩使用獨立的動作時序。
 - [巡邏車](../../docs/patrol.js)以曲面建立鈑件、輪拱、輪胎、輪圈、前後燈、保險桿、玻璃與後視鏡。四台共用車身頂點和法線，車頂燈各自驅動。車窗以著色器模擬濕玻璃與店面反光，路面則取樣反射相機。車牌為虛構圖案，車身文字取自[小田的原生圖集](../../docs/art/chapter02/oda.webp)。
 - [場景](../../docs/keyaki.js)使用立體樹幹、枝葉、植栽、閘機、巡邏車與建築。兩段樓梯和小田[共用高度曲線](../../docs/avenue-path.js)。[小田的臉、制服](../02/README.md)與月台承接第二章。

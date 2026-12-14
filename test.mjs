@@ -487,7 +487,7 @@ test('one wrist remains in frame while the opposite hand turns over',()=>{
 test('Blender face has bounded UVs, two distinct expressions and valid triangle indices',()=>{
  const b=readFileSync('docs/red-face.bin')
  const n=b.readUInt32LE(0),f=b.readUInt32LE(4)
- assert(n>4000&&f>9000)
+ assert(n>20000&&f>40000)
  assert.equal(b.length,8+n*48+f*6)
  const strength=[0,0]
  for(let i=0;i<n;i++){
@@ -500,10 +500,10 @@ test('Blender face has bounded UVs, two distinct expressions and valid triangle 
  assert(strength.every(v=>v>.1))
  for(let i=0;i<f*3;i++)assert(b.readUInt16LE(8+n*48+i*2)<n)
 })
-test('MPFB hand keeps shared topology and stays in the dedicated skin patch for all poses',()=>{
- const file=readFileSync('docs/crimson-hand.bin')
+for(const name of ['crimson-hand','oda-hand','satsuki-hand'])test(name+' keeps shared topology and valid UVs in all poses',()=>{
+ const file=readFileSync('docs/'+name+'.bin')
  const n=file.readUInt32LE(0),f=file.readUInt32LE(4)
- assert(n>1000&&f>2000)
+ assert(name==='crimson-hand'?n>1000&&f>2000:n>6500&&f>13000)
  assert.equal(file.length,8+56*n+6*f)
  const travel=[0,0]
  for(let i=0;i<n;i++){
@@ -524,6 +524,7 @@ test('all shop and station signs have non-overlapping, inset lettering in all la
  for(const key of ['lock','stairs','shelter']){
   for(const text of strings[key])assert(frames[text],text)
  }
+ for(const key of ['みどり商店','地下鉄  渋谷駅','渋谷    SHIBUYA','渋谷駅    B1'])assert(frames[key],key)
  const rects=Object.values(frames)
  for(const [i,[l,t,r,b]] of rects.entries()){
   assert(l>=5&&t>=5&&l<r&&t<b&&r<=4091&&b<=2727)
@@ -559,7 +560,7 @@ test('Yuta has a separate static face and an articulated index with fixed wrist 
  for(const hand of [false,true]){
   const count=buf.readUInt32LE(k),faces=buf.readUInt32LE(k+4)
   k+=8
-  assert(count>(hand?1300:3500)&&faces>(hand?2800:7000))
+  assert(count>(hand?6600:17000)&&faces>(hand?13000:34000))
   let raised=0,still=0
   for(let i=0;i<count;i++,k+=36){
    const a=Array.from({length:9},(_,j)=>buf.readFloatLE(k+4*j))
@@ -592,7 +593,7 @@ test('the swipe crosses the frame on impact and the lens returns from Yuta to hi
 test('Oda is an independent face with valid UVs, indices and two expression channels',()=>{
  const data=readFileSync('docs/oda.bin')
  const n=data.readUInt32LE(0),f=data.readUInt32LE(4)
- assert(n>=17495&&f>=34880)
+ assert(n>=42000&&f>=84000)
  assert.equal(8+32*n+6*f,data.length)
  let jaw=0,brow=0
  for(let i=0;i<n;i++){
@@ -689,4 +690,47 @@ test('the gait settles on stopping and the arms counter the leading leg',()=>{
   const g=gait(top+i*.816,1)
   assert(g.beat*(g.feet[1].ahead-g.feet[0].ahead)>0)
  }
+})
+
+test('published clay study is standalone, untextured and matches the downloadable version',()=>{
+ const b=readFileSync('docs/oda/oda-clay.glb')
+ assert(b.equals(readFileSync('production/oda-review/oda-clay.glb')))
+ assert(readFileSync('docs/oda/Oda-White-Model.zip').equals(readFileSync('production/oda-review/Oda-White-Model.zip')))
+ assert.equal(b.toString('ascii',0,4),'glTF')
+ assert.equal(b.readUInt32LE(4),2)
+ assert.equal(b.readUInt32LE(8),b.length)
+ const doc=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)))
+ assert(!doc.images&&!doc.textures&&!doc.buffers[0].uri)
+ assert.equal(doc.meshes.length,12)
+ let triangles=0
+ for(const {primitives} of doc.meshes)for(const p of primitives){
+  assert.equal(doc.accessors[p.attributes.NORMAL].count,doc.accessors[p.attributes.POSITION].count)
+  assert.equal(p.attributes.TEXCOORD_0,undefined)
+  triangles+=doc.accessors[p.indices].count/3
+ }
+ assert(triangles>150000)
+ const count=name=>doc.accessors[doc.meshes.find(m=>m.name===name).primitives[0].indices].count/3
+ assert(count('Face')>90000 && count('MPFB Suit')>16000)
+ assert(count('Hand 1')>12000 && count('Hand 1')===count('Hand -1'))
+ assert(count('Brim')>2000)
+})
+
+test('fitted suit has valid two-bone weights and in-bounds UVs and indices',()=>{
+ const data=readFileSync('docs/oda-suit.bin')
+ const n=data.readUInt32LE(0),f=data.readUInt32LE(4)
+ assert(n>8500&&f>16000)
+ assert.equal(data.length,8+48*n+6*f)
+ const joints=new Set()
+ for(let i=0;i<n;i++){
+  const v=Array.from({length:12},(_,j)=>data.readFloatLE(8+48*i+4*j))
+  assert(v.every(Number.isFinite))
+  for(const j of v.slice(0,2)){
+   assert(Number.isInteger(j)&&j>=0&&j<9)
+   joints.add(j)
+  }
+  assert(v[2]>=0&&v[2]<=.5)
+  assert(v[9]>=0&&v[9]<=1&&v[10]>=0&&v[10]<=1)
+ }
+ assert.equal(joints.size,9)
+ for(let i=0;i<f*3;i++)assert(data.readUInt16LE(8+48*n+2*i)<n)
 })

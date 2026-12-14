@@ -70,6 +70,15 @@ for vert in mesh.vertices:
     side=bump((r-308)/95,(v-776)/126)
     p=.0035*brow-.0035*eye+.006*cheek+.016*nose+.006*nostril-.001*bump(u/26,(v-778)/33)
     p+=.004*lip-.003*mouth-.003*side+.006*bump(u/96,(v-1000)/61)
+    # Eye rims, nasal wings, alar notches, philtrum and lip roll.
+    t=(r-184)/93
+    arc=470-10*t-44*(1-t*t)-3*t*(1-t*t)
+    low=486-9*t-16*t*t+5*exp(-((u+63)/30)**2)
+    p+=.00165*bump(t/.91,(v-453)/38)+.00135*bump(t,(v-arc)/10)
+    p-=.00086*bump(t,(v-arc+17)/6)
+    p+=.0011*bump(t,(v-low-7)/10)-.00072*bump(t,(v-low-25)/10)
+    p+=.0021*bump((r-67)/23,(v-695)/22)-.00259*bump((r-46)/17,(v-718)/10)
+    p+=.00123*bump((r-19)/13,(v-782)/38)-.00133*bump((r-127)/20,(v-862)/21)
     vert.co.y-=p*front
     shade=.69+front*(.32-.16*(r/440)**3+.069*cheek-.13*side-.061*eye-.19*mouth+.072*lip)
     # The back of the cranium stays neutral under the hair.

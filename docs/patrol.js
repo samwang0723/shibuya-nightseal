@@ -1,8 +1,8 @@
 // Patrol saloon, dimensions in metres. Front is -X. Surfaces on the far
 // side share the same cross sections, including the actual wheel openings.
-import {group,box,xy,flat,rod,light,glow,PI,lerp,smooth} from './engine.js?v=11'
-import {grid,PAINT,GLASS,METAL} from './finish.js?v=11'
-import {atlas} from './oda.js?v=11'
+import {group,box,xy,flat,rod,light,glow,PI,lerp,smooth} from './engine.js?v=12'
+import {grid,PAINT,GLASS,METAL} from './finish.js?v=12'
+import {atlas} from './oda.js?v=12'
 const {sin,cos,max,abs,sqrt}=Math
 const enamel=0xadb7c4,ink=0x101821,seal=0x070c14,steel=0x8998a7,glass=0x081827
 const turn=2*PI
@@ -57,7 +57,7 @@ function wheel(p,cx,detail){
   return [x,y,lerp(.59,flank(x,y),v)]
  },seal,0)
 }
-function body(p,detail){
+function body(p,detail,paint){
  // Wrap the panels up to the belt line and across the bonnet and boot.
  for(const d of [-1,1]){
   const side=group(p);side.scale.z=d
@@ -65,13 +65,14 @@ function body(p,detail){
    grid(side,arch?36:18,6,(u,v)=>{
     const x=arch?a+.38*(1-cos(u*PI)):lerp(a,b,u)
     const y=lerp(arch?.35+.38*sin(PI*u):.186,.767,v)
-    return [x,y,flank(x,y),.43+.57*v+.24*max(0,1-abs(v-.34)*7)]
-   },ink)
+    return [x,y,flank(x,y),.76+.32*v+.12*max(0,1-abs(v-.34)*7),
+      (3072+d*424*x)/4096,(3618-405*v)/4096]
+   },0xdde4ec,PAINT,paint)
   }
   grid(side,78,6,(u,v)=>{
    const x=u*4.8-2.4,y=lerp(.767,shoulder(x),v)
-   return [x,y,flank(x,y),.91+.17*v]
-  },enamel)
+   return [x,y,flank(x,y),.91+.13*v,(3072+d*424*x)/4096,(3200-181*v)/4096]
+  },0xe0e6eb,PAINT,paint)
   for(const cx of [-1.48,1.48])wheel(side,cx,detail)
   trim(side,22,t=>{const x=4.8*t-2.4;return [x,.766,flank(x,.766)+.003]},.008,0x86909c)
   pipe(side,[-1.097,.211,.929],[1.097,.211,.929],.018,ink)
@@ -85,9 +86,6 @@ function body(p,detail){
    ellipsoid(side,x,.867,flank(x,.867),.107,.026,.01,0x535b67)
    ellipsoid(side,x,.873,flank(x,.867)+.008,.093,.014,.026,enamel,METAL)
   }
-  const uv=(a,b,c,e)=>[a/4096,b/2732,c/4096,e/2732]
-  xy(side,-.377,.603,.959,.84,.228,atlas,0xffffff,0,d>0?uv(2060,1630,2680,1850):uv(2680,1630,2060,1850),8192)
-  xy(side,.624,.611,.955,.628,.144,atlas,0xe6f1fb,0,d>0?uv(2150,2642,2490,2730):uv(2490,2642,2150,2730),8192)
   pipe(side,[-.92,1.009,.832],[-.872,1.075,1.009],.035,seal)
   ellipsoid(side,-.889,1.084,1.014,.084,.059,.134,enamel)
   ellipsoid(side,-.839,1.08,1.014,.042,.049,.121,glass,GLASS)
@@ -160,33 +158,41 @@ function cabin(p){
  },enamel)
  pipe(p,[.831,1.55,0],[1.023,1.969,0],.006,seal)
 }
-function ends(p){
+function ends(p,paint){
  for(const d of [-1,1]){
   const point=(u,y)=>[d*(2.399+.064*(1-u*u)),y,flank(2.4,y)*u]
   for(const [a,b,c] of [[.185,.768,ink],[.767,shoulder(d*2.4),enamel]]){
    grid(p,24,6,(u,v)=>{
     const z=2*u-1
-    return point(z,lerp(a,b+.069*(1-z**6)*(c===ink?0:1),v))
-   },c)
+    const y=lerp(a,b+.069*(1-z**6)*(c===ink?0:1),v)
+    return [...point(z,y),1,(3072+512*d+z*502)/4096,(c===ink?4087-310*v:3775-132*v)/4096]
+   },0xeaeef3,PAINT,paint)
   }
   for(const y of [.217,.514,.755])trim(p,20,t=>point(t*2-1,y),.021,y===.217?ink:steel)
-  // A recessed grille with horizontal brightwork.
-  const grille=(u,v)=>{
-   const y=.262+.564*v,z=(2*u-1)*(.438-.139*sin(v*PI))
-   return [d*(2.479-.084*z*z),y,z]
+  if(d<0){
+   // A recessed grille with horizontal brightwork.
+   const grille=(u,v)=>{
+    const y=.262+.564*v,z=(2*u-1)*(.438-.139*sin(v*PI))
+    return [d*(2.479-.084*z*z),y,z]
+   }
+   grid(p,14,9,grille,0x06090f)
+   for(const s of [0,1])trim(p,10,t=>grille(s,t),.016,steel)
+   for(let i=0;i<11;i++){
+    const t=i*.087+.062
+    trim(p,6,u=>grille(u,t),.008,i<5?0x4e5762:steel)
+   }
+   ellipsoid(p,d*2.498,.715,0,.023,.073,.073,seal)
+   for(let i=0;i<16;i++){
+    const a=turn*i/16,y=cos(a),z=sin(a)
+    rod(p,[d*2.524,.715+.016*y,.016*z],[d*2.523,.715+.065*y,.065*z],.0081,i%2?0xd0933e:0xfdd885,6,.005)
+   }
+   ellipsoid(p,d*2.529,.715,0,.013,.025,.025,0xe3bc6a,METAL)
+  }else{
+   trim(p,19,t=>point(2*t-1,.811),.016,steel)
+   box(p,2.468,.675,0,.029,.042,.368,0x232b36)
+   ellipsoid(p,2.49,.809,0,.019,.033,.06,steel,METAL)
+   box(p,2.479,.741,0,.025,.017,.306,0xff342b)
   }
-  grid(p,14,9,grille,0x06090f)
-  for(const s of [0,1])trim(p,10,t=>grille(s,t),.016,steel)
-  for(let i=0;i<11;i++){
-   const t=i*.087+.062
-   trim(p,6,u=>grille(u,t),.008,i<5?0x4e5762:steel)
-  }
-  ellipsoid(p,d*2.498,.715,0,.023,.073,.073,seal)
-  for(let i=0;i<16;i++){
-   const a=turn*i/16,y=cos(a),z=sin(a)
-   rod(p,[d*2.524,.715+.016*y,.016*z],[d*2.523,.715+.065*y,.065*z],.0081,i%2?0xd0933e:0xfdd885,6,.005)
-  }
-  ellipsoid(p,d*2.529,.715,0,.013,.025,.025,0xe3bc6a,METAL)
   trim(p,16,t=>[d*(2.493-.089*(2*t-1)**2),.211+.023*abs(2*t-1),.728*(2*t-1)],.011,0x939fa8)
   box(p,d*2.496,.452,0,.036,.186,.371,seal)
   box(p,d*2.517,.452,0,.018,.163,.344,0xe3e9dc)
@@ -196,7 +202,8 @@ function ends(p){
     const z=s*(.354+.366*u)
     return [d*(2.487-.083*u),.635+.147*v+.048*u+(d>0?.04:0),z]
    }
-   grid(p,10,3,lamp,d<0?0x465569:0xa70810,GLASS)
+   grid(p,14,4,(u,v)=>[...lamp(u,v),.87,
+      (3072+512*d+s*(201+u*297))/4096,(3810-89*v)/4096],0xeffaff,GLASS,paint)
    for(const j of [0,1])trim(p,6,t=>lamp(t,j),.013,steel)
    for(const u of [.249,.568,.844]){
     const [x,y,z]=lamp(u,.51)
@@ -252,13 +259,13 @@ function instance(parent,source){
  }
  for(const child of source.children)instance(obj,child)
 }
-export function patrol(parent,x,z,yaw){
+export function patrol(parent,x,z,yaw,paint){
  const car=group(parent,x,0,z)
  car.rotation.y=yaw
  if(model)instance(car,model)
  else{
   model=group(car)
-  body(model,true);cabin(model);ends(model)
+  body(model,true,paint);cabin(model);ends(model,paint)
  }
  flat(car,0,.02,0,7.5,3.79,glow,0x010408,8).opacity=.95
  const flashes=[beacon(car,-1),beacon(car,1)]

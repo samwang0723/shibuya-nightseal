@@ -1,9 +1,10 @@
 // Optional smooth normals for the close-up cast and coachwork. Legacy meshes
 // retain their baked vertex values, as does the CPU rasterizer.
-import {mesh} from './engine.js?v=11'
+import {mesh} from './engine.js?v=12'
 export const SKIN=256,CLOTH=512,PAINT=1024,GLASS=2048,METAL=4096
 export function polish(o,finish=CLOTH){
- const p=o.vertices,q=o.indices,v=new Float32Array(p.length/2)
+ const p=o.vertices,q=o.indices,v=o.normals||new Float32Array(p.length/2)
+ v.fill(0)
  for(let k=0;k<q.length;k+=3){
   const a=q[k]*6,b=q[k+1]*6,c=q[k+2]*6
   const u=p[b]-p[a],w=p[b+1]-p[a+1],t=p[b+2]-p[a+2]

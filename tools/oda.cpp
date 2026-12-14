@@ -29,10 +29,10 @@ C skin(float X,float Y,float grain){
  c=c+(-45*b(31,5,22,10)-28*b(9,7,7,11)-18*b(26,-7,15,7)-11*b(50,2,10,15));
  c=c+C{16,-3,-4}*b(26,-1,22,5)+C{-6,1,8}*b(30,-9,16,8);
  float r=(x-31.2)/15, lid=y-.74*r-.41*side;
- float high=3.09*(1-r*r),low=-2.72*(1-r*r),w=fade(1.31,.83,abs(r));
+ float high=3.79*(1-r*r),low=-3.26*(1-r*r),w=fade(1.31,.83,abs(r));
  c=c+w*(-32*g((lid-high-2.58)/.63)-15*g((lid-low)/.61)+19*g((lid-low+1.45)/1.01)-27*g((lid-low+4.5)/.92)+17*g((lid-low+5.6)/1.19));
  for(int i=0;i<3;i++)c=c+(-24*g((lid+1.54*i+.19*i*(x-46)+.4*m)/.48)*g((x-50)/6));
- float brow=12.54-3.7*g((x-13)/10)-.016*sq(x-30)+side*1.16;
+ float brow=13.42-3.51*g((x-14)/10)-.014*sq(x-30)+side*1.16;
  float q=y-brow;
  float strand=noise(3.45*x-(1.14+.046*x)*y+.54*u,y*.64);
  float taper=fade(6,16,x)*fade(56,42,x);
@@ -60,6 +60,10 @@ C skin(float X,float Y,float grain){
  float beard=fade(-22,-54,y)*fade(68,49,x)*(.77*fade(30,44,x)+.92*fade(-71,-85,y)+.97*b(11,-55,14,6)+.69*b(26,-69,8,14));
  float whisker=noise(4.71*X+1.74*side*Y,1.01*Y);
  c=mix(c,C{24,32,35}+grain*.76,beard*(.335+fade(.59,.82,whisker)*.73));
+ // Right edge of the portrait study, on his left cheek.
+ c=mix(c,C{62,42,34},.93*g((X-51.4)/1.05)*g((y+55.6)/1.25));
+ c=c+(-16*b(11,17,1.1,8)-12*b(37,-8,14,2.1)+13*b(34,-12,12,2.2));
+ c=c+C{9,-3,-2}*b(36,-2,16,3);
  float z=X+40+1.36*sin(.182*y);
  c=c+g(z/.49)*g((y+22)/14)*(11+57*u);
  c=c+(-47*g((z+.42)/.96)*g((y+35)/1.5)+161*g(z/.46)*g((y+35.6)/.49));
@@ -75,8 +79,30 @@ C paint(int i,int j){
  float weave=cos(.91*p+1.54*j)*4+sin(2.27*p-1.12*j)*2.2;
  if(j>2641&&i>2970)return cornea((i-3500)*.061,(2686-j)*.157,grain);
  if(j>1620)return C{31,48,53}+grain*.17;
- C cloth=i<3120?C{34,49,66}:i<3720?C{64,78,95}:C{18,23,30};
- return cloth*(1+.054*t)+weave+grain*.49+33*drops+12*pow(fade(.08,.53,b),3);
+ C cloth=i>2890&&i<2930?C{95,114,135}:i>2960&&i<3080?C{15,21,29}:C{32,44,61};
+ // Raincoat pocket flaps, stitch lines, name tape and centre placket.
+ if(i>=3090){
+   float x=abs(i-3584),y=j;
+   float pocket=fade(108,115,x)*fade(321,313,x);
+   float flap=y-647+.19*abs(x-216);
+   cloth=cloth+(-14*g((x-92)/4)*g((y-475)/297)-18*g((x-12)/8)
+     +pocket*(-25*g(flap/5)+12*g((flap+6)/4)-16*g((y-782)/4))
+     +g((x-214)/111)*fade(536,544,y)*fade(568,563,y)*124
+     +fade(84,76,x)*(-13*g((y-837)/362)+24*g((x-4)/2)*g((y-817)/326)));
+   cloth=cloth+pocket*fade(630,656,y)*fade(792,780,y)*(-13*g((x-123)/5)-16*g((x-306)/6));
+   for(float h:{827.f,1044.f,1261.f}){
+    float r=hypot(float(i)-3558,h-y);
+    cloth=mix(cloth,{19,24,29},fade(21,17,r))+g((r-16)/2)*31;
+   }
+ }
+ // Rain held by the ripstop weave, with the highlights on one edge
+ // of the bead only. The leather and woven shirt have less water.
+ float dx=fmod(i+2.,20.)-10,dy=fmod(j+3.,21.)-10;
+ float seed=rand2(i/20,j/21),radius=.92+2.9*seed;
+ dx+=3.2*sin(seed*23);dy+=4.9*cos(seed*14);
+ float bead=(dx*dx+.69*dy*dy)/(radius*radius);
+ float gleam=seed>.74?(dy<0?-22:53)*g((bead-.86)/.29)+121*g((dx-.54)/.85)*g((dy+.74)/.95):0;
+ return cloth*(1+.075*t)+weave+grain*.44+30*drops+gleam*(i<3120?.83:.17)+12*pow(fade(.08,.53,b),3);
 }
 static C image[H][W];
 int main(){

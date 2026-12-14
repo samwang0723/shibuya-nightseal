@@ -1,9 +1,9 @@
-import {languages,language,strings} from './locale.js?v=11'
-import {frames} from './lettering.js?v=11'
-import {letteringTexture,reletter,main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=11'
+import {languages,language,strings} from './locale.js?v=12'
+import {frames} from './lettering.js?v=12'
+import {letteringTexture,reletter,main,cam,mesh,city,art,canvas,tex,store,far,train,PI,rnd,clamp,group,xy,flat,light,rod,box,glow,smooth} from './engine.js?v=12'
 const outdoor=group(city),building=group(city),asphalt=group(main),S=PI/2
-import {doorZ,doorX} from './path.js?v=11'
-import {interiors} from './interior.js?v=11'
+import {doorZ,doorX} from './path.js?v=12'
+import {interiors} from './interior.js?v=12'
 const mat=0x243842, edge=0x5c7479,steel=0x142631
 const rect=(x,y,w,h)=>[x/1536,y/1024,(x+w)/1536,(y+h)/1024]
 export const road=tex(canvas(768,768,(g,w,h)=>{
@@ -207,7 +207,7 @@ xy(shop,0,9.71,-.01,4.48,13,store,0xb4dcff,0,rect(620,0,298,571))
 box(shop,0,3.26,.29,4.54,.97,.62,0x214254)
 xy(shop,0,3.27,.612,4.42,.84,label('みどり商店','#123e3b','#cbffdf'))
 light(shop,0,3.23,.77,5.4,2,0x44ffba,.19)
-xy(shop,0,2.625,.07,2.37,.29,label('地下鉄  渋谷駅','#003d30','#edfff3'))
+xy(shop,0,2.625,.07,2.37,.305,label('地下鉄  渋谷駅','#003d30','#edfff3'))
 const doors=[]
 for(let d of [-1,1]){
  const p=group(shop);doors.push(p)

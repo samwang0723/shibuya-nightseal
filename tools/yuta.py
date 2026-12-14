@@ -130,6 +130,21 @@ with (root/'docs/yuta.bin').open('wb') as stream:
             index=obj.shape_key_add(name='Lift')
             for i,p in enumerate(pts):
                 index.data[i].co=[a+b for a,b in zip(p,p[6:])]
+        # Keep UVs and the independent index displacement on the smooth
+        # surface. The wrist and all stationary fingers retain zero deltas.
+        for label,slot in [('PortraitUV',3),('TapDelta',6)]:
+            layer=geo.attributes.new(label,'FLOAT_VECTOR','POINT')
+            for i,pt in enumerate(pts):layer.data[i].vector=pt[slot:slot+3]
+        mod=obj.modifiers.new('Smooth lid and finger loops','SUBSURF')
+        mod.levels=1
+        mod.render_levels=1
+        bpy.context.view_layer.update()
+        deps=bpy.context.evaluated_depsgraph_get()
+        ev=obj.evaluated_get(deps)
+        geo=ev.to_mesh(preserve_all_data_layers=True,depsgraph=deps)
+        rest_uv=geo.attributes['PortraitUV'].data
+        tap=geo.attributes['TapDelta'].data
+        pts=[(*v.co,*rest_uv[i].vector,*tap[i].vector) for i,v in enumerate(geo.vertices)]
         geo.calc_loop_triangles()
         print(name,len(pts),len(geo.loop_triangles),[tuple(round(n,4) for n in (min(row),max(row))) for row in zip(*pts)])
         stream.write(pack('<II',len(pts),len(geo.loop_triangles)))
@@ -137,5 +152,6 @@ with (root/'docs/yuta.bin').open('wb') as stream:
             stream.write(pack('<9f',*p))
         for tri in geo.loop_triangles:
             stream.write(pack('<3H',*tri.vertices))
+        ev.to_mesh_clear()
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'production/02/yuta.blend'),compress=True)

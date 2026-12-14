@@ -99,9 +99,9 @@ int main(int argc,char**argv){
    }else if(x<3072){
     float thread=.065*sin(x*2.5+a*7)+.037*sin(2.7*y+3*c)+.036*sin((x-y)*1.27+b*2);
     float warp=x+45*a+12*b+1.2*c;
-    float fold=.15*sin(.033*warp)+.23*noise(.036*warp,.0026*y);
+    float fold=.049*sin(.026*warp)+.116*noise(.015*warp,.0041*y);
     float wet=max(0.f,.76f-a*.63f-b*.28f-c*.1f);
-    float br=.69+fold+grain*.155+c*.13+thread-.47*wet;
+    float br=.76+fold+grain*.118+c*.13+thread-.32*wet;
     float h=23*bell((.65-a-.32*b)*15)*c+11*noise(.39*x,y*.07)+.18*grain;
     // Scattered small beads of water and top stitching on the placket.
     int u=x/32,v=y/32;
@@ -114,12 +114,12 @@ int main(int argc,char**argv){
     float seam=abs(x-1536.);
     br-=.32*bell(seam*.175);
     h+=27*bell((seam-6)*.5)+42*bell((seam-19)*.88)*bell((y%13-5)*.2);
-    r=175*br+h;g=17*br+h*.61;blue=31*br+h*.75;
+    r=142*br+h;g=24*br+h*.68;blue=33*br+h*.75;
    }else{
     float k=x+17*sin(y*.006+x*.0018)+33*noise(x*.004,y*.0015)+4*noise(x*.017,y*.0034);
     float fibre=noise(k*.84,y*.006),locks=noise(k*.074,y*.0008);
     float h=(.23+.77*locks)*(.23+.95*fibre)*(.85+.2*c);
-    float shine=(12+64*bell((y-568-202*locks)*.0055)+35*bell((y-1611+179*locks)*.006))*h;
+    float shine=(21+78*bell((y-568-202*locks)*.0055)+35*bell((y-1611+179*locks)*.006))*h;
     r=5+.65*shine;g=5+.81*shine;blue=9+1.06*shine;
    }
    scan[x*3]=bytef(r);scan[x*3+1]=bytef(g);scan[x*3+2]=bytef(blue);

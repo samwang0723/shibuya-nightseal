@@ -1,6 +1,6 @@
-import {volume} from './actors.js?v=11'
-import {art,tex,group,flat,canvas,PI,smooth,clamp} from './engine.js?v=11'
-import {cue} from './sound.js?v=11'
+import {volume} from './actors.js?v=12'
+import {art,tex,group,flat,canvas,PI,smooth,clamp} from './engine.js?v=12'
+import {cue} from './sound.js?v=12'
 
 const atlas=tex(art.evacuees,true),crowd=group()
 const shade=tex(canvas(96,96,g=>{

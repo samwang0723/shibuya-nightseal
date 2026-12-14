@@ -52,6 +52,14 @@ void main(){
  }
  float m=(flags & 16)!=0?0.:min(.88,1.-1./(1.+d*d*fog));
  vec3 c=sampleColor.rgb*vTint.rgb;
+ if((flags&16384)!=0){
+  vec2 screen=gl_FragCoord.xy/resolution;
+  vec2 jitter=vec2(sampleColor.r-sampleColor.b+.049,sampleColor.g-.303);
+  vec2 uv=screen+vec2(.023,.071)*jitter;
+  vec3 reflectedShop=(texture(reflected,uv).rgb+texture(reflected,uv+vec2(.002,.007)).rgb)*.5;
+  float film=smoothstep(.08,.35,sampleColor.g);
+  c=c*.68+reflectedShop*(.19+.34*film)*smoothstep(.03,.16,screen.y);
+ }
  // Character key, soft fill and cool rim. Normals and half vectors
  // are in camera space. Keep lighting independent of the phone cone.
  if((flags&7936)!=0){

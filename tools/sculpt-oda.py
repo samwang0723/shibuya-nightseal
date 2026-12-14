@@ -14,6 +14,17 @@ sub=obj.modifiers.new('Facial edge loops','SUBSURF')
 sub.levels=1
 bpy.ops.object.modifier_apply(modifier=sub.name)
 geo=obj.data
+# Refine only the visible orbital, nasal and lip loops. Do not spend
+# another level on the posterior skull hidden under the service cap.
+import bmesh
+bm=bmesh.new()
+bm.from_mesh(geo)
+central=[e for e in bm.edges if all(v.co.z>.072 and abs(v.co.x)<.057 and -.084<v.co.y<.029 for v in e.verts)]
+bmesh.ops.subdivide_edges(bm,edges=central,cuts=1,use_grid_fill=True,smooth=.21)
+bm.to_mesh(geo)
+bm.free()
+geo.update()
+assert len(geo.vertices)<65536
 def gauss(q):return exp(-q*q)
 def sat(q):return min(1,max(0,q))
 def mix(a,b,t):return a+(b-a)*sat(t)
@@ -37,7 +48,14 @@ for v in geo.vertices:
     a=abs(x)
     z+=mask*(2.25*b(42,-21,19,16)-2.6*b(45,-51,16,17)+1.9*b(2,-85,21,12)
              -1.5*b(15,-59,21,11)+2.1*b(10,-35,6,4)-2.7*b(8,-39,4,2.2)
-             -1.1*b(0,-51,2.1,6)-1.36*b(19,-48,3,8)+1.9*b(24,12,24,8))
+             -1.1*b(0,-51,2.1,6)-1.36*b(19,-48,3,8)+3.4*b(24,12,24,8)-1.3*b(5,19,2,8)+1.65*b(37,-14,19,4)-1.65*b(32,-10,17,2.2)-1.6*b(18-0.39*(y+41),-51,2.5,13)+1.7*b(15,-37,5,5))
+    # Break up the smooth midface with a shaped alar rim, philtrum,
+    # frown furrows, asymmetric brow pads and the nasolabial fold.
+    z+=mask*(1.53*b(0,-31,7,11)+2.13*b(12,-36,5.1,3.8)
+             -3.42*b(8.8,-38.3,3.36,1.65)-1.44*b(15,-35,1.54,6)
+             +.87*b(4.5,-51,2,7)-.71*b(4.5-.21*(y-12),16,1.1,7)
+             +1.39*b(27,12+1.08*s,18,4.6)-.91*b(21-.41*(y+54),-53,2.2,9)
+             -.91*b(0,-75,17,2.25)+.73*b(14,-85,14,9))
     # Recess the old planar eye cuts. Eyelids meet the curved inset
     # sclera continuously, including when the character is blinking.
     r=(a-31.2)/15
@@ -45,6 +63,9 @@ for v in geo.vertices:
     socket=exp(-.57*(r*r+q*q))
     z=mix(z,91.86-3.3*r+.64*q,mask*min(1,2.28*socket))
     z+=mask*(.97*b(33,-8,12,3)-1.2*b(11,13,3,7))
+    lid=y-.74*r-.41*s
+    z+=mask*gauss(r*.98)*(.72*gauss((lid+5)/1.82)-.63*gauss((lid+7.1)/1.1)
+        -.85*gauss((lid-6.14+3.1*r*r)/.95)+.53*gauss((lid-8.37+2.77*r*r)/1.71))
     # Upper and lower vermilion, depress the labial commissures.
     seam=y+65+.74*(a/22)**2-.79*gauss((a-5)/4)+.64*s
     z+=mask*((1.42*gauss((seam-2.4)/1.65)+1.91*gauss((seam+2.71)/2.12)
@@ -52,6 +73,7 @@ for v in geo.vertices:
     # Round the silhouette underneath the chin, keeping the crease under
     # the lower lip anchored. Deepen natural shadow underneath the bill.
     y+=mask*gauss(a/29)*sat((-y-79)/29)*3.8
+    z-=mask*1.26*b(22,-65.8,2.9,2.25)
     uv=((1024+10*x)/4096,(1170-10*y)/2732)
     # Unwrap back of head into a quiet part of the skin, not across an eye.
     if z<41:uv=(.465-.02*sin(.047*z),.39-.0015*y)
@@ -75,7 +97,7 @@ with (root/'docs/oda.bin').open('wb') as stream:
         nx,ny,nz=v.normal
         x,y,z=v.co
         # A bit of ambient occlusion near the jaw and under the visor.
-        value=.94+.05*nz+.13*ny-.08*nx
+        value=.99+.05*nz+.084*ny-.052*nx
         value*=.74+.26*sat((y+.104)/.037)
         value*=1-.41*sat((y-.005)/.038)
         jaw.data[i].co.y-=.010*j

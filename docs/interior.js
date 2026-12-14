@@ -1,7 +1,7 @@
-import {lastTrain} from './car.js?v=11'
-import {reletter,art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=11'
-import {strings} from './locale.js?v=11'
-import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js?v=11'
+import {lastTrain} from './car.js?v=12'
+import {reletter,art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=12'
+import {strings} from './locale.js?v=12'
+import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js?v=12'
 
 const S=PI/2,steel=0x435057,ink=0x19272c
 export const aisle=tex(art.aisle),arcade=tex(art.arcade),depot=tex(art.depot),surfaces=tex(art.surfaces)
@@ -267,7 +267,7 @@ export function interiors(city,shop,label){
   shadow(platform,d*6.46,.024,-gate-.67,w+.75,1.78,.87)
   xy(platform,d*3.81,1.6,-gate-.045,1.61,.415,name,0xffffff,PI)
  }
- litSign(platform,2.598,-gate-4.9,2.86,.46,label('渋谷駅    B1','#0a4238','#ffefcf'),3.12)
+ litSign(platform,2.598,-gate-4.9,2.86,.495,label('渋谷駅    B1','#0a4238','#ffefcf'),3.12)
  xy(platform,0,2.598,-gate-4.995,2.86,.46,name,0xffffff,PI)
  return function update(x,locale,boardingTime,ride){
   station.position.z=doorZ+animateTrain(boardingTime,ride)

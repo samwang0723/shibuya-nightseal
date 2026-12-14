@@ -1,8 +1,8 @@
 // Fire seal. The inside of each palm faces us. Horizontal sections trace
 // the approved silhouette. All radii, depths and hinges are in plate units.
 // Bent outer digit, upright inner digit and thumb occupy separate UV islands.
-import {view,group,mesh,portrait,hand,PI,smooth,dims} from './engine.js?v=11'
-import {sealPhase} from './poses.js?v=11'
+import {view,group,mesh,portrait,hand,PI,smooth,dims} from './engine.js?v=12'
+import {sealPhase} from './poses.js?v=12'
 const {sin,cos,abs}=Math
 const sections=[
  // y, outside edge, inside edge, depth, thickness, optional cuff slant

@@ -1,22 +1,25 @@
-import {mesh,lerp} from './engine.js?v=11'
+import {polish,SKIN} from './finish.js?v=12'
+import {mesh,lerp} from './engine.js?v=12'
 // Only the isolated MPFB wrist and three baked deformations are shipped.
 // Keep the UV fixed and interpolate both position and lighting from rest.
 export async function readMesh(name){
- const result=await fetch('./'+name+'.bin?v=11')
+ const result=await fetch('./'+name+'.bin?v=12')
  if(!result.ok)throw Error('Missing mesh '+name)
  return result.arrayBuffer()
 }
-const handData=await readMesh('crimson-hand')
-const [nv,nt]=new Uint32Array(handData,0,2)
-const palette=new Float32Array(handData,8,nv*14)
-const topology=new Uint16Array(handData,8+nv*56,nt*3)
-export function makeClutch(parent,side,material,decay=false){
+function handData(data){
+ const [nv,nt]=new Uint32Array(data,0,2)
+ return {nv,palette:new Float32Array(data,8,nv*14),topology:new Uint16Array(data,8+nv*56,nt*3)}
+}
+const [street,oda,satsuki]=await Promise.all(['crimson-hand','oda-hand','satsuki-hand'].map(async name=>handData(await readMesh(name))))
+export function makeClutch(parent,side,material,decay=false,rig=oda){
+ const {nv,palette,topology}=decay?street:rig
  const va=new Float32Array(nv*6)
  for(let i=0;i<nv;i++){
   va[i*6+3]=decay?.52+palette[i*14+2]*4.7:palette[i*14]
   va[i*6+4]=decay?.808+palette[i*14+3]*4.07:palette[i*14+1]
  }
- const skin=mesh(parent,va,topology,material).vertices
+ const sheet=mesh(parent,va,topology,material),skin=sheet.vertices
  return amount=>{
   const half=amount>.5?1:0,t=2*amount-half,offset=2+4*half
   for(let j=0,k=offset;j<skin.length;j+=6,k+=14){
@@ -25,17 +28,26 @@ export function makeClutch(parent,side,material,decay=false){
    skin[j+2]=lerp(palette[k+2],palette[k+6],t)
    skin[j+5]=lerp(palette[k+3],palette[k+7],t)
   }
+  if(!decay)polish(sheet,SKIN)
  }
 }
 
 // Nail beds on the reach mesh. Morph all five tip anchors with the skin,
 // including the thumb, and grow curved, glossy tips only during possession.
 export function markedHand(parent,side,material){
- const grip=makeClutch(parent,side,material)
+ const {nv,palette}=satsuki
+ const grip=makeClutch(parent,side,material,false,satsuki)
  const skin=parent.children.at(-1)
  skin.flags=128;skin.color=0xe4ced1
  const fingers=skin.vertices
- const nails=[862,29,221,416,605].map((tip,id)=>{
+ const nails=[862,29,221,416,605].map((anchor,id)=>{
+  // Match endpoints in bind space, independent of subdivision numbering.
+  let tip=0,min=Infinity
+  for(let i=0;i<nv;i++){
+   let q=0
+   for(let d=2;d<5;d++)q+=(palette[14*i+d]-street.palette[14*anchor+d])**2
+   if(q<min){min=q;tip=i}
+  }
   const v=[],t=[],bases=[]
   const dx=[-.57,-.14,-.01,.105,.13][id]
   for(let i=0;i<nv;i++){

@@ -1,6 +1,6 @@
 // World distances in metres relative to the passenger. The time warp also
 // drives breathing, the cloth and the camera so a held frame never drifts.
-import {womanAt,spacing} from './crossing.js?v=11'
+import {womanAt,spacing} from './crossing.js?v=12'
 const {PI,sin,max,min}=Math
 function ease(t){t=max(0,min(t,1));return t*t*(3-2*t)}
 const mix=(x,y,t)=>x+(y-x)*t
@@ -81,8 +81,8 @@ function platformShot(p,t){
  // back on all three characters before the chapter title.
  const angle=.12+.233*push-.33*settle
  p.yaw=PI*.5+angle
- p.pitch=-.198-.018*walk+.294*up-.286*settle
- p.x=-2.42-.59*walk-.981*push+1.88*settle
+ p.pitch=-.198-.018*walk+.294*up-.153*settle
+ p.x=-2.42-.59*walk-.981*push+2.18*settle
  p.s=spacing*2+.29-.635*walk-.585*push+.774*settle
  p.y=-.226-.144*walk+.306*up-.325*settle
 }

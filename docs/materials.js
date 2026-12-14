@@ -24,7 +24,7 @@ function fetchArt(name){
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),45000)
   try{
-   const r=await fetch('./art/'+(name==='keyaki'?'chapter03/':name==='crimson'||name==='portrait'||name==='yuta'||name==='oda'?'chapter02/':'4k/')+name+'.webp?v=11',{signal:controller.signal})
+   const r=await fetch('./art/'+(name==='keyaki'?'chapter03/':name==='crimson'||name==='portrait'||name==='yuta'||name==='oda'?'chapter02/':'4k/')+name+'.webp?v=12',{signal:controller.signal})
    if(!r.ok)throw Error(name+' unavailable')
    return await r.blob()
   }finally{clearTimeout(timeout)}
@@ -34,7 +34,7 @@ function fetchArt(name){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=11',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=12',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight)=>{
   if(!worker)return null

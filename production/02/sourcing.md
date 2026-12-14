@@ -1,6 +1,8 @@
 # 人體模型選材紀錄
 
-這個版本使用 Blender 4.3.2 與 [MPFB 2.0.18](https://github.com/makehumancommunity/mpfb2/tree/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613)。第一人稱優先保留原畫中的指尖、紅線、護腕和符紙接觸位置。殭屍與紅衣女子共用從 MPFB 核心人體裁出的手，兩者的材質、手腕角度與抓握幅度各自調整。
+這個版本使用 Blender 4.3.2 與 [MPFB 2.0.18](https://github.com/makehumancommunity/mpfb2/tree/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613)。第一人稱優先保留原畫中的指尖、紅線、護腕和符紙接觸位置。小田、紗月和優太使用各自的 MPFB 手部資料，殭屍保留原有的低面數版本。
+
+小田的服裝取自 [MakeHuman Suits 01](https://static.makehumancommunity.org/assets/assetpacks/suits01.html) 的 toigo_male_suit_tie_and_jacket，作者 MRT，檔頭授權為 CC0。[下載來源](https://files.makehumancommunity.org/asset_packs/suits01/suits01_cc0.zip)。軀幹、手臂與褲管依遊戲骨架重配權重，另製制服貼圖。
 
 | 選項 | 本案評估 |
 | --- | --- |

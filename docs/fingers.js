@@ -1,7 +1,7 @@
 // First person rig. Each mesh has its own painted UVs, measured hand outline,
 // finger lengths and wrist pivot. The 4K atlas keeps every source texel.
-import {hand,mesh,group,PI,clamp,lerp,smooth,Vector3} from './engine.js?v=11'
-import {fingers} from './hand-bones.js?v=11'
+import {hand,mesh,group,PI,clamp,lerp,smooth,Vector3} from './engine.js?v=12'
+import {fingers} from './hand-bones.js?v=12'
 const layout=[
  // atlas origin, wrist centre, model scale, atlas quarter turn, tip, sleeve direction
  [16,12,391,961,.000486,0,540,33,-1],
@@ -11,7 +11,7 @@ const layout=[
  [16,1820,331,853,.000486,1,680,83,-1],
  [1880,1820,552,854,.000486,1,143,190,1]
 ]
-const response=await fetch('./hand-mesh.bin?v=11')
+const response=await fetch('./hand-mesh.bin?v=12')
 if(!response.ok)throw Error('Missing first-person geometry')
 const source=new Int16Array(await response.arrayBuffer())
 const starts=[]
