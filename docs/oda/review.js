@@ -3,12 +3,12 @@ const el=id=>document.getElementById(id)
 const canvas=el('stage'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true,preserveDrawingBuffer:true})
 let photos=location.hash==='#photos',fallback=false
 function showStill(){
- const shot=el('edge').getAttribute('aria-pressed')==='true'?'Edges':['Full','Uniform','Portrait'][+document.querySelector('[data-mode][aria-pressed=true]').dataset.mode]
+ const shot=el('edge').getAttribute('aria-pressed')==='true'?'Edges':['Full','Uniform','Portrait','Hand'][+document.querySelector('[data-mode][aria-pressed=true]').dataset.mode]
  el('still').hidden=!photos
  canvas.hidden=photos
  el('photo').setAttribute('aria-pressed',String(photos))
  el('photo').textContent=photos&&!fallback?'立體':'實拍'
- if(photos)el('still').src='./stills/'+shot+'.jpg'
+ if(photos)el('still').src='./stills/'+shot+'.jpg?v=13'
  el('status').hidden=photos||fallback||el('count').textContent.includes('三角面')
 }
 el('photo').onclick=()=>{photos=!photos;showStill()}
@@ -24,7 +24,7 @@ for(const btn of document.querySelectorAll('nav button:not(#photo)')){
 showStill()
 async function boot(){
  if(!gl)throw Error('WebGL 2')
- const response=await fetch('./oda-clay.glb')
+ const response=await fetch('./oda-clay.glb?v=13')
  if(!response.ok)throw Error('GLB')
  const data=await response.arrayBuffer(),view=new DataView(data)
  if(view.getUint32(0,true)!==0x46546c67)throw Error('bad magic')
@@ -38,7 +38,7 @@ async function boot(){
  }
  source(gl.VERTEX_SHADER,`
  layout(location=0)in vec3 pos; layout(location=1)in vec3 normal;
- uniform vec4 scene; uniform vec2 orbit;
+ uniform vec4 scene; uniform vec2 orbit,pivot;
  out vec3 n;
  vec3 rot(vec3 v){
   vec2 a=vec2(cos(orbit.x),sin(orbit.x)), b=vec2(cos(orbit.y),sin(orbit.y));
@@ -47,7 +47,7 @@ async function boot(){
   return v;
  }
  void main(){
-  vec3 p=rot(pos-vec3(0.,scene.z,0.));
+  vec3 p=rot(pos-vec3(pivot.x,scene.z,pivot.y));
   gl_Position=vec4(p.xy*scene.xy+vec2(0.,scene.w),-p.z*.56,1.);
   n=rot(normal);
  }`)
@@ -67,7 +67,7 @@ async function boot(){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
  const loc=name=>gl.getUniformLocation(program,name)
- const scene=loc('scene'),wire=loc('wire'),orbit=loc('orbit')
+ const scene=loc('scene'),wire=loc('wire'),orbit=loc('orbit'),pivot=loc('pivot')
  function attrib(id){
   const a=doc.accessors[id],b=doc.bufferViews[a.bufferView]
   const T=({5123:Uint16Array,5125:Uint32Array,5126:Float32Array})[a.componentType]
@@ -88,7 +88,7 @@ async function boot(){
    const a=ix[i],b=ix[i+1],c=ix[i+2]
    lines.set([a,b,b,c,c,a],i*2)
   }
-  parts.push({vao,tri:buffer(ix),lines:buffer(lines),count:ix.length,type:doc.accessors[part.indices].componentType})
+  parts.push({name:mesh.name,vao,tri:buffer(ix),lines:buffer(lines),count:ix.length,type:doc.accessors[part.indices].componentType})
  }
  let angle=-.23,pitch=.012,mode=0,scale=1,edges=false
  const count=parts.reduce((n,a)=>n+a.count/3,0)
@@ -100,14 +100,16 @@ async function boot(){
   if(!h||!w)return
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-  const [height,minWidth,at]=[[2.08,.93,.906],[1.02,.821,1.402],[.436,.368,1.614]][mode]
+  const [height,minWidth,at]=[[2.08,.93,.906],[1.02,.821,1.402],[.436,.368,1.614],[.302,.193,.717]][mode]
   const a=2*scale/Math.max(height,minWidth*h/w)
   gl.uniform4f(scene,a*h/w,a,at,w/h>1.6?0:.087)
   gl.uniform2f(orbit,angle,pitch)
+  gl.uniform2f(pivot,mode===3?.278:0,mode===3?.142:0)
   if(edges){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1)}
   for(let k=0;k<=(edges?1:0);k++){
    gl.uniform1f(wire,k)
    for(const p of parts){
+    if(mode===3&&p.name!=='Hand 1'&&p.name!=='Sleeve 1')continue
     gl.bindVertexArray(p.vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,k?p.lines:p.tri)
     gl.drawElements(k?gl.LINES:gl.TRIANGLES,p.count*(k+1),p.type,0)
    }

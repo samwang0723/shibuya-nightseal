@@ -21,11 +21,13 @@ nav{position:absolute;bottom:12px;width:100%;gap:6px}nav button{background:#0a14
 #still{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;background:#131d26;touch-action:pinch-zoom}
 #still[hidden]{display:none}
 @media(max-width:420px){nav button{padding-inline:10px}footer{gap:7px}footer a{padding-inline:9px}}
+@media(max-width:470px){nav{gap:3px}nav button{font-size:13px;padding:8px 7px}}
+@media(max-height:330px){nav{display:grid;grid-template-columns:repeat(2,auto);gap:3px}}
 </style>
 <header><b>小田　白模</b><small id="count">夜行　第三章</small></header>
 <main><canvas id="stage" aria-label="小田立體模型，左右拖曳可轉動"></canvas><img id="still" alt="小田白模實拍" hidden>
 <small id="status">載入中…</small>
-<nav><button data-mode="0" aria-pressed="true">全身</button><button data-mode="1">半身</button><button data-mode="2">臉部</button><button id="edge" aria-pressed="false">線框</button><button id="photo" aria-pressed="false">實拍</button></nav></main>
-<footer><a download="oda-clay.glb" href="./oda-clay.glb">下載 GLB</a><a download="Oda-White-Model.zip" href="./Oda-White-Model.zip">下載 ZIP</a><small>左右拖曳旋轉 · 雙指縮放</small></footer>
-<script type="module" src="./review.js?v=12"></script>
+<nav><button data-mode="0" aria-pressed="true">全身</button><button data-mode="1">半身</button><button data-mode="2">臉部</button><button data-mode="3" aria-pressed="false">手部</button><button id="edge" aria-pressed="false">線框</button><button id="photo" aria-pressed="false">實拍</button></nav></main>
+<footer><a download="oda-clay.glb" href="./oda-clay.glb?v=13">下載 GLB</a><a download="Oda-White-Model.zip" href="./Oda-White-Model.zip?v=13">下載 ZIP</a><small>左右拖曳旋轉 · 雙指縮放</small></footer>
+<script type="module" src="./review.js?v=13"></script>
 </html>
