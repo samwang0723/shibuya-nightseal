@@ -1,12 +1,12 @@
-import {boardingPose,cabin,heroMetres} from './sequence.js?v=24'
-import {bendLeg} from './avenue-path.js?v=24'
-import {jaw} from './sound.js?v=24'
+import {boardingPose,cabin,heroMetres} from './sequence.js?v=25'
+import {bendLeg} from './avenue-path.js?v=25'
+import {jaw} from './sound.js?v=25'
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
-import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=24'
-import {buildSurface,surfaceMesh} from './surface-mesh.js?v=24'
-import {SKIN,CLOTH} from './finish.js?v=24'
+import {group,flat,glow,art,tex,smooth,PI} from './engine.js?v=25'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=25'
+import {SKIN,CLOTH} from './finish.js?v=25'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)
@@ -56,6 +56,7 @@ export function opening(show,time,player,pose=null){
   b.deform.multiplyMatrices(b.world,b.inverse)
  }
  const mouth=pose?.sit?jaw("heroReply"):0
+ const incline=pose?.incline??0,cs=cos(incline),sn=sin(incline)
  let lowest=Infinity
  if(pose&&pose.blend){
   if(pose.blend<1)for(const bone of bones)bone.original.copy(bone.deform)
@@ -80,11 +81,14 @@ export function opening(show,time,player,pose=null){
   }
   vertices[k]=X/(total*100);vertices[k+1]=Y/(total*100);vertices[k+2]=Z/(total*100)
   if(mouth&&z>.05)vertices[k+1]-=mouth*.008*smooth((y-1.422)/.044)*smooth((1.548-y)/.035)
-  lowest=min(lowest,vertices[k+1])
+  lowest=min(lowest,cs*vertices[k+1]-sn*vertices[k+2])
  }
  update()
  actor.position.y=(.009-lowest)*(1-(pose?.blend??0))
- if(pose)return
+ if(pose){
+  if(pose.s<0)actor.position.y=max(actor.position.y,.003-lowest)/cs
+  return
+ }
  root.position.set(.46-.113*path,0,5.16-path*1.31)
  root.rotation.set(0,PI+.086,0)
  if(time<3.39){
@@ -138,7 +142,7 @@ function climb({s,blend,sit,hipHeight,turn,duck,lean,feet}){
   const thigh=joints[i],knee=joints[i+1],ankle=joints[i+2]
   const l=Math.hypot(knee.y-thigh.y,knee.z-thigh.z),m=Math.hypot(ankle.y-knee.y,ankle.z-knee.z)
   const h=thigh.y-drop+breath
-  const [u,v]=bendLeg(foot.ahead/heroMetres,h-.192-foot.up/heroMetres,foot.toe,l,m)
+  const [u,v]=bendLeg(foot.ankle/heroMetres,h-.194-foot.up/heroMetres,foot.toe,l,m)
   // Correct the GLB's slightly flexed bind angles before solving the chain.
   let y=h,z=0
   for(let j=0;j<3;j++){
@@ -167,8 +171,9 @@ export function boardHero(t,x,z){
  if(t==null){root.visible=false;return}
  const pose=boardingPose(t,true)
  const {s,run,blend,heading}=pose
+ pose.incline=.125*smooth(run*6)*(1-blend)
  opening(true,(4*(frames-1)+1-4)/28.6*run,offset,pose)
  root.position.set(x+8.4+pose.x,pose.y,z-.2+pose.z)
- root.rotation.set(.125*smooth(run*6)*(1-blend),PI/2+heading-.12*smooth((t-cabin)/.93),0,'YXZ')
+ root.rotation.set(pose.incline,PI/2+heading-.12*smooth((t-cabin)/.93),0,'YXZ')
  shade.visible=s<.02
 }

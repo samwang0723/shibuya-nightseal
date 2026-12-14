@@ -242,12 +242,23 @@ void main(){
   color=vec4(c,1.);
  }else color=vec4(c,sampleColor.a*vTint.a);
  if((flags&16777216)!=0){
-  // Restore the amber beacon colour clipped by the long exposure.
-  vec2 px=(vUV-vec2(.633,.456))*vec2(1.77778,1.);
-  float cone=.006+.27*max(0.,px.y);
-  float lattice=(1.-smoothstep(cone,cone+.007,abs(px.x)))*
-    smoothstep(-.193,-.165,px.y)*(1.-smoothstep(.15,.18,px.y));
-  color.rgb*=mix(vec3(.95,.99,1.08),vec3(1.18,.61,.26),lattice);
+  // Coordinates on the 4096 x 2304 plate, independent of the camera and mip.
+  // Warm the illuminated steel only. Leave the beacon, sky and gaps between
+  // girders alone, and reserve headroom for the subsequent bloom pass.
+  vec2 px=vUV*vec2(4096.,2304.);
+  float axis=2591.+.008*(px.y-660.);
+  float width=5.+.055*max(0.,px.y-733.)+.24*max(0.,px.y-1190.);
+  width+=12.*smoothstep(1140.,1165.,px.y)*(1.-smoothstep(1200.,1220.,px.y));
+  float edge=6.+.19*width;
+  float mask=(1.-smoothstep(width-.4*edge,width+edge,abs(px.x-axis)))*
+    smoothstep(707.,737.,px.y)*(1.-smoothstep(1380.,1486.,px.y));
+  float luma=dot(c,vec3(.30,.57,.13));
+  float lit=mask*smoothstep(.33,.67,luma);
+  vec3 night=c*vec3(.95,.99,1.08);
+  vec3 bright=max(night-.62,vec3(0.));
+  night-=bright-bright/(1.+bright*2.3);
+  vec3 amber=mix(c,vec3(luma),.42)*vec3(.81,.55,.265);
+  color.rgb=mix(night,amber,lit);
  }
  if((flags&4194304)!=0){
   float tower=smoothstep(.11,.31,c.r-c.b);

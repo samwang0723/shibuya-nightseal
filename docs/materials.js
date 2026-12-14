@@ -1,5 +1,5 @@
-import {flights} from './avenue-path.js?v=24'
-import {packPixels,readStrip} from './texture-worker.js?v=24'
+import {flights} from './avenue-path.js?v=25'
+import {packPixels,readStrip} from './texture-worker.js?v=25'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -44,10 +44,14 @@ const elevations=['bars','marche','karaoke','hakata','cement']
 const streetHD=[...fourth,'store','grove',...elevations],trialHD=[...trial,'neon','store','grove',...elevations]
 const flightHD=[...rescue,'roppongi','neon',...elevations]
 const fourthAssets=['roppongi','master','bluebird','aerial','airliner','neon',...elevations]
+// The 4096-square seal needs a GPU slot of its own. Carry it through
+// the final answer (clear) and release it when walking resumes.
+const thunderAreas=new Set([gpuBattle,cleared,gpuTrain,battleRoad,motorRoad,streetHD,trialHD,fourth,trial])
 const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
+ if(!mobile&&name==='thunder')return './art/chapter01/thunder.jpg?v=25'
  if(fourthAssets.includes(name))return './art/'+(mobile?'mobile':'chapter04')+'/'+name+'.webp?v=23'
  if(mobile)return './art/mobile/'+name+'.webp?v=20'
  const folder=name==='hero'||name.startsWith('infected-')?'chapter01':
@@ -72,7 +76,7 @@ function fetchArt(name,mobile=false){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=24',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=25',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight,width)=>{
   if(!worker)return null
@@ -96,7 +100,7 @@ function decoder(){
 export function stream(api,memory,entries,gpu,mobile=false){
  const width=mobile?2048:4096
  const residents=[],unpack=decoder()
- let target=[],active=false,batch=0,pending=0
+ let selection,target=[],active=false,batch=0,pending=0
  const slab=new Uint8ClampedArray(memory,api.stripe(),4096*128*4)
  async function decode(blob){
   if(typeof createImageBitmap==='function')return createImageBitmap(blob)
@@ -178,17 +182,19 @@ export function stream(api,memory,entries,gpu,mobile=false){
   }finally{active=false}
  }
  function select(selected){
+  const needsThunder=gpu()&&thunderAreas.has(selected)
   if(mobile)selected=gpu()?(mobileLevels.get(selected)??selected):none
-  if(selected===target)return
+  if(selected===selection)return
+  selection=selected
+  target=needsThunder?[...selected,'thunder']:selected
   // HD textures on WebGL are keyed by texture ID. Carry them across
   // slot changes without deleting a texture just promoted in a new slot.
   if(gpu()){
    const previous=new Set(residents)
-   for(const old of previous)if(old&&!selected.includes(old))gpu().demote(entries.get(old).id)
+   for(const old of previous)if(old&&!target.includes(old))gpu().demote(entries.get(old).id)
    residents.length=0
-   for(const name of selected)residents.push(previous.has(name)?name:null)
+   for(const name of target)residents.push(previous.has(name)?name:null)
   }else if(residents.length>selected.length)residents.length=selected.length
-  target=selected
   const order=mobile||selected.length<6||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
    :selected===motorRoad?[13,14,15,16,12,6,0,4,10,9,11,3,1,7,8,2,5]
    :(selected===gpuAvenue||selected===battleRoad)?[13,7,6,0,4,11,10,12,3,1,8,9,2,5]
@@ -196,9 +202,10 @@ export function stream(api,memory,entries,gpu,mobile=false){
    :selected===gpuBattle?[1,3,6,7,2,4,5,0]
    :selected===gpuArrival?[7,6,1,0,2,4,3,5]
    :selected===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
+  if(needsThunder)order.splice(1,0,selected.length)
   waiting=order.filter(i=>target[i]!==residents[i])
   pending=waiting.length;ready=false
-  if(!mobile)for(let name of selected)fetchArt(name)
+  if(!mobile)for(let name of target)fetchArt(name)
   work()
  }
  function area(x,escaping=false){

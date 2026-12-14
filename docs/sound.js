@@ -1,4 +1,4 @@
-import {cabin,departure,finishAt} from './sequence.js?v=24'
+import {cabin,departure,finishAt} from './sequence.js?v=25'
 // Realtime score, environment and cue synthesis. All sounds are created locally.
 let rolling=false
 let ac,mix,bgm,sfx,wind,rumble,noise,beat=0,next=0,paused=false,inside=0

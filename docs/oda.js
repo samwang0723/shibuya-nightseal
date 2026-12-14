@@ -1,12 +1,12 @@
-import {cabin} from './sequence.js?v=24'
-import {jaw} from './sound.js?v=24'
+import {cabin} from './sequence.js?v=25'
+import {jaw} from './sound.js?v=25'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
-import {locomotion} from './oda-motion.js?v=24'
-import {rig,wrist} from './cast-rig.js?v=24'
-import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=24'
-import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=24'
-import {surfaceMesh} from './surface-mesh.js?v=24'
+import {locomotion} from './oda-motion.js?v=25'
+import {rig,wrist} from './cast-rig.js?v=25'
+import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=25'
+import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=25'
+import {surfaceMesh} from './surface-mesh.js?v=25'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)

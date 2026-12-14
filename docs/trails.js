@@ -1,5 +1,5 @@
-import {ctx as c,dims,PI,lerp,smooth,clamp} from './engine.js?v=24'
-import {tips} from './actors.js?v=24'
+import {ctx as c,dims,PI,lerp,smooth,clamp} from './engine.js?v=25'
+import {tips} from './actors.js?v=25'
 const tau=PI*2,colors=['#ffab31','#469fff','#fe4610']
 const hash=n=>{let v=Math.sin(n*17.833+1.37)*44562;return v-Math.floor(v)}
 function line(points,col,w,alpha){
@@ -41,7 +41,7 @@ export function trails(t,s,x,y){
  if(charge>.01){
   for(let i=0;i<2;i++){
    const tip=tips[i]
-   if(s===1)arc(tip.x,tip.y,cx,cy,Math.floor(t*13)+i*71,.0018*h,charge*.76)
+   if(s===1)arc(tip.x,tip.y,cx,cy,Math.floor(t*13)+i*71,.00135*h,charge*.58)
    else for(let n=0;n<2;n++){
     const curve=[]
     for(let j=0;j<26;j++){
@@ -50,10 +50,10 @@ export function trails(t,s,x,y){
     }
     band(curve,hue,.0011*h,charge*.73)
    }
-   const r=.062*h
+   const r=(s===1?.033:.062)*h
    const g=c.createRadialGradient(tip.x,tip.y,0,tip.x,tip.y,r)
    g.addColorStop(0,'#fff6df');g.addColorStop(.21,hue);g.addColorStop(1,hue+'00')
-   c.fillStyle=g;c.globalAlpha=.43*charge;c.fillRect(tip.x-r,tip.y-r,r*2,r*2)
+   c.fillStyle=g;c.globalAlpha=(s===1?.19:.43)*charge;c.fillRect(tip.x-r,tip.y-r,r*2,r*2)
   }
  }
  if(s===1&&t>.912&&t<1.94){

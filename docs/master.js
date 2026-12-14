@@ -1,9 +1,9 @@
-import {jaw} from './sound.js?v=24'
-import {group,tex,art,flat,glow,light,PI,smooth,Vector3,indexedVariant,cam} from './engine.js?v=24'
-import {buildSurface,surfaceMesh} from './surface-mesh.js?v=24'
-import {CLOTH} from './finish.js?v=24'
-import {makeFire} from './flame.js?v=24'
-import {avenuePoint,roppongiEnd} from './avenue-path.js?v=24'
+import {jaw} from './sound.js?v=25'
+import {group,tex,art,flat,glow,light,PI,smooth,Vector3,indexedVariant,cam} from './engine.js?v=25'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=25'
+import {CLOTH} from './finish.js?v=25'
+import {makeFire} from './flame.js?v=25'
+import {avenuePoint,roppongiEnd} from './avenue-path.js?v=25'
 export const arena=avenuePoint(roppongiEnd),range=4.25
 const model=await surfaceMesh('master',read=>{
  const [n,...lengths]=read(Uint32Array,5)

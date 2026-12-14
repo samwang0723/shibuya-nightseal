@@ -6,8 +6,8 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles,mobileDevice} from './surface.js?v=24'
-import {createGPU} from './gpu.js?v=24'
+import {makeSurface,profiles,mobileDevice} from './surface.js?v=25'
+import {createGPU} from './gpu.js?v=25'
 const mobile=mobileDevice(navigator)
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
@@ -38,13 +38,13 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=24'
+import {stream} from './materials.js?v=25'
 export const art={}
 const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
 const districtArt=new Set(['roppongi','master','bluebird','aerial','airliner','neon','cement','bars','marche','karaoke','hakata'])
-const artNames=['store','distance','mudra','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall',...districtArt]
+const artNames=['store','distance','mudra','thunder','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall',...districtArt]
 // Keep simultaneous image decode jobs bounded even when the cache is hot.
 const pendingArt=artNames.values()
 async function loadArt(){

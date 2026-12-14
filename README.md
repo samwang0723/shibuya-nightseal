@@ -1,6 +1,6 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=24)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=25)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
@@ -9,28 +9,28 @@
 ## 角色與場景
 
 - [角色轉面圖](https://samwang0723.github.io/shibuya-nightseal/models/?v=18)　[建模用 28 張 PNG](production/concepts/turnarounds/Nightseal-Model-References.zip)　六位人形和玉藻前的白狐真身，每組可分別下載四個方向。這批圖保留生成解析度，僅作建模參考。
-- [男主與可下載的 GLB](https://samwang0723.github.io/shibuya-nightseal/hero/?v=18)　[優太睜眼和閉眼全身](https://samwang0723.github.io/shibuya-nightseal/yuta/?v=18)　[角色新舊對照](https://samwang0723.github.io/shibuya-nightseal/cast/?v=18)
+- [男主與可下載的 GLB](https://samwang0723.github.io/shibuya-nightseal/hero/?v=25)　[優太睜眼和閉眼全身](https://samwang0723.github.io/shibuya-nightseal/yuta/?v=18)　[角色新舊對照](https://samwang0723.github.io/shibuya-nightseal/cast/?v=18)
 - [表參道實機與獨立素材](https://samwang0723.github.io/shibuya-nightseal/omote/?v=18)　[材質來源與製作方式](production/03/README.md)
 
 ## 第四章　六本木
 
-[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=24)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[登機](docs/flight/boarding4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
+[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=25)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[踏上第二級](docs/flight/boarding4k.jpg)　[跨過門檻](docs/flight/threshold4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
 
 和小田清掉路口的十隻殭屍，聽師傅說出十二年前那通電話的秘密。師傅有 100 點生命。封魔符扣 10 點、業火扣 20 點、天雷扣 30 點。每題限時 6 秒。答錯、超時或連續命中兩次，師傅就會交替施放幻術和火攻。主角第一次降到 30 點生命時，自動以天雷反擊一次，接著回到原本選取的術式。
 
-師傅倒地後直升機降落，右側滑門沿機身往機尾打開。小田與主角相隔 1.5 秒登機，依序踏上兩級踏板、低頭進艙、轉身入座。兩人坐定後才關門。身體與雙腳的位置由同一組踏點和時間控制，實際骨長與蒙皮則各自取自兩人的模型。男主在這段使用統一的 1.062 倍比例，腳步按同一比例換算。機身原有的凸起地板在載入時壓低，完成面的高度為 1.205 公尺。Web Audio 播放日語合成語音，字幕跟隨介面語言。重建語音見 `tools/voice04.py`，分鏡與語音時間見 `docs/sequence.js`。
+師傅倒地後直升機降落，側滑門沿機身往機尾打開。小田與主角相隔 1.5 秒登機，依序踏上兩級踏板、低頭進艙、轉身入座。兩人面向機頭坐定後才關門。駕駛艙後方是實心隔板，夜景只出現在左右側窗。身體與雙腳的位置由同一組踏點和時間控制，實際骨長與蒙皮則各自取自兩人的模型。男主在這段使用統一的 1.062 倍比例，腳步按同一比例換算。兩級踏板距地面 40 和 80.3 公分。機身原有的凸起地板在載入時壓低，完成面的高度為 1.205 公尺。Web Audio 播放日語合成語音，字幕跟隨介面語言。重建語音見 `tools/voice04.py`，分鏡與語音時間見 `docs/sequence.js`。
 
 ### 素材來源與重建
 
-[六本木撤離實機預覽](docs/review/Roppongi-Flight-6d5de4e.mp4) 以 Chromium 固定遊戲時間步長擷取，每秒 15 格，1280 × 720。開頭保留兩秒路口靜幀，接續從降落到鳥瞰的完整撤離鏡頭。使用遊戲日文語音和音效按時間軸離線混音。影片只供審閱，遊戲本身即時渲染。入座與鳥瞰靜幀分別於撤離後 9.1 秒與 26.7 秒，直接以 3840 × 2160 重拍。
+[舊版撤離影片（6d5de4e）](docs/review/Roppongi-Flight-6d5de4e.mp4) 以 Chromium 固定遊戲時間步長擷取，每秒 15 格，1280 × 720。開頭保留兩秒路口靜幀，接續從降落到鳥瞰的完整撤離鏡頭。使用遊戲日文語音和音效按時間軸離線混音。影片只供審閱，遊戲本身即時渲染。第 25 版的登機、機艙、滑門與鳥瞰請看本節上方的 3840 × 2160 實機畫面。鳥瞰只對發亮的塔身施加暖色，並在光暈處理前壓低夜景高光。
 
-[登機慢放](production/proof/Boarding-Slow-6d5de4e.mp4) 以 1280 × 720 錄製，無聲半速播放，入座畫面額外停留約 1.7 秒，便於檢查鞋底與艙板。
+[舊版登機慢放（6d5de4e）](production/proof/Boarding-Slow-6d5de4e.mp4) 以 1280 × 720 錄製，無聲半速播放，入座畫面額外停留約 1.7 秒，便於檢查鞋底與艙板。
 
-[第四章審閱稿](production/proof/Roppongi-Review.pdf) 收錄概念原畫、隱藏角色後的街景和登機鏡位。兩張概念原畫僅供構圖參考。三個街景以 3840 × 2160 直接渲染。開場的視線從高架橋下穿過，東京鐵塔在中央偏右。走近路口時，鏡頭逐漸回到道路軸線。
+[第四章早期審閱稿](production/proof/Roppongi-Review.pdf) 收錄概念原畫、隱藏角色後的街景和登機鏡位。兩張概念原畫僅供構圖參考。三個街景以 3840 × 2160 直接渲染。開場的視線從高架橋下穿過，東京鐵塔在中央偏右。走近路口時，鏡頭逐漸回到道路軸線。
 
 - [街景攝影、作者與逐張授權](docs/flight/credits.html)。店面取自四張六本木實景，分別以四點透視校正貼到建築。近景的居酒屋、便利商店與上層外牆沿用第一章店舖圖集，路樹沿用第三章的櫸樹模型和枝葉材質。東京鐵塔以 6000 × 3376 的藍調時刻照片調色，鳥瞰直接從 6000 × 3375 夜景裁出 4096 × 2304。街廓與高架橋依遊戲動線重新配置。
 - 在專案根目錄執行 `node tools/tokyo.cjs <原始照片目錄>`，再以相同指令分別加上 `cabin` 與 `neon`。需要 ImageMagick、@napi-rs/canvas、Noto Sans CJK JP。原檔命名見授權頁，Poly Haven 取 4K JPG diffuse。艙壁、雨窗、滑門與座椅材質圖集以 4096 × 4096 製作，手機高階材質從母版縮到 2048 寬。分鏡生成圖不放大當成母版。
-- `python tools/check-roppongi.py /tmp/nightseal-shots` 用 Playwright Chromium 從第四章入口自動走到結尾，檢查術式傷害、滑門、機艙、飛行和返回。可加 `--desktop`，或以 `CHROME` 指定瀏覽器路徑。檢查截圖時請特別留意兩人通過門框的時序與座位高度。
+- `python tools/check-roppongi.py /tmp/nightseal-shots` 用 Playwright Chromium 從第四章入口自動走到結尾，檢查術式傷害、滑門、機艙、飛行和返回。以每秒 240 次、共 960 次取樣檢查男主腿腳蒙皮與踏板的間距，並在撤離第 26.7 秒對照塔尖兩側天空與塔身的亮度。可加 `--desktop`，或以 `CHROME` 指定瀏覽器路徑。檢查截圖時請特別留意兩人通過門框的時序與座位高度。
 - `python3 tools/master.py <GLB>` 讀取 Grey Sentinel 的原始蒙皮、動畫與彩圖。`blender -b --disable-autoexec <BLEND> -P tools/bluebird.py` 從 Bluebird Seven 分離主旋翼與尾旋翼，保留原始登機開口，另用獨立雙軌滑門開關。兩份彩圖均來自模型內嵌的 4096 × 4096 原圖。[早期開門設定](production/proof/rescue-open4k.jpg)和[關門設定](production/proof/rescue4k.jpg)由 `tools/rescue.py` 製作，只留作設計紀錄。
 - 車窗以共用的立體窗框包住內外板。車號與無障礙標誌沿用第一章 `docs/art/4k/train.webp`，以獨立等比例貼片放置。行動裝置按場景載入縮小的材質，降低同時解碼的記憶體需求。
 
@@ -42,7 +42,7 @@
 
 ## 第三章　表參道
 
-[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=24)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
+[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=25)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
 
 自動畫質會依裝置耗時調節內部繪製解析度。手動選取 4K 時保留完整的樹枝、遠車和倒影細節。
 
@@ -60,7 +60,7 @@
 
 - 覺光的留言、逃難警告、避難所廣播、師父的口訣與登車後的對話配有日語合成語音和四語字幕。第一章原有的戰鬥和登車路線維持不變。
 - [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[放符](docs/hero/throw.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](docs/hero/fire.jpg) 為 3840 × 2160 引擎畫面。[六張手型原畫](art-src/mudra/) 依原始像素排入 4096 × 2732 貼圖。左劍指 911 × 1727，其餘五張各 887 × 1774。這些原畫都沒有達到單張 4K，沒有進行放大。
-- 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。天雷沿用第一章手部材質。業火依新參考重做掌形和指間空隙，雙掌共用[指定的合印原稿](production/concepts/fire-approved.webp)，保留拇指、指甲與紅線，護腕與反摺袖沿用第一章。參考[男主與手部貼圖來源](production/01/README.md)。
+- 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。天雷使用 Bound Ritual 的雙手模型與原始 4096 × 4096 色彩貼圖，可對照[合印指形](docs/hero/thunder.jpg)與[放電](docs/hero/thunder-release.jpg)。業火依新參考重做掌形和指間空隙，雙掌共用[指定的合印原稿](production/concepts/fire-approved.webp)，保留拇指、指甲與紅線，護腕與反摺袖沿用第一章。參考[男主與手部貼圖來源](production/01/README.md)。
 - 手機橫向的日文答題畫面採 888 × 378 視窗、3 倍像素密度模擬。查看 [持符](production/proof/phone-ja.jpg)、[劍指](production/proof/phone-ja-bolt.jpg) 和 [聚火](production/proof/phone-ja-fire.jpg)。
 - 同一局答對三題時的日文橫屏畫面　[鎮魂符](production/proof/phone-cast-seal.jpg)　[天雷](production/proof/phone-cast-bolt.jpg)　[業火](production/proof/phone-cast-fire.jpg)
 - [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。[直接進入第二章](https://samwang0723.github.io/shibuya-nightseal/?v=18&chapter=2) 穿過兩道車門，進入一號車。查看 [回頭](production/proof/turn4k.jpg)、[撲擊](production/proof/rush4k.jpg) 和 [迎戰](production/proof/guard4k.jpg)。構圖稿未達原生 4K，與遊戲檔分開。

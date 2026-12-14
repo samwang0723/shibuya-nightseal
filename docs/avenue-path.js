@@ -1,4 +1,4 @@
-import {boardingPose} from './sequence.js?v=24'
+import {boardingPose} from './sequence.js?v=25'
 // Path coordinates in metres. s goes toward the trees, x crosses the footway.
 const {min,max,PI,sin,cos,abs}=Math
 const sat=x=>min(1,max(0,x))
@@ -153,7 +153,7 @@ export function gait(s,run,platform=false,rush=false){
  return {height,feet,beat:-cos(phase)*run,sway:-sin(phase)*run,phase}
 }
 export function bendLeg(ahead,drop,toe,a=.436,b=.399){
- const r=max(.039,min(a+b-.00003,Math.hypot(ahead,drop)))
+ const r=max(Math.abs(a-b)+.00003,min(a+b-.00003,Math.hypot(ahead,drop)))
  const hip=-Math.atan2(ahead,drop)-Math.acos((a*a+r*r-b*b)/(2*a*r))
  const knee=Math.acos((r*r-a*a-b*b)/(2*a*b))
  return [hip,knee,toe-hip-knee]

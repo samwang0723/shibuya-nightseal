@@ -1,7 +1,7 @@
 // Meshy Rainbound Resolve. The same skin moves between the aisle and bench.
-import {group,tex,art,PI,smooth} from './engine.js?v=24'
-import {surfaceMesh} from './surface-mesh.js?v=24'
-import {rig} from './cast-rig.js?v=24'
+import {group,tex,art,PI,smooth} from './engine.js?v=25'
+import {surfaceMesh} from './surface-mesh.js?v=25'
+import {rig} from './cast-rig.js?v=25'
 const data=await surfaceMesh('passenger',true),albedo=tex(art.passenger)
 const {sin}=Math
 function response(sec,t){

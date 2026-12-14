@@ -227,7 +227,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading switches between street, train and avenue textures, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','lacquer','hall','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
+ const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','lacquer','hall','thunder','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -256,22 +256,22 @@ test('staged loading switches between street, train and avenue textures, does no
  }
  s.area(0);await ready(9)
  assert(levels.has('sky')&&levels.has('evacuees'))
- s.fight();await ready(8)
+ s.fight();await ready(9);assert(levels.has('thunder'))
  assert(levels.has('claw')&&levels.has('cast'))
- s.clear();await ready(6)
+ s.clear();await ready(7);assert(levels.has('thunder'))
  s.area(.1,true);await ready(6)
  const before=transfers.length
  for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready(6)}
  assert.deepEqual(transfers.slice(before),['train','vinyl','car'])
  assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
- s.onTrain();await ready(8)
- assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','lock']))
+ s.onTrain();await ready(9)
+ assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','lock','thunder']))
  s.arrive();await ready(8);assert(levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
  s.avenue();await ready(14);assert(levels.has('hall')&&levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
- s.road(false);await ready(14);assert(levels.has('sedan')&&levels.has('mudra'))
- s.road(true);await ready(17)
+ s.road(false);await ready(15);assert(levels.has('sedan')&&levels.has('mudra'))
+ s.road(true);await ready(18)
  assert(!levels.has('sedan')&&names.slice(-4).every(name=>levels.has(name)))
- s.road(false);await ready(14)
+ s.road(false);await ready(15)
  assert(levels.has('sedan')&&names.slice(-4).every(name=>!levels.has(name)))
  s.area(5,true);s.area(0);await ready(9)
  assert.deepEqual(levels,new Set([...names.slice(0,8),'hero']))
@@ -1106,10 +1106,10 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.prefetch()
  assert.equal(requests.length,0)
  s.area(0);assert.equal(requests.length,1);assert(!s.blocking);await ready(5)
- s.fight();await ready(5)
- s.clear();await ready(6)
+ s.fight();await ready(6);assert(levels.has('thunder'))
+ s.clear();await ready(7);assert(levels.has('thunder'))
  for(const x of [5,8,11.5,15]){s.area(x,true);await ready(6)}
- s.onTrain();await ready(5)
+ s.onTrain();await ready(6)
  s.arrive();await ready(5)
  const before=requests.length
  s.avenue();await ready(5)
@@ -1120,14 +1120,14 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.avenue(18.85);await ready(5)
  assert(levels.has('grove')&&levels.has('paving'))
  s.avenue(17);assert(s.ready)
- s.road(false);await ready(5)
- s.road(true);await ready(5)
+ s.road(false);await ready(6)
+ s.road(true);await ready(6)
  s.fourth();await ready(5)
  assert(levels.has("roppongi")&&levels.has("grove")&&levels.has("store"))
- s.fourth(false,false,true);await ready(5)
+ s.fourth(false,false,true);await ready(6)
  assert(levels.has("cast")&&levels.has("mudra"))
- s.fourth(true);await ready(5)
- assert(levels.has("master"))
+ s.fourth(true);await ready(6)
+ assert(levels.has('master')&&levels.has('thunder'))
  s.fourth(true,true);await ready(5)
  assert(levels.has("bluebird")&&levels.has("aerial"))
  assert(levels.has("hero"))
@@ -1225,7 +1225,7 @@ test('open airframe and both rotors have complete vertex and index buffers',()=>
  assert.equal(pos,buffer.length)
 })
 
-import {doorTravel,boardingPose,boardingBeats,doorClose,steps,deck,closeShot,recessInsert,heroMetres} from './docs/sequence.js'
+import {doorTravel,boardingPose,boardingBeats,doorClose,steps,deck,closeShot,recessInsert,heroMetres,cabinPoint,cabinYaw,seatLanes,seatBack,treadDepth} from './docs/sequence.js'
 test('Bluebird slides aft, holds clear of boarding, then seats before liftoff',()=>{
  assert.equal(doorTravel(0),0)
  const travel=doorTravel(4)
@@ -1253,7 +1253,9 @@ test('Bluebird passengers plant alternate feet on the two steps and enter throug
   const seated=boardingPose(closeShot,hero)
   assert.equal(seated.sit,1)
   assert.equal(seated.y,deck)
-  assert.equal(Math.abs(seated.heading),Math.PI)
+  // The route faces +X at the door. End facing the nose (-Z).
+  assert.equal(seated.heading,Math.PI/2)
+  assert.deepEqual({x:seated.x,z:seated.z},cabinPoint(seatBack,seatLanes[+hero]))
   for(let i=0;i<=Math.round(doorClose*100);i++){
    const t=i/100,p=boardingPose(t,hero),q=boardingPose(t,!hero)
    assert(Math.hypot(p.x-q.x,p.z-q.z)>.8)
@@ -1267,6 +1269,24 @@ test('Bluebird passengers plant alternate feet on the two steps and enter throug
     assert(Math.hypot(f.ahead-(hero?0:.022),p.hipHeight-f.up)<(hero?.768*heroMetres:.803),String(t))
    }
   }
+ }
+})
+test('side glazing follows the fuselage and the seated row faces forward',()=>{
+ assert.equal(cabinYaw,-Math.PI/2)
+ assert.deepEqual(cabinPoint(.19,-1.004),{x:1.004,z:.19})
+ assert.deepEqual(cabinPoint(.19,1.183),{x:-1.183,z:.19})
+ for(const hero of [true,false]){
+  const t=boardingBeats[+hero]
+  for(let j=0;j<=240;j++){
+   const {hipHeight,feet}=boardingPose(t+j/120,hero)
+   for(const f of feet){
+    const r=Math.hypot(f.ankle-(hero?0:.022),hipHeight-f.up)
+    assert(r>.235&&r<(hero?.768*heroMetres:.803),'Knee reach '+[hero,j,r])
+   }
+  }
+ }
+ for(const [a,b] of [[.442,.325],[.44,.326],[.4351,.367]]){
+  for(const d of [0,.03,.07,.1,.12,1])assert(bendLeg(d,0,0,a,b).every(Number.isFinite))
  }
 })
 test('the imported cabin insert stays below the finished floor at all four boots',()=>{
@@ -1291,8 +1311,83 @@ test('the imported cabin insert stays below the finished floor at all four boots
  }
  assert(top(-.16,.44)>deck+.1)
  recessInsert(pos)
+ // Test against the real sloping shell under the second tread.
+ const [x2,y2]=steps[1]
+ for(const z of [-.61,-.405,-.22,-.12,.13]){
+  for(const x of [x2-treadDepth/3,x2,x2+treadDepth/2]){
+   const y=top(x,z)
+   assert(Number.isFinite(y)&&y<y2-.05,'Hull above upper step '+[x,z,y])
+  }
+ }
+ for(const lane of seatLanes)for(const side of [-.19,.19]){
+  const {x,z}=cabinPoint(-.16,lane+side)
+  assert(top(x,z)<=deck,'Seat footwell '+[x,z])
+ }
  for(const z of [-.56,-.29,.26,.62])for(const x of [-.36,-.22,-.11,0]){
   const y=top(x,z)
   assert(Number.isFinite(y)&&y<=deck,'Hull intrusion at '+[x,z,y])
+ }
+})
+
+import {readThunder,thunderPose} from './docs/thunder.js'
+import {Group,Vector3} from './docs/lib/three.core.min.js'
+test('thunder uses two sealed UV meshes with independent thumb anchors',()=>{
+ const data=readFileSync('docs/thunder.bin')
+ const hands=readThunder(data.buffer.slice(data.byteOffset,data.byteOffset+data.length))
+ for(const [i,{vertices,indices,tip}] of hands.entries()){
+  // Only UV seams split a position. Rejoin them before counting edge use.
+  const positions=new Map(),edges=new Map(),ids=[]
+  for(let j=0;j<vertices.length;j+=6){
+   const [x,y,z,u,v]=vertices.subarray(j,j+5)
+   assert(Number.isFinite(x+y+z)&&u>=0&&u<=1&&v>=0&&v<=1)
+   const key=[x,y,z].join(',')
+   if(!positions.has(key))positions.set(key,positions.size)
+   ids.push(positions.get(key))
+  }
+  assert(positions.size>10000&&ids.length<65536)
+  for(let j=0;j<indices.length;j+=3){
+   for(let a=0;a<3;a++){
+    const m=ids[indices[j+a]],n=ids[indices[j+(a+1)%3]]
+    assert(m!==undefined&&n!==undefined&&m!==n)
+    const key=Math.min(m,n)*65536+Math.max(m,n)
+    const edge=edges.get(key)||0
+    edges.set(key,edge+(m<n?1:4))
+   }
+  }
+  // Exactly one traversal in either direction, no open edges or extra faces.
+  for(const edge of edges.values())assert.equal(edge,5)
+  const nail=new Vector3().fromArray(vertices,tip*6)
+  assert(nail.x*(i?1:-1)>0&&Math.abs(nail.x)<.02&&nail.z>.12&&Math.abs(nail.y+.1)<.02)
+ }
+ assert.throws(()=>readThunder(data.buffer.slice(data.byteOffset,data.byteOffset+data.length-2)))
+})
+test('thunder closes without crossing, holds the opening, then separates without exposing sleeve ends',()=>{
+ const data=readFileSync('docs/thunder.bin')
+ const hands=readThunder(data.buffer.slice(data.byteOffset,data.byteOffset+data.length))
+ const hand=new Group(),point=new Vector3()
+ for(let frame=0;frame<=142;frame++){
+  const t=frame/60
+  const tips=[]
+  for(const [i,{vertices,tip}] of hands.entries()){
+   const pose=thunderPose(t,i)
+   assert.equal(Boolean(pose),sealPhase(t,i).palm)
+   if(!pose)continue
+   const {x,y,z,pitch,yaw,roll,size}=pose
+   hand.position.set(x,y,z);hand.rotation.set(pitch,yaw,roll,'ZXY');hand.scale.setScalar(size)
+   hand.updateMatrix()
+   const side=i?1:-1
+   let closest=Infinity,hem=-Infinity
+   for(let k=0;k<vertices.length;k+=6){
+    point.fromArray(vertices,k).applyMatrix4(hand.matrix)
+    closest=Math.min(closest,point.x*side)
+    if(vertices[k+1]<-1.353)hem=Math.max(hem,-point.y/point.z)
+   }
+   assert(closest>=0&&hem<-.5)
+   if(t>=.66&&t<=1.017)assert(closest<.001)
+   point.fromArray(vertices,tip*6).applyMatrix4(hand.matrix)
+   tips.push(-point.x/point.z)
+  }
+  if(t>=.66&&t<=1.017)assert(tips[1]-tips[0]>.008&&tips[1]-tips[0]<.014)
+  if(t>=1.2&&t<=1.28)assert(tips[1]-tips[0]>.32)
  }
 })

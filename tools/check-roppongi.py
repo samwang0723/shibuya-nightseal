@@ -13,6 +13,34 @@ from playwright.sync_api import sync_playwright
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 
+# Check the actual skinned boot and trouser vertices after the GLB's bone
+# lengths, scale, ankle offset and walking blend have all been applied.
+BOOT_CHECK = """
+import {steps, deck, treadDepth, boardingBeats} from './sequence.js'
+window.verifyBoots = () => {
+  const legs=[], point=new Vector3()
+  for(let i=0;i<data.count;i++)if(data.rest[4*i+1]/16000<.94)legs.push(6*i)
+  // Allow for the projecting nosing, anti-slip ribs and the door sill.
+  const edges=steps.map(([x])=>x-treadDepth/2-.01)
+  const top=[0,steps[0][1]+.003,steps[1][1]+.003,deck+.001]
+  const clearance=top.map(()=>Infinity)
+  for(let frame=-126;frame<834;frame++){
+    const t=boardingBeats[1]+frame/240
+    boardHero(t,-8.4,.2)
+    actor.updateWorldMatrix(true,false)
+    for(const i of legs){
+      const {x,y,z}=point.fromArray(vertices,i).applyMatrix4(actor.matrixWorld)
+      const level=x>=-1.24?3:x>=edges[1]?2:x>=edges[0]?1:0
+      if(!Number.isFinite(x+y+z)||y<top[level]-1e-5)
+        throw Error('Boarding at '+t+'s, vertex '+i/6+' below level '+level+': '+y)
+      clearance[level]=Math.min(clearance[level],y-top[level])
+    }
+  }
+  if(clearance.some(d=>d>.01))throw Error('Missed tread: '+clearance)
+  return clearance.map(d=>Math.round(d*1000))
+}
+"""
+
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -42,18 +70,39 @@ def check(browser, url, options):
     assert marker
     hooks = """
     window.qa={
-      step(n) { for(let i=0;i<n;i++)advance(.05,.05); draw();return state },
+      step(n) { for(let i=0;i<n;i++)advance(.05,.05); if(!n)draw();return state },
       until(next) {
         for(let i=0;i<900&&state!==next;i++)advance(.05,.05)
         if(state!==next)throw Error(state+' did not reach '+next)
       },
       answer(){submitAnswer(run.active.product)},
+      // Sample the antenna against nearby sky on the same scanline. A
+      // rectangular amber tint used to darken the blue channel by ~36/255.
+      checkSky(){
+        const w=can.width,h=can.height,s=1.22*Math.max(w,h*16/9)
+        const k=(age-skyCut)/6.7
+        const x=u=>Math.round(w/2+s*(.086-.073*k+u/4096-.5))
+        const y=v=>Math.round(h/2+s*((v/2304-.5)*9/16-Math.min(.045,9/32-h/(2*s)-.001)))
+        function sample(u,v,r,b,channel){
+          const a=can.getContext('2d').getImageData(x(u),y(v),x(r)-x(u),y(b)-y(v)).data
+          let total=0
+          for(let j=channel;j<a.length;j+=4)total+=a[j]
+          return Math.round(4*total/a.length)
+        }
+        const near=sample(2572,682,2586,703,2),far=sample(2531,682,2545,703,2)
+        const red=sample(2584,904,2600,1083,0),blue=sample(2584,904,2600,1083,2)
+        if(Math.abs(near-far)>14||red>249||red-blue<50)
+          throw Error('Aerial tint or clipping: '+[near,far,red,blue])
+        return [near,far,red,blue]
+      },
       get ready(){return materials.ready},
       get info(){return [state,run.hp,route?.master?.hp,accelerated()]},
       get dry(){return route?.master==null&&state==='quiz'}
     }
     """
     page.route("**/game.js*", lambda r: r.fulfill(body=init+tail+hooks, content_type="text/javascript"))
+    hero = (DOCS / "prologue.js").read_text()
+    page.route("**/prologue.js*", lambda r: r.fulfill(body=hero+BOOT_CHECK, content_type="text/javascript"))
     page.goto(url+"?chapter=4")
     page.wait_for_function("!!window.qa")
     ev = page.evaluate
@@ -99,10 +148,13 @@ def check(browser, url, options):
         if hp:
             ev("qa.until('quiz')")
     ev("qa.until('evac')")
+    print("Minimum boot clearance in mm, road to deck", ev("verifyBoots()"), flush=True)
     last = 0
-    for tick in [59,87,94,104,118,124,135,146,162,184,197,211,248,312,376,450,512,622]:
+    for tick in [59,87,94,104,118,124,135,146,162,184,197,211,248,312,376,450,512,534,622]:
         ev(f"qa.step({tick-last})")
         snap(f"flight-{tick:03d}")
+        if tick == 534:
+            print("Sky B (near, far), tower R and B", ev("qa.checkSky()"), flush=True)
         last=tick
     assert ev("qa.info[0]") == "avenueEnd"
     click(page.locator("#goOut"))

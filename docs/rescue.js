@@ -1,8 +1,8 @@
-import {cabin,departure,skyCut,closeShot,steps,deck,recessInsert,flightTime,doorTravel} from './sequence.js?v=24'
-import {group,mesh,flat,xy,box,rod,light,glow,smooth,PI,tex,art,dims} from './engine.js?v=24'
-import {grid,CLOTH,PAINT,polish} from './finish.js?v=24'
-import {arena} from './master.js?v=24'
-import {boardHero} from './prologue.js?v=24'
+import {cabin,departure,skyCut,closeShot,steps,deck,treadDepth,cabinYaw,cabinPoint,seatLanes,recessInsert,flightTime,doorTravel} from './sequence.js?v=25'
+import {group,mesh,flat,xy,box,rod,light,glow,smooth,PI,tex,art,dims} from './engine.js?v=25'
+import {grid,CLOTH,PAINT,polish} from './finish.js?v=25'
+import {arena} from './master.js?v=25'
+import {boardHero} from './prologue.js?v=25'
 const data=await (await fetch('./bluebird.bin?v=23')).arrayBuffer()
 const {sin,cos,atan2}=Math
 let craft
@@ -19,27 +19,34 @@ function pad(parent,x,y,z,w,h,d,color,trim){
  seat.noReflect=true
 }
 const glass=[.001,.001,.499,.499],liner=[.001,.501,.499,.999],skin=[.501,.501,.999,.999]
-function lining(hull,door,trim){
+function lining(hull,door,room,trim){
  const U=PI/2
- // Inside the original open shell, clear of the two paths to the seats.
- box(hull,.897,2.858,0,.28,.186,2.05,0x101a25)
- box(hull,.75,2.81,0,.018,.025,1.78,0xffb76e).gain=1.44
- xy(hull,1.018,2.13,0,2.23,1.97,trim,0xffffff,-U,liner)
+ // Seat backs and the unglazed cockpit partition are transverse.
+ // The near window and its trim slide aft with the door.
+ const moving=group(door)
+ moving.rotation.y=cabinYaw
+ box(room,.897,2.858,0,.28,.186,2.05,0x101a25)
+ box(room,.75,2.81,0,.018,.025,1.78,0xffb76e).gain=1.44
+ xy(room,1.018,2.13,0,2.23,1.97,trim,0xffffff,-U,liner)
+ xy(room,-1.043,2.13,0,2.23,1.97,trim,0xf9faff,U,liner)
  for(const side of [-1,1]){
-  const z=side*1.022
-  xy(hull,-.045,2.136,z,2.34,1.93,trim,0xf9faff,side>0?PI:0,liner)
+  const wall=side>0?moving:room
+  const z=side>0?1.201:-1.022
+  xy(wall,-.045,2.136,z,2.34,1.93,trim,0xf9faff,side>0?PI:0,liner)
   const inset=z-side*.018
-  xy(hull,.19,2.387,inset,1.24,1.075,trim,0xc4dcff,side>0?PI:0,glass)
-  box(hull,-.46,2.129,inset,.045,1.96,.056,0x303843)
-  box(hull,.84,2.129,inset,.045,1.96,.056,0x303843)
-  box(hull,.165,1.807,inset,1.44,.071,.08,0x141923)
-  box(hull,.12,2.98,inset,.9,.049,.052,0xffca7c).gain=1.7
-  light(hull,.11,2.969,z-side*.08,1.4,.55,0xff9643,.35)
-  box(hull,-.63,2.37,inset,.211,.36,.089,0x181f26)
-  box(hull,-.63,2.37,z-side*.085,.043,.212,.046,0xce4121).rotation.z=.25
+  xy(wall,.19,2.387,inset,1.24,1.075,trim,0xc4dcff,side>0?PI:0,glass)
+  box(wall,-.46,2.129,inset,.045,1.96,.056,0x303843)
+  box(wall,.84,2.129,inset,.045,1.96,.056,0x303843)
+  box(wall,.165,1.807,inset,1.44,.071,.08,0x141923)
+  box(wall,.12,2.98,inset,.9,.049,.052,0xffca7c).gain=1.7
+  light(wall,.11,2.969,z-side*.08,1.4,.55,0xff9643,.35)
+  box(wall,-.63,2.37,inset,.211,.36,.089,0x181f26)
+  box(wall,-.63,2.37,z-side*.085,.043,.212,.046,0xce4121).rotation.z=.25
   // Tracks run from the guide at the cabin nose to the aft stop.
-  box(hull,-1.35,2.145+side*1.034,1.15,.118,.065,4.77,0x182532)
-  box(hull,-1.414,2.145+side*1.034,1.15,.015,.021,4.77,0x88939a)
+  // Recess the lower runner behind the sill along the open doorway.
+  const guide=side<0?-1.143:-1.35
+  box(hull,guide,2.145+side*1.034,1.15,.118,.065,4.77,0x182532)
+  box(hull,guide-.064,2.145+side*1.034,1.15,.015,.021,4.77,0x88939a)
   for(const z of [-1.19,3.48])box(hull,-1.412,2.145+side*1.034,z,.121,.094,.079,0x20252c)
   for(const z of [-.95,.94]){
    const y=2.145+side*1.017
@@ -50,10 +57,12 @@ function lining(hull,door,trim){
   const edge=side*.94
   rod(hull,[-1.11,1.59,edge],[-1.11,2.6,edge],.023,0x8a8e8e,12)
   for(const h of [1.59,2.6])rod(hull,[-1.11,h,edge],[-1.11,h,side*1.06],.028,0x494c52,10)
+ }
+ for(const lane of seatLanes){
   // Equipment mounts for the seats, separated from the passenger footwell.
   for(const j of [-1,1]){
-   box(hull,.438,1.34,.43*side+j*.221,.406,.283,.062,0x2d343a)
-   box(hull,.432,1.217,.43*side+j*.221,.546,.044,.113,0x727579)
+   box(room,.438,1.34,lane+j*.221,.406,.283,.062,0x2d343a)
+   box(room,.432,1.217,lane+j*.221,.546,.044,.113,0x727579)
   }
  }
  // The full sliding panel has separate outer paint, glazing and trim.
@@ -82,28 +91,30 @@ function airframe(){
   const o=polish(mesh(parent,va,ix,paint),PAINT)
   o.resident=true;o.gain=.76
  }
- // Step, threshold and two inward-facing seats behind the open door.
+ // Step, threshold and two forward-facing seats behind the open door.
  for(const [x,y] of steps){
-  box(hull,x,y-.039,0,.434,.076,2.03,0x19232b)
-  box(hull,x-.218,y-.035,0,.017,.028,2.02,0xd8a756)
+  box(hull,x,y-.039,0,treadDepth,.076,2.03,0x19232b)
+  box(hull,x-treadDepth/2,y-.035,0,.017,.028,2.02,0xd8a756)
   for(let j=-3;j<=3;j++)box(hull,x+j*.059,y,0,.012,.006,2,0x4e565e)
  }
- for(const z of [-.932,.932])rod(hull,[-2.12,.255,z],[-1.33,.575,z],.04,0x50565c,10)
+ for(const z of [-.932,.932])rod(hull,[-2.12,steps[0][1]-.056,z],[-1.33,steps[1][1]-.052,z],.04,0x50565c,10)
  box(hull,0,deck-.035,0,2.42,.07,2.27,0x232a31)
- box(hull,.721,1.343,0,.66,.286,2.045,0x111721)
- for(let i=-8;i<=8;i++)box(hull,-.542,deck+.0005,.114*i,1.24,.001,.006,0x10161a)
+ const room=group(hull)
+ room.rotation.y=cabinYaw
+ box(room,.721,1.343,0,.66,.286,2.045,0x111721)
+ for(let i=-8;i<=8;i++)box(room,-.542,deck+.0005,.114*i,1.24,.001,.006,0x10161a)
  const contacts=[]
- for(const z of [-.43,.44])for(const side of [-1,1]){
-  const patch=flat(hull,-.171-.055*side,deck+.002,z+(z>0?.178:.138)*side,1.19,.64,glow,0x010306,8)
+ for(const z of seatLanes)for(const side of [-1,1]){
+  const patch=flat(room,-.171-.055*side,deck+.002,z+(z>0?.178:.138)*side,1.19,.64,glow,0x010306,8)
   patch.noReflect=true
   contacts.push(patch)
  }
- for(const z of [-.43,.44]){
-  pad(hull,.43,1.574,z,.56,.165,.65,0x94a2b0,trim)
-  pad(hull,.706,1.94,z,.245,.77,.625,0xcad0d6,trim)
-  pad(hull,.699,2.44,z,.211,.296,.381,0xcfd5de,trim)
+ for(const z of seatLanes){
+  pad(room,.43,1.574,z,.56,.165,.65,0x94a2b0,trim)
+  pad(room,.706,1.94,z,.245,.77,.625,0xcad0d6,trim)
+  pad(room,.699,2.44,z,.211,.296,.381,0xcfd5de,trim)
  }
- lining(hull,door,trim)
+ lining(hull,door,room,trim)
  const beacon=light(hull,0,5.72,9.89,1.9,1.9,0xff1703)
  const lamp=light(hull,-.69,2.91,.16,1.9,1.2,0xffd399)
  const shadow=flat(hull,0,.012,.44,6,11,glow,0x010409,8)
@@ -137,8 +148,9 @@ export function extraction(seconds,player){
   const reverse=seconds>=cabin+3.89&&seconds<cabin+6.57
   const drift=.018*sin(6*seconds)+.004*sin(34*seconds)
   const k=smooth((seconds-cabin)/10)
-  player.set(x-.42+.132*k+(reverse?.123:0),2.407+(reverse?.105:0)+drift*.48,z+(reverse?-.21:.24))
-  return [reverse?-2.375:-.91,(reverse?.005:.047)+.012*sin(5*seconds)]
+  const eye=cabinPoint(-.42+.132*k+(reverse?.123:0),reverse?-.21:.24)
+  player.set(x+eye.x,2.407+(reverse?.105:0)+drift*.48,z+eye.z)
+  return [cabinYaw+(reverse?-2.375:-.91),(reverse?.005:.047)+.012*sin(5*seconds)]
  }
  if(city.visible){
   // The chase camera is above the aircraft. Keep the skyline clear of the HUD.

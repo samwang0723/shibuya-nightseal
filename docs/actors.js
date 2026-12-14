@@ -1,5 +1,5 @@
-export {zombie} from './infected.js?v=24'
-import {view,mesh,group,light,hand,PI,lerp,smooth,clamp,dims} from './engine.js?v=24'
+export {zombie} from './infected.js?v=25'
+import {view,mesh,group,light,hand,PI,lerp,smooth,clamp,dims} from './engine.js?v=25'
 const unit=.001
 // Each anatomical segment is lofted along its centerline. The rings follow
 // the character atlas, with UVs projected onto the curved surface.
@@ -24,9 +24,9 @@ export function volume(parent,origin,rows,t,thick=1,zOffset=0,shade=.32,atlas={w
 }
 // The first-person rig uses a separate camera, so walking into a storefront
 // cannot push the player's fingers through the wall.
-import {readRig} from './fingers.js?v=24'
-import {paired} from './signs.js?v=24'
-import {poseAt,sealPhase} from './poses.js?v=24'
+import {readRig} from './fingers.js?v=25'
+import {paired} from './signs.js?v=25'
+import {poseAt,sealPhase} from './poses.js?v=25'
 const mount=[group(view),group(view)]
 const rigs=[0,1,1,1,0,1].map((side,k)=>readRig(mount[side],k))
 const shine=[light(view,-.3,0,-.77,.36,.58,0xffba42,.2),light(view,.3,0,-.77,.36,.58,0xffba42,.2)]
@@ -48,7 +48,7 @@ export function hands(t,spell,clock,bob,lower,hurt,swap=0){
   if(spell&&phase.palm){
     const l=shine[i]
     l.position.set(side*.107,-.002,-.79)
-    l.color=palette[spell];l.opacity=join*.074+thrust*.085
+    l.color=palette[spell];l.opacity=spell===1?join*.036+thrust*.055:join*.074+thrust*.085
     continue
   }
   const slot=spell===2?4+i:!spell&&i?(loose?3:2):i
