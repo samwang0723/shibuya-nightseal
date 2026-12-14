@@ -21,12 +21,12 @@ export function readStrip(ctx,bitmap,y,w,rows,mask){
  return ctx.getImageData(0,0,w,rows).data
 }
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
- self.onmessage=async({data:{blob,mask,maxHeight}})=>{
+ self.onmessage=async({data:{blob,mask,maxHeight,width}})=>{
   let bitmap
   try{
    bitmap=await createImageBitmap(blob)
    const {width:w,height:h}=bitmap
-   if(w!==4096||h>maxHeight)throw Error('Unexpected atlas size')
+   if(w!==width||h>maxHeight)throw Error('Unexpected atlas size')
    const ctx=new OffscreenCanvas(w,128).getContext('2d',{willReadFrequently:true})
    const pixels=new Uint16Array(w*h)
    for(let y=0;y<h;y+=128){

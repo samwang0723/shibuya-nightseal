@@ -1,10 +1,10 @@
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
-import {locomotion} from './oda-motion.js?v=18'
-import {rig,wrist} from './cast-rig.js?v=18'
-import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=18'
-import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=18'
-import {surfaceMesh} from './surface-mesh.js?v=18'
+import {locomotion} from './oda-motion.js?v=20'
+import {rig,wrist} from './cast-rig.js?v=20'
+import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=20'
+import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=20'
+import {surfaceMesh} from './surface-mesh.js?v=20'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)

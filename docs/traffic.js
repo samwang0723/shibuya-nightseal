@@ -1,9 +1,9 @@
 // These shared bodies belong only to the perpendicular street. The original
 // four police units, their light animation and both vehicle LODs stay intact.
-import {Group,group,art,tex,flat,glow,quality} from './engine.js?v=18'
-import {PAINT} from './finish.js?v=18'
-import {surfaceMesh,buildSurface} from './surface-mesh.js?v=18'
-import {instance} from './patrol.js?v=18'
+import {Group,group,art,tex,flat,glow,quality} from './engine.js?v=20'
+import {PAINT} from './finish.js?v=20'
+import {surfaceMesh,buildSurface} from './surface-mesh.js?v=20'
+import {instance} from './patrol.js?v=20'
 
 // The road extends along X, centred on Z=-9. Leave a clear central corridor.
 export const placements=[
@@ -41,7 +41,7 @@ function park(parent,[near,far],name,x,z,angle){
   reduced.visible=!full.visible
  }
 }
-// Decode during the ascent, outside the rendering loop. Only one pair of
+// Decode after leaving the station, outside the rendering loop. Only one pair of
 // meshes and one albedo resident per model, however many are parked.
 export function fleet(){
  const models=new Map(),updates=[]

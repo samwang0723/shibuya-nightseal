@@ -1,17 +1,17 @@
-import {lacquer} from './oda.js?v=18'
-import {waveSize,enemyType} from './wave.js?v=19'
-import {prepareActions} from './infected-motion.js?v=19'
-import {zombie} from './infected.js?v=19'
-import {fleet} from './traffic.js?v=18'
-import {patrol} from './patrol.js?v=18'
+import {lacquer} from './oda.js?v=20'
+import {waveSize,enemyType} from './wave.js?v=20'
+import {prepareActions} from './infected-motion.js?v=20'
+import {zombie} from './infected.js?v=20'
+import {fleet} from './traffic.js?v=20'
+import {patrol} from './patrol.js?v=20'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=18'
-import {road,storm} from './city.js?v=18'
-import {surfaces} from './interior.js?v=18'
-import {transferHall,seats} from './arrival.js?v=18'
-import {witness} from './witness.js?v=18'
-import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=18'
+import {box,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=20'
+import {road,storm} from './city.js?v=20'
+import {surfaces} from './interior.js?v=20'
+import {transferHall,seats} from './arrival.js?v=20'
+import {witness} from './witness.js?v=20'
+import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=20'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
@@ -322,7 +322,7 @@ function landmark(parent){
  for(const h of [24,16,9])light(frame,-.5,h,0,3,3,0xff3214,1.3)
  return frame
 }
-function* buildStreet(root,park,branch=false){
+function* buildStreet(root,branch=false){
  let seed=branch?7202:21041
  const random=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296)
  const street=group(root),trees=[],flags=[]
@@ -416,6 +416,7 @@ function* buildStreet(root,park,branch=false){
     const curb=z-d*2.385
     // Keep the sightline from the stair landing to the first car clear.
     const centre=x+(d>0&&i%2===0?-2.23:i===1?.46:-1.14)
+    yield
     trees.push(tree(street,centre,curb,random))
     box(street,centre,.194,curb,2.35,.309,.861,0x35484b)
     box(street,centre,.362,curb,2.411,.048,.962,0x736f63)
@@ -449,14 +450,14 @@ function* buildStreet(root,park,branch=false){
   }
   yield
  }
- let cross,tower
+ let cross,tower,sideBuild
  if(branch){
   tower=landmark(street)
   for(let i=0;i<13;i++)box(street,69,.018,-1.74-1.194*i,5.5,.009,.527,0xc3cccb)
  }else{
   const bend=group(root,corner-9,0,5.15-(top-20))
   bend.rotation.y=-U
-  cross=yield* buildStreet(bend,park,true)
+  sideBuild=buildStreet(bend,true)
   for(let i=0;i<13;i++)box(street,45,.018,-1.74-1.194*i,5.384,.009,.527,0xb3bfbe)
   for(let k=0;k<2;k++){
    const x=40.48+k*10
@@ -470,7 +471,7 @@ function* buildStreet(root,park,branch=false){
    }
   }
  }
- const parked=branch?park(street):null
+ const parked=branch?fleet()(street):null
  const cars=branch?[]:[[32.6,-4.4,.34],[40,-13,.52],[53,-4,.294],[69,-10,-.3]]
   .map(args=>patrol(street,...args))
  for(const d of [-1,1])for(let i=0;i<6;i++){
@@ -479,6 +480,10 @@ function* buildStreet(root,park,branch=false){
   xy(street,x,8+.5*i,-28+7*i,7.12,18+1.04*i,paint,0x798a99,-d*U,office)
  }
  return (s,time,path)=>{
+  if(sideBuild&&path.s>=top){
+   const step=buildSlice(sideBuild)
+   if(step.done){cross=step.value;sideBuild=null}
+  }
   if(cross)cross(cam.position.x-(5.15-(top-20)),time,path)
   if(tower)tower.visible=path.fourth
   street.visible=branch?path.s>36:s>15&&cam.position.x<36
@@ -510,17 +515,24 @@ function inView(x,z,r,yaw){
  const slope=dims.w/(2*dims.f)+.18
  return forward>=-r&&Math.abs(side)<forward*slope+r*Math.hypot(1,slope)
 }
+// Never drain the generator in one frame when the player reaches the gates.
+function buildSlice(build){
+ const end=performance.now()+3
+ let step
+ do{step=build.next()}while(!step.done&&performance.now()<end)
+ return step
+}
 export function onAvenue(path,time,mobs,yaw){
+ if(!path.safe)materials.avenue(path.s)
  if(!root){
   prepareActions()
   root=group(city);root.rotation.y=U;root.visible=false
   walkway=group(root,0,-2*height)
   concourse(root)
-  // Build one block per frame while underground. Never show partial rows.
-  const build=buildStreet(root,fleet())
+  // Build in small slices while underground. Never show partial rows.
+  const build=buildStreet(root)
   scene=(s,time,path)=>{
-   let step
-   do{step=build.next()}while(!step.done&&s>15)
+   const step=buildSlice(build)
    if(step.done){scene=step.value;scene(s,time,path)}
   }
  }

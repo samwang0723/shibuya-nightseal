@@ -317,6 +317,7 @@ export function createGPU(){
   let done=false
   try{
    gl.texStorage2D(tex2,1+Math.floor(Math.log2(Math.max(w,h))),gl.RGB5_A1,w,h)
+   if(gl.getError()!==gl.NO_ERROR)return false
    // At most 2 MiB of pixel transfers per frame. Rebind because the game
    // uses the same texture unit while this upload is suspended.
    for(let y=0;y<h;y+=256){
@@ -327,6 +328,7 @@ export function createGPU(){
     gl.texSubImage2D(tex2,0,0,y,w,rows,gl.RGBA,gl.UNSIGNED_SHORT_5_5_5_1,bytes.subarray(y*w,(y+rows)*w))
    }
    finishTexture()
+   if(gl.getError()!==gl.NO_ERROR)return false
    textures[n]=next;done=true
    return true
   }finally{if(!done)gl.deleteTexture(next)}

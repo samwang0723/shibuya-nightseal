@@ -1,7 +1,7 @@
 // First person rig. Each mesh has its own painted UVs, measured hand outline,
 // finger lengths and wrist pivot. The 4K atlas keeps every source texel.
-import {hand,mesh,group,PI,clamp,lerp,smooth,Vector3} from './engine.js?v=18'
-import {fingers} from './hand-bones.js?v=18'
+import {hand,mesh,group,PI,clamp,lerp,smooth,Vector3} from './engine.js?v=20'
+import {fingers} from './hand-bones.js?v=20'
 const layout=[
  // atlas origin, wrist centre, model scale, atlas quarter turn, tip, sleeve direction
  [16,12,391,961,.000486,0,540,33,-1],

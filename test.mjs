@@ -1007,3 +1007,69 @@ test('the horde mixes speeds and stops advancing foot cycles while blocked',()=>
  assert(Math.abs(e.hit-.05)<1e-6)
  assert(w.enemies.every(other=>other===e||other.hit<0))
 })
+
+import {mobileDevice} from './docs/surface.js'
+test('mobile budgets include desktop-mode iPad and exclude desktop Safari',()=>{
+ assert(mobileDevice({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'}))
+ assert(mobileDevice({platform:'MacIntel',maxTouchPoints:5}))
+ assert(mobileDevice({userAgent:'Android'}))
+ assert(!mobileDevice({platform:'MacIntel',maxTouchPoints:0}))
+})
+
+test('mobile keeps street upgrades out of the gates and cancels uploads on GPU loss',async t=>{
+ const requests=[],levels=new Set(),published=[]
+ const saved=new Map(['Worker','OffscreenCanvas','fetch'].map(key=>[key,globalThis[key]]))
+ t.after(()=>{for(const [key,value] of saved)if(value===undefined)delete globalThis[key];else globalThis[key]=value})
+ globalThis.fetch=async url=>{
+  requests.push(url)
+  const file=readFileSync('docs/'+url.split('?')[0])
+  return {ok:true,blob:async()=>file}
+ }
+ globalThis.OffscreenCanvas=class {}
+ globalThis.Worker=class {
+  postMessage({width,maxHeight}){
+   setImmediate(()=>this.onmessage({data:{w:width,h:maxHeight,pixels:new Uint16Array(1)}}))
+  }
+ }
+ let device={
+  demote(name){levels.delete(name)},
+  async promote(name,w,h,pixels,valid){
+   if(!valid())return false
+   levels.add(name);published.push([w,h]);return true
+  }
+ }
+ const entries={get:name=>name?{id:name}:undefined}
+ const s=stream({stripe:()=>0,linkHD:()=>{}},new ArrayBuffer(2097152),entries,()=>device,true)
+ async function ready(count){
+  for(let i=0;!s.ready&&i<60;i++)await new Promise(r=>setImmediate(r))
+  assert(s.ready)
+  assert.equal(s.loaded,count)
+  assert.equal(levels.size,count)
+ }
+ s.prefetch()
+ assert.equal(requests.length,0)
+ s.area(0);assert.equal(requests.length,1);assert(!s.blocking);await ready(5)
+ s.fight();await ready(5)
+ s.clear();await ready(6)
+ for(const x of [5,8,11.5,15]){s.area(x,true);await ready(6)}
+ s.onTrain();await ready(5)
+ s.arrive();await ready(5)
+ const before=requests.length
+ s.avenue();await ready(5)
+ assert.deepEqual(levels,new Set(['hall','oda','officer','passenger','satsuki']))
+ assert.equal(requests.length,before+1)
+ for(const x of [5.65,11.52,14.69,15,16,18.84])s.avenue(x)
+ assert.equal(requests.length,before+1)
+ s.avenue(18.85);await ready(5)
+ assert(levels.has('grove')&&levels.has('paving'))
+ s.avenue(17);assert(s.ready)
+ s.road(false);await ready(5)
+ s.road(true);await ready(5)
+ assert(requests.every(url=>url.startsWith('./art/mobile/')))
+ assert(published.every(([w,h])=>w===2048&&h===2048))
+ const n=published.length
+ s.avenue();device=null;levels.clear();s.fallback()
+ await ready(0)
+ s.avenue(24);await ready(0)
+ assert.equal(published.length,n)
+})

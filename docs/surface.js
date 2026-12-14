@@ -1,3 +1,7 @@
+export function mobileDevice({userAgent='',platform='',maxTouchPoints=0}){
+ return /iPhone|iPad|iPod|Android/i.test(userAgent)||(platform==='MacIntel'&&maxTouchPoints>1)
+}
+
 export const profiles=['auto','1080p','1440p','4k']
 export function dimensions(width,height,dpr,profile='auto',gpu=false){
  const a=width/height

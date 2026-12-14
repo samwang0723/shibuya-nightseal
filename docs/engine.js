@@ -6,8 +6,9 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 let seed=388474
 export function rnd(){seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 export const city=new Group(),main=new Group(),view=new Group(),cam=new Group(),mirror=new Matrix4().makeScale(1,-1,1)
-import {makeSurface,profiles} from './surface.js?v=18'
-import {createGPU} from './gpu.js?v=18'
+import {makeSurface,profiles,mobileDevice} from './surface.js?v=20'
+import {createGPU} from './gpu.js?v=20'
+const mobile=mobileDevice(navigator)
 let gpu
 try{gpu=createGPU()}catch(e){console.warn('Using the software graphics path',e)}
 export let quality='auto'
@@ -29,7 +30,7 @@ const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=1
 // Reserve room for the third chapter after the new head and finger meshes.
 // Growing after creating the typed views would detach the live scene.
 const heap=compiled.instance.exports.memory
-const reserve=464*1024*1024-heap.buffer.byteLength
+const reserve=(mobile?384:464)*1024*1024-heap.buffer.byteLength
 if(reserve>0)heap.grow(Math.ceil(reserve/65536))
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
@@ -37,7 +38,7 @@ function alloc(size){const a=base;base+=(size+3)&~3;if(base>=memory.byteLength)t
 export function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw?.(c.getContext('2d',{willReadFrequently:true}),w,h);return c
 }
-import {stream} from './materials.js?v=18'
+import {stream} from './materials.js?v=20'
 export const art={}
 const entries=new Map()
 let received=0
@@ -59,32 +60,42 @@ export function tex(src,mask=false,mips=true){
     }
     x.putImageData(d,0,0)
   }
+  const name=Object.keys(art).find(k=>art[k]===src)
+  if(name)entries.set(name,{id:no,mask:name==='grove'?2:mask})
   while(c.width>=2&&c.height>=2){
-    let a=c.getContext('2d').getImageData(0,0,c.width,c.height).data,ptr=alloc(a.length)
-    if(!lev)gpu?.upload(no,w,h,a)
-    new Uint8Array(memory,ptr,a.length).set(a)
-    if(!lev){
-     const name=Object.keys(art).find(k=>art[k]===src)
-     if(name)entries.set(name,{id:no,mask:name==='grove'?2:mask})
+    // WebGL keeps the original base level. On phones keep only the smaller
+    // CPU mips for software recovery, without duplicating the full atlas.
+    const first=c.width===w,keep=!mobile||!mips||Math.max(c.width,c.height)<=512
+    if(keep||(first&&gpu)){
+      const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+      if(first)gpu?.upload(no,w,h,a)
+      if(keep){
+        const ptr=alloc(a.length)
+        new Uint8Array(memory,ptr,a.length).set(a)
+        api.texture(no,lev++,ptr,c.width,c.height)
+      }
     }
-    api.texture(no,lev++,ptr,c.width,c.height)
     if(!mips||lev>=10)break
-    c=canvas(c.width>>1,c.height>>1,(x,w,h)=>x.drawImage(c,0,0,w,h))
+    const prev=c
+    c=canvas(prev.width>>1,prev.height>>1,(x,w,h)=>x.drawImage(prev,0,0,w,h))
+    prev.width=prev.height=1
   }
+  c.width=c.height=1
   return no
 }
 // Wayfinding remains visible across the five streaming boundaries. The
 // low level is also available on software devices with a fixed WASM heap.
 export async function letteringTexture(){
  const img=new Image()
- img.src=gpu?'./art/chapter01/wayfinding.webp?v=18':'./art/wayfinding.webp?v=18'
+ img.src=gpu&&!mobile?'./art/chapter01/wayfinding.webp?v=18':'./art/wayfinding.webp?v=18'
  await img.decode()
  const low=canvas(1536,1024,(c,w,h)=>{
   c.imageSmoothingQuality='high'
   c.drawImage(img,0,0,w,h)
  })
  const id=tex(low)
- if(gpu){
+ low.width=low.height=1
+ if(gpu&&!mobile){
   // Reuse the first transfer slab before streaming begins. Upload RGB5_A1
   // just once instead of keeping a canvas and a full RGBA mip chain in JS.
   const w=img.width,h=img.height
@@ -97,6 +108,7 @@ export async function letteringTexture(){
    api.pack(0,y*w,w*dh,0)
   }
   gpu.upload(id,w,h,new Uint16Array(memory,api.material(0),w*h))
+  band.width=band.height=1
  }
  return id
 }
@@ -186,7 +198,8 @@ function collect(root,ref=false){
 }
 export const dims={w:0,h:0,f:0,aspect:1,scale:1}
 export function resize(scale=1){
- Object.assign(dims,surface.resize(innerWidth,innerHeight,devicePixelRatio,scale,!!gpu,quality))
+ const dpr=mobile?Math.min(devicePixelRatio,(gpu?1600:800)/Math.max(innerWidth,innerHeight)):devicePixelRatio
+ Object.assign(dims,surface.resize(innerWidth,innerHeight,dpr,scale,!!gpu,mobile&&!gpu?'auto':quality))
  const {w,h}=dims
  screen=new ImageData(new Uint8ClampedArray(memory,api.frame(),w*h*4),w,h)
 }
@@ -237,7 +250,7 @@ function render(root,inv,pass,avenue=false){
   }
  }
 }
-export const materials=stream(api,memory,entries,()=>gpu)
+export const materials=stream(api,memory,entries,()=>gpu,mobile)
 let cacheKey=''
 // Third chapter hides entire neighbourhoods and the first-person rig.
 // Update transforms only on visible paths, including newly revealed nodes.
@@ -270,6 +283,9 @@ export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stabl
   }catch(e){
    console.warn('Switching to software rendering',e)
    gpu=null;cacheKey=''
+   materials.fallback()
+   resize(.62)
+   return
   }
  }
  api.cabin(ride?ride.light:-1,ride?.red||0,ride?.beam||0,ride?.aimX||0,ride?.aimY||0,ride?.travelLight||0)

@@ -1,4 +1,5 @@
-import {packPixels,readStrip} from './texture-worker.js?v=18'
+import {flights} from './avenue-path.js?v=20'
+import {packPixels,readStrip} from './texture-worker.js?v=20'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -23,26 +24,48 @@ const gpuAvenue=[...avenue.map(x=>x==='surfaces'?'grove':x),'sedan','officer',..
 const battleRoad=[...gpuAvenue.slice(0,-1),'mudra']
 const motorRoad=[...battleRoad.filter(name=>name!=='sedan'),'traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
 const roadCPU=avenue.map(x=>x==='surfaces'?'mudra':x)
+// Keep the phone's working set tied to the visible section of the route.
+// Each packed 2048² mip chain costs at most 10.67 MiB. Fetch one at a time.
+const hall=['hall','officer','oda','passenger','satsuki']
+const outside=['officer','keyaki','grove','paving','showcase']
+const mobileLevels=new Map([
+ [gpuStreet,['hero','mudra','store','infected-suited','evacuees']],
+ [gpuBattle,['mudra','cast','infected-suited','infected-female','infected-overalls']],
+ [gpuTrain,['lock','car','satsuki','passenger','mudra']],
+ [gpuArrival,['officer','passenger','oda','satsuki','vinyl']],
+ [battleRoad,['officer','keyaki','grove','sedan','paving']],
+ [motorRoad,['mudra','cast','infected-suited','infected-female','infected-overalls']]
+])
+const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
-function fetchArt(name){
- if(!downloads.has(name))downloads.set(name,(async()=>{
+function atlasPath(name,mobile){
+ if(mobile)return './art/mobile/'+name+'.webp?v=20'
+ const folder=name==='hero'||name.startsWith('infected-')?'chapter01':
+  name.startsWith('traffic-')||['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03':
+  ['lock','satsuki','cast','passenger','oda','officer'].includes(name)?'chapter02':'4k'
+ return './art/'+folder+'/'+name+'.webp?v=18'
+}
+function fetchArt(name,mobile=false){
+ if(!mobile&&downloads.has(name))return downloads.get(name)
+ const request=(async()=>{
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),45000)
   try{
-   const r=await fetch('./art/'+(name==='hero'||name.startsWith('infected-')?'chapter01/':name.startsWith('traffic-')||['keyaki','sedan','grove','paving','showcase','lacquer','hall'].includes(name)?'chapter03/':name==='lock'||name==='satsuki'||name==='cast'||name==='passenger'||name==='oda'||name==='officer'?'chapter02/':'4k/')+name+'.webp?v=18',{signal:controller.signal})
+   const r=await fetch(atlasPath(name,mobile),{signal:controller.signal})
    if(!r.ok)throw Error(name+' unavailable')
    return await r.blob()
   }finally{clearTimeout(timeout)}
- })().catch(e=>{console.warn(e);downloads.delete(name);return null}))
- return downloads.get(name)
+ })().catch(e=>{console.warn(e);if(!mobile)downloads.delete(name);return null})
+ if(!mobile)downloads.set(name,request)
+ return request
 }
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=18',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=20',import.meta.url),{type:'module'})}catch{}
  }
- return async(blob,mask,maxHeight)=>{
+ return async(blob,mask,maxHeight,width)=>{
   if(!worker)return null
   try{
    return await new Promise((resolve,reject)=>{
@@ -53,7 +76,7 @@ function decoder(){
      if(data.error)reject(Error(data.error))
      else resolve(data)
     }
-    try{worker.postMessage({blob,mask,maxHeight})}catch(e){clearTimeout(timer);reject(e)}
+    try{worker.postMessage({blob,mask,maxHeight,width})}catch(e){clearTimeout(timer);reject(e)}
    })
   }catch{
    worker.terminate();worker=null
@@ -61,7 +84,8 @@ function decoder(){
   }
  }
 }
-export function stream(api,memory,entries,gpu){
+export function stream(api,memory,entries,gpu,mobile=false){
+ const width=mobile?2048:4096
  const residents=[],unpack=decoder()
  let target=[],active=false,batch=0,pending=0
  const slab=new Uint8ClampedArray(memory,api.stripe(),4096*128*4)
@@ -76,10 +100,10 @@ export function stream(api,memory,entries,gpu){
  async function promote(name,slot){
   const current=entries.get(name)
   if(!current)return
-  const blob=await fetchArt(name)
+  const blob=await fetchArt(name,mobile)
   if(!blob||target[slot]!==name)return
-  const maxHeight=slot===0||slot>=6||gpu()?4096:2732
-  const packed=await unpack(blob,current.mask,maxHeight)
+  const maxHeight=mobile?2048:slot===0||slot>=6||gpu()?4096:2732
+  const packed=await unpack(blob,current.mask,maxHeight,width)
   if(target[slot]!==name)return
   const bitmap=packed?null:await decode(blob)
   const w=packed?.w??bitmap.width,h=packed?.h??bitmap.height
@@ -87,7 +111,7 @@ export function stream(api,memory,entries,gpu){
   if(!device&&slot>=6){bitmap?.close?.();return}
   const valid=()=>target[slot]===name&&gpu()===device
   try{
-   if(w!==4096||h>maxHeight||!valid())return
+   if(w!==width||h>maxHeight||!valid())return
    const prior=entries.get(residents[slot])
    if(prior){
     api.linkHD(prior.id,-1,0,0)
@@ -95,7 +119,7 @@ export function stream(api,memory,entries,gpu){
    }
    residents[slot]=null
    const scratch=device?0:slot
-   const heap=new Uint16Array(memory,api.material(scratch),w*h)
+   const heap=packed&&device?null:new Uint16Array(memory,api.material(scratch),w*h)
    if(!packed){
     // Older Safari: make bounded reads and yield to the game between slices.
     const surface=document.createElement('canvas')
@@ -145,6 +169,7 @@ export function stream(api,memory,entries,gpu){
   }finally{active=false}
  }
  function select(selected){
+  if(mobile)selected=gpu()?(mobileLevels.get(selected)??selected):none
   if(selected===target)return
   // HD textures on WebGL are keyed by texture ID. Carry them across
   // slot changes without deleting a texture just promoted in a new slot.
@@ -155,7 +180,7 @@ export function stream(api,memory,entries,gpu){
    for(const name of selected)residents.push(previous.has(name)?name:null)
   }else if(residents.length>selected.length)residents.length=selected.length
   target=selected
-  const order=selected===gpuTrain?[7,3,4,5,0,2,1,6]
+  const order=mobile||!selected.length?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
    :selected===motorRoad?[13,14,15,16,12,6,0,4,10,9,11,3,1,7,8,2,5]
    :(selected===gpuAvenue||selected===battleRoad)?[13,7,6,0,4,11,10,12,3,1,8,9,2,5]
    :selected===gpuStreet?[8,1,3,6,7,2,4,5,0]
@@ -164,7 +189,7 @@ export function stream(api,memory,entries,gpu){
    :selected===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
   waiting=order.filter(i=>target[i]!==residents[i])
   pending=waiting.length;ready=false
-  for(let name of selected)fetchArt(name)
+  if(!mobile)for(let name of selected)fetchArt(name)
   work()
  }
  function area(x,escaping=false){
@@ -176,8 +201,25 @@ export function stream(api,memory,entries,gpu){
   else select(escaping||x>4.18?shop:gpu()?gpuStreet:street)
  }
  function prefetch(){
+  if(mobile)return
   for(let name of new Set([...battle,...shop,...platform]))fetchArt(name)
  }
- return {area,road:traffic=>select(gpu()?(traffic?motorRoad:battleRoad):roadCPU),avenue:()=>select(gpu()?gpuAvenue:avenue),prefetch,onTrain:()=>{fetchArt('oda');if(gpu())fetchArt('officer');select(gpu()?gpuTrain:inTrain)},arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),
-  get revision(){return batch},get ready(){return ready},get total(){return target.length},get loaded(){return target.length-pending}}
+ function onTrain(){
+  if(!mobile){fetchArt('oda');if(gpu())fetchArt('officer')}
+  select(gpu()?gpuTrain:inTrain)
+ }
+ function enterAvenue(s=0){
+  if(!mobile)return select(gpu()?gpuAvenue:avenue)
+  // Avoid repeatedly switching groups while backing up near the final stairs.
+  select(s>=(target===outside?16:flights[1])?outside:hall)
+ }
+ function fallback(){
+  // Cancel an in-flight GPU promotion. Software uses its permanent mip chains.
+  residents.length=0
+  select(none)
+ }
+ return {area,prefetch,onTrain,fallback,avenue:enterAvenue,
+  road:traffic=>select(gpu()?(traffic?motorRoad:battleRoad):roadCPU),
+  arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),
+  get revision(){return batch},get ready(){return ready},get blocking(){return !mobile&&!ready},get total(){return target.length},get loaded(){return target.length-pending}}
 }

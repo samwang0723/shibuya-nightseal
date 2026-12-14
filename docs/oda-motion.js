@@ -1,7 +1,7 @@
 // Both original Meshy tracks, in metres. All 34 joints (including the
 // spine, clavicles and toes) deform the same welded surface as the cutscene.
 import {Matrix4,Quaternion,Vector3} from './lib/three.core.min.js'
-import {readMesh} from './grasp.js?v=18'
+import {readMesh} from './grasp.js?v=20'
 const bytes=await readMesh('officer-motion')
 const [count,n,running,walking]=new Uint32Array(bytes,0,4)
 let nextByte=16

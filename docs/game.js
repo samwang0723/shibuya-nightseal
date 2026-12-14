@@ -1,18 +1,18 @@
-import {opening,entranceEnd} from './prologue.js?v=18'
-import {witness} from './witness.js?v=18'
-import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=18'
-import {evacuate} from './crowd.js?v=19'
-import {t,localize} from './locale.js?v=18'
-import {view,cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=18'
-import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=18'
-import {environment} from './city.js?v=18'
-import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=18'
-import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=18'
-import {phone} from './phone.js?v=18'
-import {hands,zombie} from './actors.js?v=19'
-import {ritual,layers,flashColors} from './ritual.js?v=19'
-import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=18'
-import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=18'
+import {opening,entranceEnd} from './prologue.js?v=20'
+import {witness} from './witness.js?v=20'
+import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=20'
+import {evacuate} from './crowd.js?v=20'
+import {t,localize} from './locale.js?v=20'
+import {view,cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=20'
+import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=20'
+import {environment} from './city.js?v=20'
+import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=20'
+import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=20'
+import {phone} from './phone.js?v=20'
+import {hands,zombie} from './actors.js?v=20'
+import {ritual,layers,flashColors} from './ritual.js?v=20'
+import {unlock,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=20'
+import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=20'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const spellButtons=[...document.querySelectorAll('.spell')]
 const mobs=[zombie(0),zombie(1),zombie(2)],player=cam.position,target=new Vector3()
@@ -100,7 +100,7 @@ function turnPage(n){
  if(state!=='story'||pendingBattle||paused||orient.matches||languageMenu.open)return
  if(n>=3){
   say(null)
-  if(materials.ready)battle()
+  if(!materials.blocking)battle()
   else{pendingBattle=true;$('story').classList.add('waiting')}
   return
  }
@@ -351,7 +351,7 @@ const epilogue=[
  [32.65,3.16,'yourTurn','check'],[36.04,2.6,'stillAlive',null]
 ]
 function rideEvents(dt){
- if(!materials.ready){
+ if(materials.blocking){
   age=0
   if(captionKey!=='prepare')caption('prepare',Infinity)
   return
@@ -556,9 +556,9 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=19'
-import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=19'
-import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=18'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=20'
+import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=20'
+import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=20'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'
@@ -732,9 +732,9 @@ function advance(dt,realDt){
    if(age<3.86&&Math.floor(age*1.86)>Math.floor((age-dt)*1.86))cue('step')
    if(age>=entranceEnd)turnPage(0)
   }
-  show('warming',!materials.ready)
-  if(!materials.ready)$('artCount').textContent=Math.round(100*materials.loaded/materials.total)+'%'
-  if(materials.ready&&pendingBattle)battle()
+  show('warming',materials.blocking)
+  if(materials.blocking)$('artCount').textContent=Math.round(100*materials.loaded/materials.total)+'%'
+  if(!materials.blocking&&pendingBattle)battle()
  }
  if(state==='boarding')boardTrain(dt)
  if(state==='blackout')rideEvents(dt)
@@ -967,7 +967,34 @@ stick.onpointerdown=e=>{pad=e.pointerId;stick.setPointerCapture(pad);setPad(e)}
 stick.onpointermove=e=>{if(e.pointerId===pad)setPad(e)}
 stick.onlostpointercapture=()=>{pad=null;moveX=moveY=0;knob.style.transform=''}
 let last=performance.now(),cost=0,frames=0,raiseAfter=0
+// A transient draw error must not cancel the next animation frame while
+// Web Audio continues. Bound retries and offer a route-local restart.
+const loading=$('loading')
+let failures=0
 function frame(now){
+ try{
+  tick(now)
+  failures=0
+ }catch(error){
+  console.error('Frame interrupted',state,route?.s,error)
+  renderNeeded=true
+  if(++failures>=3){
+   audioState(true,0)
+   const retry=loading.querySelector('#retry')
+   for(const child of loading.children)child.hidden=child!==retry
+   retry.onclick=()=>{
+    const url=new URL(location.href)
+    if(route)url.searchParams.set('chapter','3')
+    else if(duel)url.searchParams.set('chapter','2')
+    location.replace(url.href)
+   }
+   document.body.append(loading)
+   return
+  }
+ }
+ requestAnimationFrame(frame)
+}
+function tick(now){
  const realDt=Math.max(0,(now-last)/1000),dt=Math.min(realDt,.115);last=now
  if(!orient.matches&&!document.hidden&&!languageMenu.open&&(!paused||renderNeeded)){
   if(!paused)advance(dt,realDt)
@@ -993,7 +1020,6 @@ function frame(now){
    }
   }
  }
- requestAnimationFrame(frame)
 }
 if(direct){run=new Run(total.value);boardDirect()}else reset()
 if(new URLSearchParams(location.search).get('chapter')==='3')toStreet(true)
