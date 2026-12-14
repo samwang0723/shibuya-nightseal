@@ -1,4 +1,4 @@
-import {main,view,group,Vector3,cam,dims,paint,project,ctx,present,materials,rod,light,PI,smooth,lerp,clamp,rnd} from '../engine.js?v=33'
+import {flat,glow,main,view,group,Vector3,cam,dims,paint,project,ctx,present,materials,rod,light,PI,smooth,lerp,clamp,rnd} from '../engine.js?v=33'
 import {officer} from '../oda.js?v=33'
 import {airframe} from '../bluebird.js?v=27'
 import {passenger,boardHero,visitShrine} from '../prologue.js?v=33'
@@ -10,8 +10,9 @@ import {zombie} from '../infected.js?v=33'
 import {hands} from '../actors.js?v=27'
 import {ritual,layers,flashColors} from '../ritual.js?v=27'
 import {cast,gesture,impact} from '../ueno/hands.js?v=27'
-import {detail} from './closeup.js?v=33'
-import {roof,lab,stair,town,cargo,signal,hatch,push,reds,stairsPoint} from './scenery.js?v=33'
+import {ink,setsReady} from './maps.js?v=34'
+const {detail}=await (ink?import('./sleeve.js?v=34'):import('./closeup.js?v=33'))
+import {roof,lab,stair,town,cargo,signal,hatch,push,reds,stairsPoint} from './scenery.js?v=34'
 import {zone,attackPose} from './chapter.js?v=33'
 const {sin,cos,atan2,hypot,max,min,exp}=Math
 const {hull,city,rotor,fan,door,beacon,lamp,shadow,contacts}=airframe()
@@ -36,6 +37,16 @@ for(const s of [-1,1])for(let i=0;i<10;i++){
 }
 const halo=light(crown,0,.052,-.115,1.23,1.02,0xf55e0b,.47)
 king.eyes.forEach(o=>{o.color=0xffad18;o.scale.setScalar(1.43)})
+// Pool contact shadows, with no per-frame tree mutations.
+const shade=Array.from({length:setsReady?22:0},()=>flat(main,0,0,0,1,1,glow,0x010306,8|16))
+let used=0
+function contact(x,y,z,size=1){
+ if(!setsReady)return
+ const pad=shade[used++]
+ pad.visible=true;pad.opacity=.96
+ pad.position.set(x,y,z)
+ pad.scale.set(2.1*size,1.42*size,1)
+}
 const drops=Array.from({length:1050},()=>[rnd(),rnd(),rnd(),rnd()])
 function shot(x,y,z,a,b,c,lens=1.22,roll=0){
  cam.position.set(x,y,z)
@@ -102,10 +113,14 @@ function flight(key,t,time,onRoof){
   hatch(back?1-smooth(p*3):smooth((p-.77)/.18))
   const ax=lerp(-2.12,2.79,v),az=lerp(-4.14,-12.18,v),bx=lerp(-.58,3.88,v),bz=lerp(-2.96,-12.61,v)
   const yaw=(back?0:PI)-.49
+  contact(ax,.028,az);contact(bx,.028,bz)
   visitShrine(ax,az,yaw,t*1.44,true,0,heroMetres)
   standing(time,bx,bz,yaw,{stride:1})
-  if(back)shot(ax-2.28,1.17+.051*sin(t*11),az+4.01,ax+.66,1.31,az,1.06)
-  else shot(ax-.12,1.51+.047*sin(t*11),az+4.8,ax+1.36,1.54,az-1.64,1.14)
+  if(!setsReady){
+   if(back)shot(ax-2.28,1.17+.051*sin(t*11),az+4.01,ax+.66,1.31,az,1.06)
+   else shot(ax-.12,1.51+.047*sin(t*11),az+4.8,ax+1.36,1.54,az-1.64,1.14)
+  }else if(back)shot(ax-1.65,1.32+.03*sin(t*11),az+4.44,ax+.66,1.55,az,1.06)
+  else shot(1.72+1.81*v,1.52+.035*sin(t*11),.88-8.22*v,.34+2.95*v,1.84,-11.94,1.14)
  }else shot(-13.5,1.24+.25*t,-8.72,-1,2+y,3,1.08)
 }
 function actor(e,x,y,z,yaw,time,walk,dead=0,hurt=0){
@@ -120,8 +135,8 @@ function descent(key,t,time,i,c){
  const r=F.angle
  shot(X,Y,Z,X-3.86*sin(r),Y-1.86+1.48*sin(PI*max(0,p-1)),Z-3.86*cos(r),1.08,.012*jitter)
  const ride=incident(entry?8.32:key==='torch'?8.32+t:12+time)
- Object.assign(ride,{red:1.09+.12*sin(time*3),light:.045,aimX:0,aimY:-.033,travelLight:0,stride:jitter})
- if(!entry&&key!=='torch')ride.beam=.99
+ Object.assign(ride,{red:setsReady?.58+.07*sin(time*3):1.09+.12*sin(time*3),light:setsReady?.57:.045,aimX:0,aimY:-.033,travelLight:0,stride:jitter})
+ if(!entry&&key!=='torch')ride.beam=setsReady?.75:.99
  if(entry)standing(time,-.64,.35,.52,{y:-.78,watch:.8})
  if(assist)standing(time,-s*.52,.38*s,r+PI,{y:-1.7*i-.54,assist:exp(-((t-.84)**2)*92)})
  if(assist||key==='stairs'){
@@ -130,7 +145,7 @@ function descent(key,t,time,i,c){
   actor(throng[0],u.x-.179*s,u.y-.04,u.z,r,time,.55,dead,c.hurt)
   target.copy(throng[0].p.position)
  }
- for(const [j,l] of reds.entries())l.opacity=.93+.27*cos(j*2+time*4.3)
+ for(const [j,l] of reds.entries())l.opacity=setsReady?.35+.12*cos(j*2+time*4.3):.93+.27*cos(j*2+time*4.3)
  return ride
 }
 
@@ -162,6 +177,7 @@ function ward(key,t,time,c){
    const x=front?0:(col-1.5)*1.26+.34*sin(2.44*j)+.11*sin(time*1.28+j)
    const z=front?(fight?3.93+2.07*(c.progress||0):3.8):2.41-row*2.73+.47*sin(j*7.22)-.35*col
    const e=throng[front?0:j-k]
+   contact(x,.012,z)
    actor(e,x,0,z,-.13*x,time+2.12*j,front?.63:.29,front?c.dead:0,front?c.hurt:0)
    if(front)target.copy(e.p.position)
   }
@@ -170,6 +186,7 @@ function ward(key,t,time,c){
   const z=-6+9.04*p+1.48*(c.progress||0),dead=fall?smooth(t/3.15):0
   const {raise,swing,side}=attackPose(key==='king'&&!c.clock?t:0,c.done||0)
   const lunge=raise*smooth((swing+.07)/.49)
+  contact(0,.012,z+.75*lunge,1.66)
   king.p.visible=true
   king.p.position.set(0,-1.18*(1-p),z+.75*lunge)
   king.p.rotation.y=.19*raise*(side?-1:1)
@@ -253,6 +270,8 @@ function weather(time,key,t,area){
  ctx.restore()
 }
 export function film(key,t,time,i=0,combat={}){
+ used=0
+ for(const pad of shade)pad.visible=false
  const area=zone(key),outside=area==='roof',air=area==='air'
  materials.hospital(area)
  roof.visible=outside;lab.visible=area==='lab';stair.visible=area==='stair';town.visible=area==='dawn'

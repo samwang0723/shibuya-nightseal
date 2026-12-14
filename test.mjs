@@ -1619,3 +1619,43 @@ test('hospital: all 20 dialogue cues have four tracks, and treatment precedes th
  }
  assert.equal(wardLines.hSaved.text[0],'終於得救了！')
 })
+
+import {cuffBoundary,inkCoordinates,coverage,floorAfter} from './docs/hospital/binding.js'
+test('hospital: the officer wrist connects to one closed 40-edge ring on every hand pose',()=>{
+ const rig=readFileSync('docs/oda-hand.bin')
+ const n=rig.readUInt32LE(0),tri=rig.readUInt32LE(4)
+ const ix=new Uint16Array(rig.buffer,rig.byteOffset+8+n*56,tri*3)
+ const data=new Float32Array(rig.buffer,rig.byteOffset+8,n*14)
+ const v=new Float32Array(n*6)
+ const positions=[]
+ for(let pose=0;pose<3;pose++){
+  for(let j=0;j<n;j++){
+   const base=14*j+2+pose*4
+   v.set(data.subarray(base,base+3),6*j)
+  }
+  const edges=cuffBoundary(v,ix),next=new Map(edges)
+  assert.equal(next.size,40)
+  const start=edges[0][0]
+  let p=start
+  for(let i=0;i<40;i++){
+   assert(next.has(p))
+   if(pose===0)positions[p]=v.slice(p*6,p*6+3)
+   for(let a=0;a<3;a++)assert(Math.abs(positions[p][a]-v[6*p+a])<.00001)
+   const q=next.get(p)
+   next.delete(p);p=q
+  }
+  assert.equal(p,start)
+ }
+})
+test('hospital: wrist-first ink follows the back of the hand and clears in reverse',()=>{
+ const values=[.068,0,-.058,-.102].map(y=>inkCoordinates(0,y,.018))
+ assert(values.every(([u,v,a])=>u>0&&u<1&&v>0&&v<1&&a===1))
+ for(const t of [0,.18,.36,.53,.61,.8,.99]){
+  const opacity=values.map(([,v,a])=>coverage(t,v,a))
+  assert(opacity.every((a,i)=>!i||a<=opacity[i-1]))
+  if(t===0||t===.99)assert(opacity.every(a=>a===(t?1:0)))
+ }
+ assert.equal(inkCoordinates(0,-.01,-.02)[2],0)
+ assert.equal(inkCoordinates(0,.136,.01)[2],0)
+ assert.deepEqual(Array.from({length:8},(_,i)=>floorAfter(i)),[11,11,10,10,9,9,8,8])
+})

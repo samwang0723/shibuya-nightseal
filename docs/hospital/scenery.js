@@ -1,3 +1,5 @@
+import {setsReady} from './maps.js?v=34'
+import {gate,laboratory,flights} from './sets.js?v=34'
 import {group,mesh,main,tex,art,xy,PI,rod,flat,box,light,glow,smooth,clamp} from '../engine.js?v=33'
 import {polish,METAL,PAINT} from '../finish.js?v=27'
 const ward=tex(art.ward),concrete=tex(art.cement),facade=tex(art.bars),street=tex(art.keyaki),road=tex(art.paving)
@@ -41,8 +43,9 @@ function doors(p,x,z,k){
  led(frame,0,3.954,.25,1.18,k===2?0x94ffe0:0xfa4325)
  return a=>leaf.forEach((o,j)=>o.rotation.y=(j?-1:1)*a*1.47)
 }
-export const hatch=doors(roof,3.3,-11.94,1)
-export const push=doors(lab,0,10.3,2)
+export const hatch=setsReady?gate(roof,3.3,-11.94,true):doors(roof,3.3,-11.94,1)
+export const push=setsReady?gate(lab,0,10.3,false):doors(lab,0,10.3,2)
+if(!setsReady){
 for(let s of [-1,1]){
  box(lab,s*4.89,2,10.31,6.62,4.1,.24,0x577682)
  panel(lab,s*4.89,2,10.45,6.62,4.1,wall,0,0x586775)
@@ -51,6 +54,7 @@ for(let s of [-1,1]){
 }
 box(lab,0,3.76,10.29,3.12,1.31,.21,0x263745)
 tile(lab,0,.001,13.15,12,5.7,rubber,0x54727d)
+}
 box(roof,0,-6.06,0,33.8,12,32,0x374c59,concrete)
 for(let i=0;i<4;i++)for(const s of [-1,1]){
  const side=group(roof);side.rotation.y=i*PI/2
@@ -73,6 +77,7 @@ for(let j=0;j<32;j++){
  const c=j%4?0x42ffb7:0xff6325
  light(roof,x,.179,z,.82,.65,c,1.2);flat(roof,x,.012,z,.62,1.62,glow,c,4).opacity=.4
 }
+if(!setsReady){
 for(const s of [-1,1]){
  const x=3.3+3.55*s
  box(roof,x,2,-13.74,4,4.1,3.6,0x586e77,concrete)
@@ -96,6 +101,7 @@ for(let i=0;i<2;i++){
  light(roof,x,8.78,-11.22,1.6,1.65,0xff3b14,1.08)
 }
 for(let i=0;i<12;i++)box(roof,3.3,.008,-11+i*.56,.21,.012,.34,0xf2b950)
+}
 // Each flight descends ten 17cm risers. Both ends share a full landing.
 export const flightLength=4.2,drop=1.7
 export function stairsPoint(j,p){
@@ -104,7 +110,9 @@ export function stairsPoint(j,p){
  const a=PI*(p-1)
  return {x:-s*1.14*cos(a),y:-drop*(j+1),z:-s*(2.1+1.14*sin(a)),angle:j*PI-a}
 }
-export const reds=[]
+export const reds=setsReady?flights(stair):[]
+if(setsReady)laboratory(lab)
+else{
 for(let i=0;i<8;i++){
  const flight=group(stair,0,-drop*i,0)
  flight.rotation.y=i*PI
@@ -188,6 +196,7 @@ for(const s of [-1,1])panel(lab,s*3.59,1.84,-19.61,3.69,3.69,uv(2048,0,2048,2048
 box(lab,0,.55,-14.28,2.66,1.1,1.28,0x617680)
 box(lab,0,1.08,-14.28,2.81,.102,1.38,0x617179)
 led(lab,0,1.016,-13.62,2.4,0x67f7ee,.22)
+}
 const data=await (await fetch('./hospital/case.bin?v=33')).arrayBuffer()
 export const cargo=group(lab,0,1.136,-14.28)
 for(let p=0;p<data.byteLength;){

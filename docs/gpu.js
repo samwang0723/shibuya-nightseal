@@ -554,7 +554,7 @@ export function createGPU(){
    verts[v++]=x*m[1]+y*m[5]+z*m[9]+m[13]
    verts[v++]=-(x*m[2]+y*m[6]+z*m[10]+m[14])
    verts[v++]=data[k+3];verts[v++]=data[k+4]
-   verts[v++]=l*r;verts[v++]=l*g;verts[v++]=l*b;verts[v++]=o.possession??o.opacity
+   verts[v++]=l*r;verts[v++]=l*g;verts[v++]=l*b;verts[v++]=o.coverage?o.coverage[k/6]*o.opacity:o.possession??o.opacity
    const normals=o.normals
    if(normals){
     const a=k>>1,nx=normals[a],ny=normals[a+1],nz=normals[a+2]
