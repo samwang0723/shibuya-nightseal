@@ -1,4 +1,4 @@
-import {jaw} from './sound.js?v=31'
+import {jaw} from './sound.js?v=32'
 import {group,tex,art,flat,glow,light,PI,smooth,Vector3,indexedVariant,cam} from './engine.js?v=27'
 import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
 import {CLOTH} from './finish.js?v=27'

@@ -1,5 +1,5 @@
 import {cam,dims,project,paint,ctx,present,materials,light,flat,glow,main,PI,smooth,rnd,clamp,lerp} from '../engine.js?v=27'
-import {monk} from './abbot.js?v=31'
+import {monk} from './abbot.js?v=32'
 import {shrine,recoil} from './shrine.js?v=27'
 import {gesture,cast,impact} from './hands.js?v=27'
 import {airframe} from '../bluebird.js?v=27'

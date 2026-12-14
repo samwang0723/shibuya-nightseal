@@ -1,4 +1,5 @@
 # key actor cut pace | Taiwanese Mandarin | Mandarin (blank inherits preceding pronunciation) | English
+# Satsuki (zh-Hant) uses directed Zhuyin for Kokoro 1.1. Slash separates words.
 # Tone numbers include lexical sandhi. ~ marks a breath between two separately directed phrases.
 bell master 6.8 .93 | ling2 xiang3 le5. qu4 se4gu3. ~ jiu4suan4 you3ren2 jiao4 ni3, ye3 bie2 da1hua4. | ling2 xiang3 le5. qu4 se4gu3. ~ jiu4suan4 you3ren2 jiao4 ni3, ye3 bie2 da1hua4. | ðə bˈɛl ɹˈæŋ. ɡO tə ʃɪbˈujə. ~ ɪf sˈʌmwʌn kˈɔlz ˈWt, dˈOnt ˈænsəɹ.
 run runner 4.4 1.09 | kuai4 tao2! ta1men5 jiu4 zai4 hou4mian4! | | ɹˈʌn! ðɛɹ ɹˈIt bɪhˈInd ʌs!
@@ -11,12 +12,12 @@ ghost child 4.95 .87 | ge1ge5 ~ qi1 cheng2 ba1 shi4 duo1shao3? | ge1ge5 ~ qi1 ch
 stop station 2.67 1.04 | lie4che1 jin3ji2 ting2che1, qing3 ge4wei4... | | du tə ən ɪmˈɜɹʤənsi stˈɑp...
 light hero 2.02 .95 | zai4 qian2mian4 na4 jie2 che1xiang1. | | ɪn ðə nˈɛkst kˈɑɹ.
 son mother 3.38 .83 | you1tai4 ~ shi4 ma1ma5. | | jˈutə ~ ɪts mˈɑm.
-protect satsuki 2.22 1.09 | you1tai4, bie2 hui2hua4! | you1tai4, bie2 hui2da2! | jˈutə, dˈOnt ˈænsəɹ!
+protect satsuki 2.22 1.09 | ㄧㄡ1ㄊㄞ4! ~ ㄅㄧㄝ2/ㄏㄨㄟ2ㄏㄨㄚ4! | you1tai4, bie2 hui2da2! | jˈutə, dˈOnt ˈænsəɹ!
 reply yuta 1.34 .87 | ma1? | | mˈɑm?
 sister yuta 1.74 .92 | sha1yue4 jie3? | | sˈɑtsʊki? sˈɪs?
-brother satsuki 3.44 .84 | bai4tuo1 ~ jiu4jiu5 wo3 di4di5. | | plˈiz ~ sˈAv mI bɹˈʌðəɹ.
-me satsuki 3.62 .91 | wo3 yi4 hui2hua4, shou3 jiu4 zi4ji3 dong4 le5... | wo3 yi4 hui2da2, shou3 jiu4 zi4ji3 dong4 le5... | wɛn I ˈænsəɹd, mI hˈændz mˈuvd ɑn ðɛɹ ˈOn...
-departed satsuki 3.86 .9 | ke3shi4, ma1ma5 ming2ming2 san1 nian2 qian2 jiu4 guo4shi4 le5... | ke3shi4, ma1ma5 ming2ming2 san1 nian2 qian2 jiu4 qu4shi4 le5... | bət mˈɑm ~ dˈId θɹˈi jˈɪɹz əɡˈO...
+brother satsuki 3.44 .84 | ㄅㄞ4ㄊㄨㄛ1… ~ ㄐㄧㄡ4ㄐㄧㄡ5/ㄨㄛ3/ㄉㄧ4ㄉㄧ5… | bai4tuo1 ~ jiu4jiu5 wo3 di4di5. | plˈiz ~ sˈAv mI bɹˈʌðəɹ.
+me satsuki 3.62 .91 | ㄨㄛ3/ㄧ4ㄏㄨㄟ2ㄏㄨㄚ4… ㄕㄡ3/ㄐㄧㄡ4/ㄗ4ㄐㄧ3/ㄉㄨㄥ4ㄌㄜ5… | wo3 yi4 hui2da2, shou3 jiu4 zi4ji3 dong4 le5... | wɛn I ˈænsəɹd, mI hˈændz mˈuvd ɑn ðɛɹ ˈOn...
+departed satsuki 3.86 .9 | ㄎㄜ3ㄕ4… ~ ㄇㄚ1ㄇㄚ5/ㄇㄧㄥ2ㄇㄧㄥ2/ㄙㄢ1ㄋㄧㄢ2ㄑㄧㄢ2/ㄐㄧㄡ4/ㄍㄨㄛ4ㄕ4ㄌㄜ5… | ke3shi4, ma1ma5 ming2ming2 san1 nian2 qian2 jiu4 qu4shi4 le5... | bət mˈɑm ~ dˈId θɹˈi jˈɪɹz əɡˈO...
 knuckles hero 4.12 .94 | you1tai4, ting1 de5 dao4 jiu4 yong4 shou2zhi3 qiao1 liang3 xia4. | you1tai4, ting1 de5 jian4 jiu4 yong4 shou2zhi3 qiao1 liang3 xia4. | jˈutə. tˈæp twˈIs ɪf ju kən hˈɪɹ mi.
 arrive station 2.94 .94 | xia4 yi2 zhan4, biao3can1dao4. | | nˈɛkst stˈɑp, ˌOmOtɛsˈɑndO.
 rescue oda 4.71 1.04 | wo3 shi4 jing3cha2 xiao3tian2! liang3 ge5 ren2 dou1 hai2 you3 hu1xi1! | | ˈɔfɪsəɹ ˈOdə hˈɪɹ! ðɛɹ bˈOθ bɹˈiðɪŋ!

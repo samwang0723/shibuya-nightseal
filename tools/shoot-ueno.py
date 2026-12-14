@@ -21,7 +21,7 @@ shots={
     'palms':['hands',0,True],
 }
 script="""
-import {film} from './ueno/film.js?v=31'
+import {film} from './ueno/film.js?v=32'
 import {gesture} from './ueno/hands.js?v=27'
 import {view,city,main,cam,xy,paint,present,materials,can,accelerated,setQuality} from './engine.js?v=27'
 const css=document.createElement('link')

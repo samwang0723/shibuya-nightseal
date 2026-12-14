@@ -2,22 +2,22 @@ import {chapterMusic} from './score.js?v=31'
 import {Attack,spells,loadoutFor,lightning,spellName,recoil} from './combat.js?v=27'
 import {summons,duelAt,flight,cabin,closeShot,doorOpen,doorClose,stepSounds,departure,skyCut,finishAt} from './sequence.js?v=31'
 import {challenge,hitHero,hitMaster,startAttack} from './duel.js?v=27'
-import {arena,range} from './master.js?v=31'
-import {extraction} from './rescue.js?v=31'
+import {arena,range} from './master.js?v=32'
+import {extraction} from './rescue.js?v=32'
 import {opening,entranceEnd} from './prologue.js?v=31'
-import {witness} from './witness.js?v=31'
+import {witness} from './witness.js?v=32'
 import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=27'
-import {evacuate} from './crowd.js?v=31'
-import {t,localize} from './locale.js?v=31'
+import {evacuate} from './crowd.js?v=32'
+import {t,localize} from './locale.js?v=32'
 import {view,cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=27'
 import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=27'
-import {environment} from './city.js?v=31'
+import {environment} from './city.js?v=32'
 import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=27'
 import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=27'
 import {phone} from './phone.js?v=27'
 import {hands,zombie} from './actors.js?v=27'
 import {ritual,layers,flashColors} from './ritual.js?v=27'
-import {syncSpeech,selectMusic,unlock,recoverAudio,toggleAudio,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=31'
+import {syncSpeech,selectMusic,unlock,recoverAudio,toggleAudio,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=32'
 import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=27'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const buttonTemplate=$('spells').querySelector('.spell')
@@ -606,7 +606,7 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=31'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=32'
 import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=27'
 import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=31'
 let route=null
@@ -640,7 +640,7 @@ function toStreet(ready=false,fourth=false){
  last=performance.now()
 }
 $('third').onclick=()=>toStreet()
-$('toUeno').onclick=()=>location.assign('?chapter=5&v=31')
+$('toUeno').onclick=()=>location.assign('?chapter=5&v=32')
 $('goOut').onclick=()=>{if(state==='avenueEnd')reset();else toStreet(false,route?.fourth)}
 function beginWave(){
  const p=route

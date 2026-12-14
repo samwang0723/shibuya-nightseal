@@ -1,6 +1,6 @@
 import {Vector3,Quaternion,Euler,Matrix4} from './lib/three.core.min.js'
 import {cabin} from './sequence.js?v=31'
-import {jaw} from './sound.js?v=31'
+import {jaw} from './sound.js?v=32'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
 import {locomotion} from './oda-motion.js?v=27'

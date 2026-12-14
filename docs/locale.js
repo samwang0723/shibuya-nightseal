@@ -190,7 +190,8 @@ export const strings={
 }
 export function voiceFile(key,lang){
  if(!languages.includes(lang)||!/^[a-zA-Z]+$/.test(key))throw Error('Unknown dialogue')
- return new URL('./voice/'+(lang==='ja'?'':lang+'/')+key+'.mp3?v=31',import.meta.url).href
+ const version=lang==='zh-Hant'&&['protect','brother','me','departed'].includes(key)?32:31
+ return new URL('./voice/'+(lang==='ja'?'':lang+'/')+key+'.mp3?v='+version,import.meta.url).href
 }
 export const initialLanguage=()=>{
  try{

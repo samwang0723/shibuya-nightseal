@@ -7,8 +7,9 @@ import onnxruntime as ort
 from misaki.zh import ZHG2P
 from scipy.signal import butter, sosfilt
 
+ort.disable_telemetry_events()
 HERE=Path(__file__).resolve().parent
-base=Path(sys.argv[1])
+models=Path(sys.argv[1])
 lang=sys.argv[2]
 zh=lang!='en'
 out=HERE.parents[1]/'docs/voice'/lang
@@ -26,11 +27,21 @@ cast={
  'child':('zf_xiaoyi','af_bella',1.1),
  'mother':('zf_xiaoyi','af_nicole',.935)
 }
+# Kokoro 1.1 has one vocabulary entry per compound final, and separate
+# symbols for the syllabic consonants. Keep the script in readable Zhuyin.
+satsuki_tw={'protect':1.125,'brother':.952,'me':.965,'departed':.985}
+finals={'ㄧㄡ':'又','ㄧㄝ':'ㄝ','ㄨㄟ':'为','ㄨㄚ':'穵','ㄨㄛ':'我','ㄨㄥ':'中','ㄧㄥ':'应','ㄧㄢ':'言'}
+def zhuyin(text):
+    for src,dest in finals.items():text=text.replace(src,dest)
+    text=re.sub(r'([ㄗㄘㄙ])(?=[1-5])',r'\1ㄭ',text)
+    return re.sub(r'([ㄓㄔㄕㄖ])(?=[1-5])',r'\1十',text)
+
 @lru_cache(None)
 def syllable(py):
     return ZHG2P.py2ipa(py).replace(chr(815),'')
 def phones(phrase):
-    if zh:phrase=re.sub('[a-zü]+[12345]',lambda m:syllable(m.group()),phrase)
+    if directed:phrase=zhuyin(phrase)
+    elif zh:phrase=re.sub('[a-zü]+[12345]',lambda m:syllable(m.group()),phrase)
     phrase=phrase.replace('...','…')
     assert not set(phrase)-vocab.keys(),(phrase,set(phrase)-vocab.keys())
     return [vocab[c] for c in phrase]
@@ -44,6 +55,10 @@ def generate(tokens,voice,speed):
 def take(key,actor,cut,pace,text):
     zhvoice,envoice,pitch=cast[actor]
     voice=zhvoice if zh else envoice
+    if directed:
+        voice='zf_001'
+        pace=satsuki_tw[key]
+        pitch=1.028 if key=='protect' else 1.
     if not zh and actor=='master':pitch=.92
     if lang=='zh-Hant':pace*=.965
     if key=='borrowed':pitch*=.96
@@ -91,19 +106,24 @@ def take(key,actor,cut,pace,text):
     print(key,actor,voice,*[round(n,3) for n in [seconds,cut,speed,tempo,loud+gain,peak+gain]],flush=True)
     assert .32<seconds<cut and np.isfinite(gain),key
 assert lang in ('zh-Hant','zh-Hans','en')
-vocab=json.loads((base/'conf.json').read_text())['vocab']
-data=[]
+groups={}
 for row in (HERE/'takes.txt').read_text().splitlines():
     if not row or row.startswith('#'):continue
     spec,tw,cn,en=map(str.strip,row.split('|'))
     key,actor,cut,pace=spec.split()
     if sys.argv[3:] and key not in sys.argv[3:]:continue
     text={'zh-Hant':tw,'zh-Hans':cn or tw,'en':en}[lang]
-    for p in text.split('~'):phones(p.strip())
-    data.append((key,actor,float(cut),float(pace),text))
+    use_zh11=lang=='zh-Hant' and actor=='satsuki'
+    groups.setdefault(use_zh11,[]).append((key,actor,float(cut),float(pace),text))
 opt=ort.SessionOptions()
 opt.intra_op_num_threads=2
 opt.enable_cpu_mem_arena=False
 opt.enable_mem_pattern=False
-session=ort.InferenceSession(str(base/'model_quantized.onnx'),opt)
-for args in data:take(*args)
+for directed,data in groups.items():
+    base=models/'v1.1-zh' if directed else models
+    vocab=json.loads((base/'conf.json').read_text())['vocab']
+    for *_,text in data:
+        for p in text.split('~'):phones(p.strip())
+    session=ort.InferenceSession(str(base/'model_quantized.onnx'),opt)
+    for args in data:take(*args)
+    del session

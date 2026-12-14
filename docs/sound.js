@@ -1,4 +1,4 @@
-import {language,voiceFile} from './locale.js?v=31'
+import {language,voiceFile} from './locale.js?v=32'
 import {cabin,departure,finishAt} from './sequence.js?v=31'
 import {createScore} from './score.js?v=31'
 let music=null,track=null

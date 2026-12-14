@@ -1,5 +1,5 @@
 // Audition another dub without changing the player's saved language.
-import {language,languages,strings,voiceFile} from '../locale.js?v=31'
+import {language,languages,strings,voiceFile} from '../locale.js?v=32'
 import {lines} from './lines.js?v=31'
 import {summons,flight} from '../sequence.js?v=31'
 const menu=document.getElementById('voiceLanguage')

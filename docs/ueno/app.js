@@ -1,11 +1,11 @@
 import {shrineMusic} from '../score.js?v=31'
-import {film,interior} from './film.js?v=31'
+import {film,interior} from './film.js?v=32'
 import {impact} from './hands.js?v=27'
 import {lines} from './lines.js?v=31'
-import {tr} from './copy.js?v=31'
+import {tr} from './copy.js?v=32'
 import {lessons} from './lesson.js?v=27'
-import {languages,localize,language} from '../locale.js?v=31'
-import {syncSpeech,selectMusic,unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=31'
+import {languages,localize,language} from '../locale.js?v=32'
+import {syncSpeech,selectMusic,unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=32'
 import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=27'
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
@@ -28,7 +28,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('[data-msg=photoCredits]').href='./ueno/credits.html?v=31'
+$('settings').querySelector('[data-msg=photoCredits]').href='./ueno/credits.html?v=32'
 $('reset').hidden=false
 $('quality').value=quality
 const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
@@ -146,7 +146,7 @@ function start(){
  enter(1)
 }
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=31')
+$('home').onclick=()=>location.assign('./?v=32')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
 $('fast').onclick=()=>{
  if(paused()||$('fast').hidden)return

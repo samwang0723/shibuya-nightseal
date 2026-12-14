@@ -16,15 +16,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) a
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     base='http://127.0.0.1:'+str(server.server_port)
-    p.goto(base+'/ueno/credits.html?v=31#voices')
+    p.goto(base+'/ueno/credits.html?v=32#voices')
     for lang in ['ja','en','zh-Hans','zh-Hant']:
         p.locator('#voiceLanguage').select_option(lang)
         p.wait_for_function("document.querySelectorAll('#tower audio').length===9")
         assert p.evaluate("document.querySelector('#tower audio').src").endswith('/voice/'+('' if lang=='ja' else lang+'/')+'callBack.mp3?v=31')
+        for key in ('protect','brother','me','departed'):
+            clip=p.locator('#train audio[src*="/'+key+'.mp3"]')
+            assert clip.get_attribute('src').endswith('/'+key+'.mp3?v='+('32' if lang=='zh-Hant' else '31'))
     p.route('**/boot.js*',lambda r:r.fulfill(body='',content_type='text/javascript'))
     p.route('**/sound.js*',lambda r:r.fulfill(body=(docs/'sound.js').read_text()+"""
 export async function check(takes){
- const {localize}=await import('./locale.js?v=31')
+ const {localize}=await import('./locale.js?v=32')
  unlock()
  const failures=[],langs=['zh-Hant','ja','en','zh-Hans','zh-Hant']
  say('brother')
@@ -52,14 +55,27 @@ export async function check(takes){
    if(!pcm.some(x=>Math.abs(x)>.07))failures.push([lang,id,'quiet'])
    say(id);await Promise.resolve()
    if(!line?.source||line.source.buffer!==buf)throw Error(id)
+   if(lang==='zh-Hant'&&['protect','brother','me','departed'].includes(id)){
+    // Sample the mouth driver at 30 fps through speech and the intervening breath.
+    let peak=0,gap=0,quiet=0
+    for(let t=0;t<buf.duration-.15;t+=1/30){
+     line.at=ac.currentTime-t
+     const open=jaw(id)
+     peak=Math.max(peak,open)
+     quiet=open<.02?quiet+1:0
+     gap=Math.max(gap,quiet)
+     if(jaw('reply'))throw Error('Yuta reacting to Satsuki')
+    }
+    if(peak<.25||(id==='brother'&&gap<6))failures.push([id,peak,gap])
+   }
    say(null)
   }
  }
  await ac.close()
  return failures
 }""",content_type='text/javascript'))
-    p.goto(base+'/?v=31')
-    result=p.evaluate("async takes=>(await import('./sound.js?v=31')).check(takes)",takes)
+    p.goto(base+'/?v=32')
+    result=p.evaluate("async takes=>(await import('./sound.js?v=32')).check(takes)",takes)
     print(len(takes)*4,'takes',result,errors)
     assert not result and not errors
     b.close()
