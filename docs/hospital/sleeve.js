@@ -1,6 +1,6 @@
 import {grid,CLOTH} from '../finish.js?v=27'
-import {atlas} from '../oda.js?v=33'
-import {ink} from './maps.js?v=34'
+import {atlas} from '../oda.js?v=36'
+import {ink} from './maps.js?v=36'
 import {extendHand} from './wrist.js?v=34'
 // Camera-local duplicate of Oda's actual hand rig. Mark follows the skin and shrinks as it clears.
 import {group,view,rod,box,light,PI,smooth} from '../engine.js?v=33'

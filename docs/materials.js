@@ -52,12 +52,12 @@ export const uenoArt=[...localArt,'grove','hero','bluebird','airliner']
 const escort=['officer','oda','lacquer','cast']
 uenoArt.push(...escort)
 const outsideGate=['karamon','bluebird','hero','officer','cast','abbot']
-export const hospitalArt=['ward','patient','coldcase','hero','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna','evacuees','infected-suited',...variants,...escort,'paving','keyaki','cement','neon','bars']
+export const hospitalArt=['ward','patient','coldcase','hero','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna','evacuees','infected-suited',...variants,...escort,'paving','keyaki','cement','bars']
 const zones={
  air:['hero','officer','cast','airliner','bluebird','aerial'],
- roof:['ward','bluebird','officer','hero','aerial','cement'],
- stair:['ward','lock','cast','officer','infected-suited','mudra',...variants,'thunder'],
- lab:['ward','patient','coldcase','cast','officer','hero','infected-suited',...variants,'mudra','thunder','kotodama','prajna'],
+ roof:['ward','bluebird','officer','hero','aerial','airliner','cement'],
+ stair:['lock','cast','officer','infected-suited','mudra',...variants,'thunder'],
+ lab:['patient','coldcase','cast','officer','hero','infected-suited',...variants,'mudra','thunder','kotodama','prajna'],
  dawn:['evacuees','paving','keyaki','infected-suited','infected-female','aerial']
 }
 const mobileZones=Object.fromEntries(Object.entries(zones).map(([k,v])=>[k,v.slice(0,6)]))

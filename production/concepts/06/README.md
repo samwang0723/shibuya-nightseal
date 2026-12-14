@@ -2,7 +2,7 @@
 
 [觀看約 23 秒的試模片](study/chapter06-model-test.mp4) · 960 × 536 · 每秒 18 格 · 無聲
 
-這組檔案供模型與鏡頭校對。正式遊戲仍使用原本的材質。四張原圖由圖像生成工具分別製作，檔案保留原始尺寸，尚未取得原生 4K 母版。
+這組檔案供模型與鏡頭校對。v36 依指定將這四張原圖套用至遊戲場景與小田手背。四張原圖由圖像生成工具分別製作，檔案保留原始尺寸，尚未取得原生 4K 母版。
 
 ## 研究室桌椅比例
 
@@ -49,4 +49,4 @@ PHONE=1 D=/tmp/hospital-mobile python3 tools/hospital/study.py lab,1
 python3 tools/hospital/study.py --reel
 ```
 
-正式素材需核對來源和尺寸，另行對準新構圖的門框、樓梯與研究室消失點。遊戲的素材載入器只會讀取已確認的母版，沒有指向此資料夾的路徑。
+正式版使用 [docs/art/hospital](../../../docs/art/hospital) 內的同尺寸副本。可在[實機分鏡](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=36)比對遊戲渲染畫面與原圖。

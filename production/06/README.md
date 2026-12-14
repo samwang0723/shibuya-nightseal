@@ -1,12 +1,13 @@
 # 東京綜合病院
 
-[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=35)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=35)
+[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=36)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=36)
 
 第五章結尾的小田使用機艙座標，男主登機時他已在遠側座位。第六章開場接續同一排座位。兩次手部特寫使用小田的手部骨架，第一次把黑印藏進袖下，第二次讓黑印隨光退去。
 
 ## 原始素材
 
-- 醫院的空間、折返梯、門片、欄杆、櫃台與燈光由 [scenery.js](../../docs/hospital/scenery.js) 建模。[atlas.js](../../tools/hospital/atlas.js) 在 4096 × 4096 畫布繪製各區 UV，輸出母版及 2048、1024 的縮圖。手機使用可交換的材質集合。
+- 停機坪沿用 [atlas.js](../../tools/hospital/atlas.js) 繪製的 4096 × 4096 圖集。屋頂門片、逃生梯與研究室的貼圖對位見 [sets.js](../../docs/hospital/sets.js)，手部黑印見 [sleeve.js](../../docs/hospital/sleeve.js)。
+- v36 依指定採用[四張重畫原圖](../concepts/06)，等尺寸複製至 [docs/art/hospital](../../docs/art/hospital)。三張場景各 1672 × 941，手背墨紋 1254 × 1254。此四張為本次例外，未放大，也未列入 4K 母版檢查。手機與軟體渲染將場景長邊縮至 1536 像素。
 - 疫苗箱 Emergency Medical Supply Case 和殭屍王 The Forsaken Patient 都以[建模設定圖](../concepts/06)交由 Meshy 7.5 製作。上傳的兩張圖各為 1672 × 941，僅用來指定造型。模型使用 Ultra 4K 與 4K 材質選項。兩份重建網格的 GLB 都有 4096 × 4096 底色圖與法線圖，金屬度及粗糙度合圖為 2048 × 2048。遊戲以原始底色圖匯出 WebP，光照法線取自變形後的幾何面。行動裝置使用 2048 的版本，基本載入為 1024。
 - 疫苗箱由 1,814,802 面減為 30,000 面。遊戲中的箱寬為 60 公分，依照模型等比例換算約高 27 公分、深 45 公分。箱底接觸 84 公分高的桌面，拿起時沿用同一模型。舊的 [Seven.blend](Seven.blend) 留作初版製作紀錄。
 - 殭屍王由 1,968,982 面減為 30,000 面。Mixamo 骨架共 52 個關節，綁定高度由 1.9 公尺等比例放大 1.57 倍，含頭冠約 2.98 公尺。Meshy 動作為 Walking、Running、Zombie_Scream、Attack、Charged_Ground_Slam、dying_backwards。每秒 30 格，從第 0 格開始計算。雙手重擊在第 32 格達到前伸極值，單臂砸地在第 55 格著地。兩段動作交替出現，在 7、14 和 20 秒分別結算，施法可中斷動作。打倒後播放向後倒下的動作。
@@ -18,6 +19,7 @@
 在專案根目錄執行。拍攝及手機檢查使用 Playwright Chromium，指定瀏覽器時設定 CHROME。D 可指定草稿與測試截圖的輸出目錄。
 
 ```sh
+sh tools/hospital/renderer.sh  # Zig 0.13
 python3 tools/hospital/atlas.py
 python3 tools/hospital/meshy.py /path/to/Nightseal-ZombieKing.glb /path/to/Nightseal-VaccineCase.glb
 python3 tools/hospital/dub.py
@@ -28,6 +30,26 @@ python3 tools/score/booklet.py
 node --test test.mjs
 python3 tools/check-art.py
 python3 tools/hospital/qa.py
+LANGUAGE=zh-Hant python3 tools/hospital/qa.py
+python3 tools/hospital/memory.py
 ```
 
-實機圖用遊戲引擎的 4K 模式在 3840 × 2160 直接渲染，等待該區貼圖切換後讀取畫面。分鏡頁省略答題與字幕介面。手機測試另外以 844 × 390 橫向版面和日文選單，快速推進鏡頭時鐘，操作答題、受擊、失敗重試和結局。
+實機圖用遊戲引擎的 4K 模式在 3840 × 2160 直接渲染，等待該區貼圖切換後讀取畫面。分鏡頁省略答題與字幕介面。手機測試以 844 × 390 橫向版面快速推進鏡頭時鐘，檢查觸控、鍵盤、答題、受擊、失敗重試和結局。
+
+## 兩波感染者與記憶體
+
+[研究室隊形](../../docs/hospital/ward.js)共用十個角色。每名感染者在該波有固定的模型與步態。擊倒前排時，後面的角色各自前進。第十名倒下後，第二波才從後門進入。樓梯和研究室共用這組模型。
+
+第六章在手機或 WebGL 下使用獨立的 scene.wasm，移除街道專用的緩衝區，初始線性記憶體由 384 MiB 改為 192 MiB。貼圖傳入渲染器後即釋放解碼圖。此容量與程序駐留記憶體不能相加。
+
+在 Linux 上用 Chromium、SwiftShader、iPhone 使用者代理字串、844 × 390 視窗與三倍像素密度量測。實際畫布為 1600 × 736。在切換材質並回收垃圾後，讀取渲染程序的 RSS。以下是 v35 與 v36 在相同 24 個取樣點的比較，包含重跑研究室兩波。測試只繪製指定鏡頭，未播放音效。數字不含獨立 GPU 程序，也無法代表 iPhone Safari 的峰值。
+
+| 取樣位置 | v35（MiB） | v36（MiB） |
+| --- | ---: | ---: |
+| 逃生梯 | 421.63 | 304.98 |
+| 研究室兩波 | 415.91–421.91 | 295.03–298.48 |
+| 殭屍王 | 416.98 | 295.91 |
+| 結局後回標題 | 402.67 | 268.96 |
+| 取樣最高值 | 434.17 | 306.12 |
+
+目前的 [memory.py](../../tools/hospital/memory.py) 另含兩個第二波入場鏡頭，並檢查可見人數與線性記憶體剩餘空間。

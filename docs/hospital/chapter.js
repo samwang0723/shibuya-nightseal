@@ -1,3 +1,5 @@
+import {flightSeconds,leadTime} from './path.js?v=36'
+import {groupSize,arrivalSeconds} from './ward.js?v=36'
 import {deck} from '../rules.js?v=27'
 import {lessons} from '../ueno/lesson.js?v=27'
 import {lines} from './lines.js?v=33'
@@ -5,7 +7,7 @@ export const spells=['seal','thunder','fire','word','diamond']
 export const isBattle=key=>['stairs','lab','king'].includes(key)
 export const interventions=[1,3,5]
 export const kingHP=6
-export const targetCount={stairs:7,lab:20,king:kingHP}
+export const targetCount={stairs:7,lab:2*groupSize,king:kingHP}
 export function wave(key){
  return {key,done:0,life:4,math:deck(24),lessons:lessons(),assists:0}
 }
@@ -38,18 +40,18 @@ export function confirm(w,spell,answer,assist=false){
 export const route=[
  ['title',Infinity],['ring',1.47],['hPick'],['hCall'],['hRoute'],['mark',4.07],['hAsk'],['hHide'],
  ['approach',4.98],['landing',5.75],['exit',4.95],['sprint',4.58],
- ['hDown'],['torch',2.43],
+ ['hDown'],['torch',2.43],['lead',leadTime],
  ...Array.from({length:8},(_,i)=>[
   ...(i<7?[[interventions.includes(i)?'cover':'stairs',interventions.includes(i)?2.09:Infinity,i]]:[]),
-  ['descend',i===7?2.59:3.31,i]
+  ['descend',flightSeconds(i),i]
  ]).flat(),
- ['hKnock'],['hPush'],['breach',3.57],['hSee'],['hLock'],['lab',Infinity],['rise',3.85],['hKing'],['king',Infinity],['fall',3.38],['collect',5.74],['hGrab'],
+ ['hKnock'],['hPush'],['breach',3.57],['hSee'],['hLock'],['lab',Infinity],['rush',arrivalSeconds],['lab',Infinity,1],['rise',3.85],['hKing'],['king',Infinity],['fall',3.38],['collect',5.74],['hGrab'],
  ['return',4.6],['board',8.33],['hShow'],['hTruth'],['hFirst'],['cure',5.74],['hClear'],['hRain'],['lift',4.75],['mist',8.47],['heal',6.2],['hHome'],['hSaved'],['hTogether'],['end',Infinity]
 ].map(([key,seconds,i=0])=>({key,seconds:seconds??lines[key].duration,i}))
 export function zone(key){
  if(['title','approach','landing','exit','sprint','return','board','lift'].includes(key))return 'roof'
- if(['hDown','torch','stairs','descend','cover'].includes(key))return 'stair'
- if(['hKnock','hPush','breach','hSee','hLock','lab','rise','hKing','king','fall','collect','hGrab'].includes(key))return 'lab'
+ if(['hDown','torch','lead','stairs','descend','cover'].includes(key))return 'stair'
+ if(['hKnock','hPush','breach','hSee','hLock','lab','rush','rise','hKing','king','fall','collect','hGrab'].includes(key))return 'lab'
  if(['heal','hHome','hSaved','hTogether','end'].includes(key))return 'dawn'
  return 'air'
 }

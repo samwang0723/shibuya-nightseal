@@ -26,11 +26,14 @@ export const accelerated=()=>!!gpu
 export const can=document.querySelector('#world')
 const surface=makeSurface(can,document.createElement('canvas'))
 export const {ctx,present}=surface
-const compiled=await WebAssembly.instantiate(await (await fetch('./city.wasm?v=18')).arrayBuffer())
+const hospital=new URLSearchParams(location.search).get('chapter')==='6'
+const compact=hospital&&(mobile||!!gpu)
+const binary=compact?'./hospital/scene.wasm?v=36':'./city.wasm?v=18'
+const compiled=await WebAssembly.instantiate(await (await fetch(binary)).arrayBuffer())
 // Reserve room for the third chapter after the new head and finger meshes.
 // Growing after creating the typed views would detach the live scene.
 const heap=compiled.instance.exports.memory
-const reserve=(mobile?384:464)*1024*1024-heap.buffer.byteLength
+const reserve=(compact?192:mobile?384:464)*1024*1024-heap.buffer.byteLength
 if(reserve>0)heap.grow(Math.ceil(reserve/65536))
 const api=compiled.instance.exports, memory=api.memory.buffer, matrix=new Float32Array(memory,api.matrix(),16)
 let base=api.heap(),nt=1,screen
@@ -45,17 +48,26 @@ let received=0
 const progress=document.getElementById('loadProgress')
 const districtArt=new Set(['roppongi','master','bluebird','aerial','airliner','neon','cement','bars','marche','karaoke','hakata'])
 import {uenoArt,hospitalArt} from './materials.js?v=33'
-const hospital=new URLSearchParams(location.search).get('chapter')==='6'
 const inUeno=new URLSearchParams(location.search).get('chapter')==='5'
 const artNames=hospital?hospitalArt:inUeno?uenoArt:['store','distance','mudra','thunder','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','lacquer','officer','sedan','hall',...districtArt]
 // Keep simultaneous image decode jobs bounded even when the cache is hot.
 const pendingArt=artNames.values()
+// Explicitly closable source images keep the hospital's mobile footprint
+// independent of the browser's decoded image retention heuristic.
+export async function loadImage(url){
+ if(hospital&&typeof createImageBitmap==='function'){
+  const response=await fetch(url)
+  if(!response.ok)throw Error('Missing art: '+url)
+  try{return await createImageBitmap(await response.blob())}catch{}
+ }
+ const image=new Image()
+ image.src=url
+ await image.decode()
+ return image
+}
 async function loadArt(){
  for(const name of pendingArt){
-  const img=new Image()
-  img.src='./art/'+name+'.webp?v=23'
-  await img.decode()
-  art[name]=img
+  art[name]=await loadImage('./art/'+name+'.webp?v=23')
   if(progress)progress.value=++received/artNames.length
  }
 }
@@ -305,7 +317,7 @@ export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stabl
   }
  }
  api.cabin(ride?ride.light:-1,ride?.red||0,ride?.beam||0,ride?.aimX||0,ride?.aimY||0,ride?.travelLight||0)
- const mayCache=stable&&w*h<=2100000
+ const mayCache=!compact&&stable&&w*h<=2100000
  const cached=mayCache&&key===cacheKey
  if(!cached&&!avenue)city.updateMatrixWorld()
  for(let i=indoors?1:0;i<2;i++){

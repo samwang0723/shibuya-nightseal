@@ -22,6 +22,7 @@ const text={
  timeout:['時間到了','时间到了','時間切れ','Time’s up'],
  finish:['第六章　完','第六章　完','第六章　完','Chapter 6 complete'],
  peace:['雨，終於停了。','雨，终于停了。','ようやく、雨がやんだ。','At last, the rain stopped.'],
- help:['選擇術式，點答案或按 1 至 4。小田會在樓梯支援三次。對付殭屍王，先用言靈補國字，再用金剛掌選注音，重複三輪。','选择术式，点答案或按 1 至 4。小田在楼梯支援三次。对付僵尸王，先用言灵补汉字，再用金刚掌选注音，重复三轮。','術を選び、答えをタップするか 1～4 を押す。階段では小田が三回援護。屍王には言霊で漢字を補い、金剛掌で注音を選ぶ。三回繰り返そう。','Pick a spell, then tap an answer or press 1–4. Oda covers three encounters on the stairs. Defeat the king with three pairs of Kotodama (characters) and Diamond Palm (Zhuyin).']
+ walk:['推搖桿或按住 W 下樓','推摇杆或按住 W 下楼','スティックか W で下りる','Push the stick or hold W to descend'],
+ help:['往上推搖桿或按住 W、↑ 下樓，放開停步。1～5 切換術式，點選答案或按 Z、X、C、V。小田支援三次。對殭屍王先用言靈，再用金剛掌。','向上推摇杆或按住 W、↑ 下楼，松开停步。1～5 切换术式，点击答案或按 Z、X、C、V。小田支援三次。对僵尸王先用言灵，再用金刚掌。','スティックを上に倒すか W・↑ で階段を下り、離すと停止。1～5 で術を選び、タップか Z X C V で解答。小田が三度援護する。屍王には言霊、金剛掌の順で。','Push the stick up or hold W or ↑ to descend. Release to stop. Select spells with 1–5. Tap answers or press Z X C V. Oda covers three encounters. Use Kotodama then Diamond Palm against the king.']
 }
 export const tr=k=>text[k]?.[languages.indexOf(language)]??common(k)

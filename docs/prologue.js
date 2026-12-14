@@ -175,20 +175,20 @@ function climb({s,blend,sit,hipHeight,turn,duck,lean,feet}){
  }
 }
 for(const bone of bones)bone.original=new Matrix4()
-export function boardHero(t,x,z){
+export function boardHero(t,x,z,exit){
  if(t==null){root.visible=false;return}
- const pose=boardingPose(t,true)
+ const pose=exit||boardingPose(t,true)
  const {s,run,blend,heading}=pose
  pose.incline=.125*smooth(run*6)*(1-blend)
- opening(true,(4*(frames-1)+1-4)/28.6*run,offset,pose)
+ opening(true,exit?t*1.43:(4*(frames-1)+1-4)/28.6*run,offset,pose)
  root.position.set(x+8.4+pose.x,pose.y,z-.2+pose.z)
  root.rotation.set(pose.incline,PI/2+heading-.12*smooth((t-cabin)/.93),0,'YXZ')
  shade.visible=s<.02
 }
 
-export function passenger(parent,t){
+export function passenger(parent,t,exit){
  if(root.parent!==parent)parent.add(root)
- boardHero(t,-8.4,.2)
+ boardHero(t,-8.4,.2,exit)
 }
 export function visitShrine(x,z,angle,t,walk=false,nod=0,metres=1,push=0){
  if(root.parent!==main)main.add(root)

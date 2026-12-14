@@ -21,17 +21,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
  ch=sys.argv[1];file=('ueno' if ch=='5' else 'hospital')+'/app.js'
  patch="""window.take=async(args)=>{
  let [scene,t,i=0]=args;"""+("const render=()=>film(scene,t,23+t,question());" if ch=='5' else "const render=()=>film(scene,t,24+t,i,scene==='king'?{progress:t/20}:{});")+"""
- render()
  if(location.search.includes('hd')){
- setQuality('4k')
+ if(typeof zone==='function')materials.hospital(zone(scene))
+ else render()
+ if(typeof quality==='undefined'||quality!=='4k')setQuality('4k')
  for(let j=0;j<1200&&!materials.ready;j++)await new Promise(r=>setTimeout(r,100))
  render()
  if(can.width!==3840||can.height!==2160||!materials.ready)throw Error('HD '+can.width+'x'+can.height+' '+materials.ready)
- }
+ }else render()
  return can.toDataURL('image/jpeg',.945).split(',')[1]
 }"""
  p.route('**/'+file+'*',lambda r:r.fulfill(body=Path(file).read_text().replace('requestAnimationFrame(frame)','void 0')+'\n'+patch,content_type='application/javascript'))
- p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter='+ch+'&v=35'+('&hd' if os.getenv('HD') else ''),wait_until='domcontentloaded',timeout=180000)
+ p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter='+ch+'&v=36'+('&hd' if os.getenv('HD') else ''),wait_until='domcontentloaded',timeout=180000)
  p.wait_for_function('!!window.take',timeout=160000)
  for arg in sys.argv[2:]:
   name,*nums=arg.split(',')

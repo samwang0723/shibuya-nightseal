@@ -17,6 +17,7 @@ __attribute__((export_name("cabin"))) void cabin(float l,float r,float b,float x
 }
 // Reuse static geometry in both passes whenever the camera has not moved.
 // Leave water, actors, transparent shadows and spells live in every frame.
+#ifndef HOSPITAL
 static U backColor[2650000];
 static float backDepth[2650000];
 __attribute__((export_name("cache"))) void cache(int save){
@@ -30,6 +31,7 @@ __attribute__((export_name("cache"))) void cache(int save){
     __builtin_memcpy(zbuf,backDepth+i,len);
   }
 }
+#endif
 static float absf(float a){return __builtin_fabsf(a);}
 static float min(float a,float b){return a<b?a:b;}
 static float max(float a,float b){return a>b?a:b;}
@@ -55,7 +57,9 @@ __attribute__((export_name("begin"))) void begin(int w,int h,float f,float time,
   pass=p;W=w;H=h;T=time;F=f;haze=fog;
   cw=p==0?w/2:w;ch=p==0?h/2:h;if(!p)F*=.5f;
   buf=p==0?refl:scene;
+#ifndef HOSPITAL
   if(cached&&W*H<=2100000){cache(0);return;}
+#endif
   __builtin_memset(zbuf,0,cw*ch*sizeof(float));
   if(p!=2)for(int i=0;i<cw*ch;i++)buf[i]=0xff33200f;
 }
@@ -64,11 +68,18 @@ __attribute__((export_name("begin"))) void begin(int w,int h,float f,float time,
 typedef unsigned short Packed;
 typedef struct {Packed* pix;int w,h;} Detail;
 static Detail detail[512];
-static Packed large[4096*4096],normal[5][4096*2732];
+static Packed large[4096*4096];
+#ifndef HOSPITAL
+static Packed normal[5][4096*2732];
+#endif
 static B stripe[4096*128*4];
 __attribute__((export_name("stripe"))) B* transfer(){return stripe;}
 __attribute__((export_name("material"))) Packed* material(int slot){
+#ifdef HOSPITAL
+ return large;
+#else
  return slot?normal[slot-1]:large;
+#endif
 }
 __attribute__((export_name("linkHD"))) void linkHD(int id,int slot,int w,int h){
  detail[id]=(Detail){slot<0?0:material(slot),w,h};

@@ -8,9 +8,11 @@
 
 ## 第六章・東京綜合病院
 
-[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=35)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=35)　[製作紀錄](production/06/README.md)
+[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=36)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=36)　[製作紀錄](production/06/README.md)
 
-從上野起飛後，小田接到醫院來電。兩人沿停電的逃生梯下四層，在中央研究室尋找疫苗。小田會支援三次。殭屍王舉手時，答對就能打斷攻擊。先以言靈補國字，再以金剛掌選出注音。
+從上野起飛後，小田接到醫院來電。跟在小田身後下四層逃生梯。手機往上推左方搖桿，電腦按住 W 或 ↑ 前進，按住 Shift 加速。放開就停步。七次遭遇中，小田會支援三次。
+
+研究室有兩波感染者，每波十名。第一波全倒下後，第二波從後門走進來。按 1 到 5 切換術式，用 Z、X、C、V 或數字鍵盤 1 到 4 答題，也可以直接點選。殭屍王舉手時，答對就能打斷攻擊。先以言靈補國字，再以金剛掌選出注音。
 
 ## 原聲帶與配音
 

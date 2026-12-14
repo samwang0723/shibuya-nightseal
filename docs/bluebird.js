@@ -64,6 +64,10 @@ function lining(hull,door,room,trim){
    box(room,.432,1.217,lane+j*.221,.546,.044,.113,0x727579)
   }
  }
+ // Fixed starboard door. The source hull has an unfinished grey grid
+ // on this side. Use the same painted outer atlas with its lettering upright.
+ box(hull,1.301,2.145,0,.034,2.072,2.353,0x162431)
+ xy(hull,1.321,2.145,0,2.294,2.014,trim,0xc4c0bd,U,skin)
  // The full sliding panel has separate outer paint, glazing and trim.
  box(door,-1.399,2.145,0,.085,2.039,2.312,0x15212d)
  xy(door,-1.443,2.145,0,2.267,1.997,trim,0xc4c0bd,-U,skin)

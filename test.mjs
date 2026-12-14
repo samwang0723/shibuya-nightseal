@@ -1722,3 +1722,86 @@ test('hospital: both Meshy impact frames coincide with one damage event per swin
   assert.equal(w.life,1)
  }
 })
+
+import {leave,flightSeconds,stairFrame,leadTime} from './docs/hospital/path.js'
+import {groupSize,formation,arrivalSeconds} from './docs/hospital/ward.js'
+
+test('hospital: the four published repaints match the reviewed sources byte for byte',()=>{
+ for(const key of ['roof','stair','lab','ink']){
+  const raw=readFileSync('production/concepts/06/'+key+'.png')
+  const file=readFileSync('docs/art/hospital/'+key+'.png')
+  assert(file.equals(raw),key)
+  assert.deepEqual([file.readUInt32BE(16),file.readUInt32BE(20)],key==='ink'?[1254,1254]:[1672,941])
+ }
+})
+test('hospital: both passengers face their direction of travel and reach each tread on exit',()=>{
+ for(const hero of [true,false]){
+  let prev=leave(0,hero)
+  const contacts=new Set()
+  for(let tick=1;tick<=495;tick++){
+   const pose=leave(tick/100,hero),{x,y,z,heading,feet}=pose
+   assert(x<=prev.x+1e-7 && y<=prev.y+1e-7 && y>=-1e-7)
+   assert(pose.hipHeight>.31)
+   const yaw=Math.PI/2+heading
+   const along=(x-prev.x)*Math.sin(yaw)+(z-prev.z)*Math.cos(yaw)
+   assert(along>-.00001)
+   for(const [i,[edge,level]] of steps.entries()){
+    if(feet.some(f=>Math.abs(x-f.ahead-edge)<.01&&Math.abs(y+f.up-level)<.01))contacts.add(i)
+   }
+   prev=pose
+  }
+  assert.equal(contacts.size,2)
+  assert(Math.abs(prev.y)<1e-7)
+  assert(Math.abs(prev.x-(hero?-7.14:-5.96))<1e-7)
+ }
+})
+test('hospital: camera and partner remain a continuous pair through eight flights and seven turns',()=>{
+ let last
+ for(let i=0;i<8;i++){
+  const start=i?0:-leadTime
+  for(let n=0;n<=360;n++){
+   const p=stairFrame(i,start+(flightSeconds(i)-start)*n/360)
+   const {lead,camera,heading}=p
+   assert(Math.abs(lead.x)<2.12&&Math.abs(lead.z)<4.24)
+   const dx=lead.x-camera.x,dz=lead.z-camera.z
+   const forward=-Math.sin(heading)*dx-Math.cos(heading)*dz
+   assert(forward>1.49)
+   assert(Math.abs(dx*Math.cos(heading)-dz*Math.sin(heading))<.6*forward)
+   if(last)for(const k of ['lead','camera']){
+    const a=last[k],b=p[k]
+    assert(b.y<=a.y+.00001)
+    assert(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<.06)
+   }
+   last=p
+  }
+ }
+ assert.equal(last.camera.y,-13.6)
+})
+test('hospital: exactly two groups of ten with no model or position swaps after a hit',()=>{
+ const keys=hospital.route.map(a=>a.key)
+ assert.equal(groupSize,10)
+ assert.deepEqual(keys.slice(keys.indexOf('lab'),keys.indexOf('rise')),['lab','rush','lab'])
+ assert.equal(hospital.route.find(a=>a.key==='rush').seconds,arrivalSeconds)
+ assert(formation(10,0,0,0).every(e=>e.z < -10.64 && Math.abs(e.x)>1.43))
+ for(let n=0;n<20;n++){
+  const actors=formation(n)
+  assert.equal(actors.length,10-n%10)
+  assert.equal(new Set(actors.map(e=>e.slot)).size,actors.length)
+  assert.equal(actors.filter(e=>e.front).length,1)
+  if(actors.length===1)continue
+  const survivors=formation(n,2.15,.9).slice(1),after=formation(n+1)
+  for(const [j,{slot,x,z}] of survivors.entries()){
+   assert.equal(after[j].slot,slot)
+   assert(Math.hypot(after[j].x-x,after[j].z-z)<.00001)
+  }
+ }
+ assert.equal(formation(20).length,0)
+})
+test('hospital: compact renderer has one staging buffer, UHD fallback and room for the loaded scene',async()=>{
+ const {instance:{exports:r}}=await WebAssembly.instantiate(readFileSync('docs/hospital/scene.wasm'))
+ assert.equal(r.memory.buffer.byteLength,192*1024*1024)
+ assert(r.heap()+60*1024*1024<r.memory.buffer.byteLength)
+ assert(r.frame()+4*3840*2160<=r.heap())
+ assert(r.material(0)+2*4096**2<=r.heap())
+ assert.equal(typeof r.draw,'function')
+})

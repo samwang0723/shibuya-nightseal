@@ -5,7 +5,7 @@ import {jaw} from './sound.js?v=32'
 // The platform signs continue to use the station artwork.
 import {locomotion} from './oda-motion.js?v=27'
 import {rig,wrist} from './cast-rig.js?v=31'
-import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=27'
+import {group,xy,flat,glow,tex,art,box,rod,light,PI,lerp,smooth} from './engine.js?v=27'
 import {partnerFrame,shots,release,gait,bendLeg,ground} from './avenue-path.js?v=31'
 import {surfaceMesh} from './surface-mesh.js?v=27'
 const {sin,cos,abs,max,exp}=Math
@@ -39,6 +39,33 @@ function support(chest,leg,weight){
  elbow.quaternion.slerp(a.invert().multiply(e),weight)
  hand.quaternion.slerp(torso.multiply(e).invert().multiply(palm),weight)
 }
+// Lift the receiver in an arc clear of the lapel. Solve for a point
+// relative to the ear so breathing and turning carry the phone with them.
+function listen(leg,head,k){
+ const {arm,elbow,hand,fingers}=leg
+ const arc=sin(k*PI)
+ const wrist=new Vector3(.117,-.042,.111).applyQuaternion(head.quaternion).add(head.position)
+ wrist.lerp(new Vector3(.17,.075,.23),1-k)
+ wrist.z+=.168*arc
+ wrist.x+=.081*arc
+ const axis=wrist.sub(arm.position)
+ const u=-elbow.position.y,v=-hand.position.y,d=Math.min(axis.length(),u+v-.0005)
+ axis.normalize()
+ const a=(u*u-v*v+d*d)/(2*d)
+ const pole=new Vector3(.53,-1,.14)
+ pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+ const upper=pole.multiplyScalar(Math.sqrt(Math.max(0,u*u-a*a))).addScaledVector(axis,a)
+ const lower=axis.multiplyScalar(d).sub(upper)
+ const qa=new Quaternion().setFromUnitVectors(down,upper.normalize())
+ const qb=new Quaternion().setFromUnitVectors(down,lower.normalize())
+ const grip=new Quaternion().setFromEuler(new Euler(0,PI/2,PI-.60,'YXZ'))
+ grip.premultiply(head.quaternion)
+ grip.slerp(new Quaternion().setFromEuler(new Euler(-1.15,1.1,1.62,'YXZ')),1-k)
+ arm.quaternion.copy(qa)
+ elbow.quaternion.copy(qa.invert().multiply(qb))
+ hand.quaternion.copy(qb.invert().multiply(grip))
+ fingers(.24)
+}
 export function officer(parent){
  const body=group(parent),hip=group(body),chest=group(hip),head=group(chest,0,.63828,-.01484)
  const limbs=[]
@@ -55,9 +82,12 @@ export function officer(parent){
  }
  const {perform,suit}=rig(data,albedo,hip,chest,head,limbs,true)
  const clip=locomotion(data,hip,limbs)
- const receiver=group(limbs[1].hand,-.012,-.094,.012)
- box(receiver,0,0,0,.018,.168,.081,0x101323)
- box(receiver,.011,.02,0,.004,.095,.066,0x307587)
+ const receiver=group(limbs[1].hand,-.004,-.098,-.027)
+ box(receiver,0,0,0,.086,.176,.014,0x54606a)
+ box(receiver,0,0,.002,.083,.173,.014,0x0b1723)
+ box(receiver,0,0,-.008,.081,.17,.002,0x265566)
+ box(receiver,.043,.022,0,.003,.034,.005,0x95a4b6)
+ for(const y of [-.071,-.051])rod(receiver,[.028,y,.009],[.028,y,.012],.008,0x273143,16)
  receiver.visible=false
  const prop=group(limbs[0].hand,0,-.067,.035)
  // Wet lacquer and soft highlights, then the three additive effects from
@@ -164,14 +194,15 @@ export function officer(parent){
   receiver.visible=false
   if(path?.blocking){
    const {x,z,y=0,yaw=PI,stride=0,push=0,watch=0,assist=0,crouch=0}=path
-   const beat=sin(11*time),breath=sin(time*2.46)
+   const {guard=false,phase=0,slope=0}=path
+   const beat=guard?sin(phase*PI/.42):sin(11*time),breath=sin(time*2.46)
    body.position.set(x,y,z);body.rotation.y=yaw
-   clip.sample(0,time,stride,0,0)
+   clip.sample(0,time,guard?0:stride,0,0)
    hip.position.set(.012*stride*beat,.951+.024*stride*Math.abs(beat)-.16*crouch,0)
    hip.rotation.set(0,0,0);chest.rotation.set(.08+.174*stride+.19*push+.31*crouch,.11*beat*stride,.018*breath)
    chest.scale.set(1,1+.007*breath,1)
    head.rotation.set(.17*watch-.085*stride,-.08+.082*breath,-.03*watch)
-   prop.visible=assist>0;contact.visible=true;contact.position.set(0,.012,0)
+   prop.visible=guard||assist>0;contact.visible=true;contact.position.set(0,.012,0)
    flare.opacity=spark.opacity=streak.opacity=spill.opacity=assist
    smoke.opacity=0
    for(const leg of limbs){
@@ -182,15 +213,26 @@ export function officer(parent){
     arm.rotation.set(-.15+.68*k-1.36*press-1.1*assist,-side*.09,side*(.114+.12*watch))
     elbow.rotation.set(-.28-.85*stride-.86*watch,-.18*side,0)
     hand.rotation.set(1.31*press,.11*side,0)
-    leg.shade.visible=false;fingers(press?.075:.36+.29*stride)
+    if(guard){
+     // Lower body follows the treads. Do not let the running clip override
+     // the held upper-body pose while the player moves or waits.
+     const ahead=.203*k,high=.105*max(0,side*cos(phase*PI/.42))*stride
+     const [a,b,c]=bendLeg(ahead,.751+slope*ahead-high,.06*high,.4351,.367)
+     thigh.rotation.set(a,0,.082*side);shin.rotation.x=b;foot.rotation.x=c
+     arm.rotation.set(-1.15-.14*assist-.21*stride-.095,-.34*side,-.154*side)
+     elbow.rotation.set(-.44,-.28*side,-.09*side)
+     hand.rotation.set(-.085,.2*side,0)
+    }
+    leg.shade.visible=false;fingers(guard?.94:press?.075:.36+.29*stride)
    }
    perform(.67*jaw('hDown','hPush','hLock'),.54,exp(-(((time%3.45-2)/.08)**2)))
    suit(0,0,0,clip);return body.position
   }
   if(path){
-   const board=follow(path,time)
+   const base=follow(path,time),board=path.exit||base
    if(path.escape!=null){
     const t=path.escape,{s,y,turn,sit,lean,duck,feet,blend}=board
+    if(path.exit)clip.sample(0,time,1-blend,0,0)
     if(path.local){
      body.position.set(board.x,0,board.z)
      body.rotation.y=PI/2+board.heading
@@ -221,11 +263,11 @@ export function officer(parent){
      if(path.local){
       const k=path.call||0
       if(side>0&&k){
-       leg.arm.rotation.set(-.35*k-.35,-.26,.09)
-       leg.elbow.rotation.set(-.43-2.09*k,.11,-.29)
-       leg.hand.rotation.set(-.11,-.13,.12)
-       leg.fingers(.67)
-       receiver.visible=k>.15
+       chest.rotation.y*=1-.74*k
+       head.rotation.y=lerp(head.rotation.y,-.07+.022*sin(1.54*time),k)
+       head.rotation.z=-.071*k
+       listen(leg,head,k)
+       receiver.visible=true
       }
       if(path.look)head.rotation.x+=path.look
      }

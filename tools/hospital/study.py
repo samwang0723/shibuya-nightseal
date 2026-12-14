@@ -15,10 +15,10 @@ DOCS = ROOT / 'docs'
 OUT = Path(os.getenv('D', ART / 'study')).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 VIEW = """
-import {film} from './hospital/film.js?v=35'
+import {film} from './hospital/film.js?v=36'
 import {cam,can,main,group,paint,present,dims} from './engine.js?v=33'
-import {officer} from './oda.js?v=33'
-import {visitShrine} from './prologue.js?v=33'
+import {officer} from './oda.js?v=36'
+import {visitShrine} from './prologue.js?v=36'
 import {heroMetres} from './sequence.js?v=31'
 let partner,pose
 // Keep the two scale references in this viewer only. Their rig scale is
@@ -41,20 +41,6 @@ window.snap=([shot,t,i])=>{
  return can.toDataURL('image/jpeg',.94).split(',')[1]
 }
 """
-# Separate art provider, limited to this loopback camera. The public chapter
-# never imports this module and never receives the concept files.
-SAMPLES = """
-import {material} from './maps.js?source'
-async function load(key){
- const img=new Image()
- img.src='./'+key+'.png'
- await img.decode()
- return material(img,key)
-}
-export const ink=await load('ink'),roofArt=await load('roof')
-export const stairsArt=await load('stair'),labArt=await load('lab')
-export const setsReady=true
-"""
 class Camera(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -63,14 +49,10 @@ class Camera(SimpleHTTPRequestHandler):
         url = self.path.split('?')[0]
         if url == '/':
             page = (DOCS / 'index.html').read_text()
-            assert 'boot.js?v=35' in page
-            return self.send('text/html', page.replace('boot.js?v=35','viewer.js').encode())
+            assert 'boot.js?v=36' in page
+            return self.send('text/html', page.replace('boot.js?v=36','viewer.js').encode())
         if url == '/viewer.js':
             return self.send('application/javascript', VIEW.encode())
-        if self.path == '/hospital/maps.js?v=34':
-            return self.send('application/javascript', SAMPLES.encode())
-        if url in ('/ink.png', '/roof.png', '/stair.png', '/lab.png'):
-            return self.send('image/png', (ART / url[1:]).read_bytes())
         return super().do_GET()
 
     def send(self, mime, data):
