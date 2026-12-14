@@ -7,6 +7,7 @@ import {surfaceMesh} from './surface-mesh.js?v=27'
 import {pendulum} from './pendulum.js?v=27'
 import {threshold,doorZ,drop} from './path.js?v=27'
 import {womanAt} from './crossing.js?v=27'
+import {jaw} from './sound.js?v=30'
 import {makeYuta} from './yuta.js?v=27'
 const {sin,cos,abs,max}=Math
 const site=group(undefined,threshold+1.54,.097-drop,doorZ-womanAt)
@@ -15,7 +16,7 @@ function shadow(parent,x,z,w,h){
  o.opacity=.94
  return o
 }
-import {seats} from './arrival.js?v=29'
+import {seats} from './arrival.js?v=30'
 const yuta=makeYuta(site,shadow)
 const root=group(site),hips=group(root),back=group(hips),head=group(back,0,.578,-.009)
 const castShadow=shadow(root,0,.018,1.42,1.75)
@@ -98,8 +99,8 @@ export function witness(ride,pose,time){
   clutch(lerp(lerp(curl,.02,lunge),.98,Math.min(1,contact+.37*recoil)),(1-fall)*smooth((lunge-.07)/.39))
  }
  face.gain=.96+glare*.09+.064*recoil+.031*breath
- const voice=pose?.speaking||0
- perform(.16*lunge+.12*walk+.24*recoil+.045*(1+breath)+voice*(.125+.078*sin(time*21)+.065*sin(time*13)),
+ const voice=jaw('protect','brother','me','departed')
+ perform(.16*lunge+.12*walk+.24*recoil+.045*(1+breath)+voice*.44,
    .5*walk+.94*lunge+.18*recoil,(1-lunge)*max(0,1-abs((time%4.16)-1.7)*12))
  suit(.97*lash+delayed+.054*breath,tail+.18*step+.14*lunge,glare)
 }

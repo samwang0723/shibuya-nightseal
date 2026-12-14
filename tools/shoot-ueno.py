@@ -11,7 +11,7 @@ shots={
     'landing':['arrive',4.03,False],
     'depart':['depart',5.6,False],
     'abbot':['uKnock',3.74,False],
-    'yuta':['uWhich',1.8,False],
+    'hero':['uWhich',1.8,False],
     'court':['uWord',2.3,False],
     'ink':['cast',.75,False],
     'kotodama':['cast',1.48,False],
@@ -21,7 +21,7 @@ shots={
     'palms':['hands',0,True],
 }
 script="""
-import {film} from './ueno/film.js?v=29'
+import {film} from './ueno/film.js?v=30'
 import {gesture} from './ueno/hands.js?v=27'
 import {view,city,main,cam,xy,paint,present,materials,can,accelerated,setQuality} from './engine.js?v=27'
 const css=document.createElement('link')

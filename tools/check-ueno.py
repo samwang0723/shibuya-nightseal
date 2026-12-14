@@ -13,7 +13,7 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
-url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=29'
+url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=30'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page=browser.new_page(viewport=dict(width=844,height=390),is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)')
@@ -67,7 +67,8 @@ window.advanceBy=(dt,render=true)=>{
     tap('[data-lang=ja]')
     step(3)
     assert page.evaluate('probe()[0]')=='uWhich'
-    snap('yuta')
+    assert page.locator('#subtitle small').inner_text()=='主人公'
+    snap('hero')
     for i in range(7):
         print(step(10,False)[0],end=' ')
     step(3);snap('word')

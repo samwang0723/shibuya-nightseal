@@ -1,4 +1,4 @@
-@font-face{font-family:Ueno;src:url(../fonts/Iansui-ueno.woff2?v=26) format('woff2');font-display:swap}
+@font-face{font-family:Ueno;src:url(../fonts/Iansui-ueno.woff2?v=30) format('woff2');font-display:swap}
 :root{--serif:Ueno,Iansui,"WenKai Extra",serif}
 body[data-mode=ueno] :is(#brief,#place,.status,#spells,#stick,#hints,.guideText){display:none!important}
 #hud{justify-content:flex-end}

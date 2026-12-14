@@ -233,8 +233,12 @@ export function cue(name,n=0){
 
 // One spoken line at a time. Pause keeps the playhead. A pending decode
 // belongs to its line and cannot start after skip, retry or reset.
-// Measured after MP3 encoding. Match the new cast to Yuta at about -19 LUFS.
+// Measured after MP3 encoding. Match the new cast at about -19 LUFS.
 const speechTrimDb={
+ brother:1.8,close:2.7,departed:0.3,heroReply:2.6,knuckles:0.1,light:4.6,
+ me:0.4,protect:0.4,radioEcho:0.4,reply:0.4,sister:0.4,strange:1.4,
+ uFind:0.4,uMine:0.5,uName:1.1,uPulse:5.9,uReply:1.0,uWhich:0.2,
+
  rescue:3.8,rest:1.7,check:1.5,follow:3.8,hide:2.7,knees:2.9,keepup:.4,
  airlift:2.5,odaAsk:1.2,odaRadio:2,uPilot:.9,uCall:3.4,
  uKnock:-.9,uVoice:1.5,uScar:.8,uGate:-.6,uWord:1.1,uBind:1.1,uSound:.6,uPalm:1,uReturn:1.1
@@ -244,7 +248,7 @@ let line=null,voiceBus
 function loadVoice(key){
  if(!voices.has(key)){
   const ctx=ac
-  voices.set(key,fetch('./voice/'+key+'.mp3?v=29').then(r=>{
+  voices.set(key,fetch('./voice/'+key+'.mp3?v=30').then(r=>{
    if(!r.ok)throw Error(key)
    return r.arrayBuffer()
   }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{voices.delete(key);return null}))

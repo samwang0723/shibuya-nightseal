@@ -15,8 +15,6 @@ lines={
  'masterWhisper':('jm_kumo',.84,.87,'返事をするな。'),
  'masterTrap':('jm_kumo',.94,.87,'渋谷へ来いと、ささやいたのは。'),
  'masterReveal':('jm_kumo',.74,.77,'わたしだ。'),
- 'heroReply':('jm_kumo',.95,1.0,'してない。','あんたは？'),
- 'radioEcho':('jm_kumo',.91,1.0,'きこえてるよ。')
 }
 for name,(voice,speed,pitch,*phrases) in lines.items():
  if len(sys.argv)>2 and name not in sys.argv[2:]: continue
@@ -33,14 +31,11 @@ for name,(voice,speed,pitch,*phrases) in lines.items():
   y=np.r_[y,a]
  y=np.r_[y,np.zeros(6100)]
  y=sosfilt(butter(2,82,fs=24000,btype='highpass',output='sos'),y)
- if name=='radioEcho':
-  y=sosfilt(butter(2,[300,3800],fs=24000,btype='bandpass',output='sos'),y)
-  y=np.tanh(3.5*y)
- if name.startswith('master') or name=='radioEcho':
+ if name.startswith('master'):
   original=y.copy()
   for t,a in [(.044,.145),(.078,.081),(.121,.064),(.17,.069),(.259,.056),(.337,.041),(.454,.026)]:
    v=int(24000*t);y[v:]+=a*original[:-v]
-  if name in {'masterReveal','radioEcho'}:
+  if name=='masterReveal':
    for ratio,shift,level in [(.94,.056,.119),(1.02,.082,.102)]:
     y+=np.interp((np.arange(len(y))-int(24000*shift))*ratio,np.arange(len(y)),original,left=0,right=0)*level
  y=np.tanh(y*(.14/np.sqrt(np.mean(y**2))))*.92

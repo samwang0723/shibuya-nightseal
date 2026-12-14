@@ -22,7 +22,7 @@ export const lines={
  },
  "uWhich": {
   "actor": "hero",
-  "duration": 4.46,
+  "duration": 4.05,
   "text": [
    "兩聲木魚……還有一聲，是從我胸口傳來的。",
    "两声木鱼……还有一声，是从我胸口传来的。",
@@ -42,7 +42,7 @@ export const lines={
  },
  "uMine": {
   "actor": "hero",
-  "duration": 4.84,
+  "duration": 4.32,
   "text": [
    "我的。剛才在直升機上，它還替我回答了。",
    "我的。刚才在直升机上，它还替我回答了。",
@@ -62,7 +62,7 @@ export const lines={
  },
  "uFind": {
   "actor": "hero",
-  "duration": 4.87,
+  "duration": 5.11,
   "text": [
    "那天他說「別答」。後面還有一個字？",
    "那天他说“别答”。后面还有一个字？",
@@ -102,7 +102,7 @@ export const lines={
  },
  "uPulse": {
   "actor": "hero",
-  "duration": 3.12,
+  "duration": 3.24,
   "text": [
    "聲音停了……怎麼還在敲？",
    "声音停了……怎么还在敲？",
@@ -132,7 +132,7 @@ export const lines={
  },
  "uName": {
   "actor": "hero",
-  "duration": 3.16,
+  "duration": 4.24,
   "text": [
    "掌心裡浮出一個字……「回」。",
    "掌心里浮出一个字……“回”。",
@@ -162,7 +162,7 @@ export const lines={
  },
  "uReply": {
   "actor": "hero",
-  "duration": 4.12,
+  "duration": 4.27,
   "text": [
    "小田，開門吧。這次是我自己說的。",
    "小田，开门吧。这次是我自己说的。",

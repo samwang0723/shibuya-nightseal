@@ -4,7 +4,7 @@ const words={
  shrine:['上野東照宮','上野东照宫','上野東照宮','Ueno Tōshō-gū'],
  enter:['降落上野','降落上野','上野に降りる','Land in Ueno'],
  finish:['第五章　完','第五章　完','第五章　完','Chapter 5 complete'],
- hero:['優太','优太','優太','Yuta'],
+ hero:['男主','男主','主人公','Protagonist'],
  abbot:['住持','住持','住職','Abbot'],
  oda:['小田・無線電','小田・无线电','小田・無線','Oda · Radio'],
  word:['言靈','言灵','言霊','Kotodama'],

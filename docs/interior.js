@@ -1,4 +1,4 @@
-import {lastTrain} from './car.js?v=29'
+import {lastTrain} from './car.js?v=30'
 import {reletter,art,tex,xy,group,light,box,rod,PI,train,glow,store} from './engine.js?v=27'
 import {strings} from './locale.js?v=27'
 import {doorX,doorZ,landing,steps,tread,rise,bottom,drop,gate,span} from './path.js?v=27'
