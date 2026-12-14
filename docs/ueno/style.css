@@ -7,7 +7,7 @@ body[data-mode=ueno] :is(#brief,#place,.status,#spells,#stick,#hints,.guideText)
 #scene{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;font-weight:400;text-shadow:0 2px 6px #010307,0 0 18px #000}
 #scene button{pointer-events:auto}
 #scene:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#010307d9,transparent 32%);z-index:-1}
-#scene[data-state=cast]:before{display:none}
+#scene:is([data-state=cast],[data-state=trial]):before{display:none}
 #heading{position:absolute;bottom:8vh;left:max(6vw,var(--left));text-align:left}
 #heading h1{font-size:clamp(30px,7.6vh,76px);letter-spacing:.14em;margin:0 0 .4em;line-height:1.24}
 #heading small,#closing small{font-size:clamp(15px,2.55vh,26px);color:#ffe0a0;letter-spacing:.22em;display:flex;align-items:center;gap:1em}
@@ -26,7 +26,7 @@ body[data-mode=ueno] :is(#brief,#place,.status,#spells,#stick,#hints,.guideText)
 #advance{right:var(--right)}
 #advance:after{content:'  ›';color:#edc77e}
 #fast{left:var(--left);opacity:.87}
-#scene #quizPanel{--ink:#9ffbc1;display:grid;position:relative;width:100%;padding:1.75vh var(--right) max(3.6vh,env(safe-area-inset-bottom)) var(--left);justify-items:center;gap:1.1vh;background:linear-gradient(transparent,#040b11e0 35%,#02080ebd)}
+#scene #quizPanel{--ink:#9ffbc1;display:grid;position:relative;width:100%;padding:1.75vh var(--right) max(3.6vh,env(safe-area-inset-bottom)) var(--left);justify-items:center;gap:1.1vh;background:radial-gradient(ellipse 47% 114% at 50% 70%,#02080ef5 34%,#040b11ac 61%,transparent 95%)}
 #scene #quizPanel.gold{--ink:#ffda82}
 #training{position:fixed;top:var(--pad);left:var(--left);display:flex;align-items:center;gap:.68em;color:var(--ink);font-size:clamp(16px,2.76vh,26px);background:linear-gradient(90deg,#04090ee6,#08162287,transparent);padding:.24em .84em;border-left:2px solid var(--ink)}
 #training span{display:flex;gap:.45em}

@@ -13,7 +13,7 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
-url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=31'
+url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=37'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page=browser.new_page(viewport=dict(width=844,height=390),is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)')
@@ -35,6 +35,10 @@ window.advanceBy=(dt,render=true)=>{
 }
 """,content_type='application/javascript')
     page.route('**/ueno/app.js*',local)
+    def hands(route):
+        code=(root/'ueno/hands.js').read_text()
+        route.fulfill(body=code+"\nwindow.standby=()=>!view.visible?-1:[word,palm].findIndex(pair=>pair.root.visible&&pair.hands.length===2)",content_type='application/javascript')
+    page.route('**/ueno/hands.js*',hands)
     page.goto(url,wait_until='domcontentloaded')
     page.wait_for_function('!!window.probe',timeout=90000)
     assert page.evaluate('''async()=>{
@@ -84,12 +88,15 @@ window.advanceBy=(dt,render=true)=>{
     for i in range(6):
         state=step(0)
         assert state[0]=='trial' and state[1]==i,state
+        assert page.evaluate('standby()')==i//3
         answer=state[2]
         if i in [0,3]:
             snap('question'+str(i))
             tap('#choices button:nth-child('+str((answer+1)%4+1)+')')
             assert page.locator('#choices :disabled').count()==1
             assert page.evaluate('probe()[1]')==i
+            step(0)
+            assert page.evaluate('standby()')==i//3
         if i in [1,4]:
             tap('.tools .language')
             tap('[data-lang='+('en' if i==1 else 'zh-Hant')+']')

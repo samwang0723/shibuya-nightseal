@@ -1,7 +1,7 @@
 import {cam,dims,project,paint,ctx,present,materials,light,flat,glow,main,PI,smooth,rnd,clamp,lerp} from '../engine.js?v=27'
 import {monk} from './abbot.js?v=32'
 import {shrine,recoil} from './shrine.js?v=27'
-import {gesture,cast,impact} from './hands.js?v=27'
+import {gesture,cast,impact} from './hands.js?v=37'
 import {airframe} from '../bluebird.js?v=27'
 import {passenger,visitShrine,boardHero} from '../prologue.js?v=31'
 import {doorTravel,heroMetres} from '../sequence.js?v=31'
@@ -113,7 +113,7 @@ export function film(key,t,time,q){
  hull.visible=pool.visible=active
  boardHero(null)
  monk(null)
- gesture(doCast,strong,t,time)
+ gesture(quiz,strong,doCast?t:0,time)
  shrine(room,key==='gate'?t/1.62:0,time)
  const point=recoil(strike,strong,time)
  if(active)flight(key,key==='title'?4.01:t,time)

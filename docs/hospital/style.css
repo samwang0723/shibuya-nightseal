@@ -11,6 +11,7 @@
 body[data-mode=hospital] :is(#brief,#hints,.guideText),body[data-mode=hospital] #scene:before{display:none}
 body[data-mode=hospital] #hud{justify-content:space-between}
 body.onStairs #stick{display:grid}
+body.onStairs.engaged #stick{opacity:0;pointer-events:none}
 body.onStairs #stick:before{content:"";position:absolute;top:11%;width:12%;height:12%;border:solid #eed1a1;border-width:2px 2px 0 0;transform:rotate(-45deg)}
 #walkHint{position:absolute;bottom:calc(var(--base) + var(--disc) + 48px);padding:.25em 1.1em;font-size:clamp(14px,2.16vh,23px);background:linear-gradient(90deg,transparent,#07101ce6 16% 84%,transparent);color:#ffe9bb}
 #danger{position:absolute;left:var(--left);top:max(16%,75px);max-width:31vw;line-height:1.3;color:#ffdfbe;font-size:clamp(15px,2.8vh,28px);padding:.28em .7em;border-left:2px solid #ff926f;background:linear-gradient(90deg,#480c05ed,#330a0499)}
@@ -18,7 +19,7 @@ body.onStairs #stick:before{content:"";position:absolute;top:11%;width:12%;heigh
 .spell[data-i="3"] i,.spell[data-i="4"] i{display:grid;place-items:center;color:#c4ffe3;background:radial-gradient(ellipse at center,#277763,#071413 68%);font:700 calc(.57 * var(--disc))/1 var(--serif);letter-spacing:0;text-shadow:0 0 5px #40ffb2,0 0 12px #43ff78}
 .spell[data-i="4"] i{color:#ffe699;background:radial-gradient(ellipse at center,#955512,#1b0903 68%)}
 .spell svg{width:92%;filter:drop-shadow(0 0 3px #ffad2c)}
-#quiz.lesson{width:min(62vw,700px);padding-inline:2vw}
+#quiz.lesson{width:min(49vw,670px);padding-inline:2vw}
 .lesson #problem{font:700 clamp(18px,min(3vw,4.5vh),42px)/1.4 var(--serif);margin:.3vh 0 1vh;white-space:nowrap}
 .lesson em{color:#ffcf66;font-style:normal}
 .soundTest #answers button{font-size:clamp(16px,min(2.6vw,3.6vh),32px);white-space:nowrap}
@@ -34,7 +35,7 @@ body.onStairs #stick:before{content:"";position:absolute;top:11%;width:12%;heigh
  body[data-mode=hospital] #spells{gap:1.7vw}
  body[data-mode=hospital] #spells:lang(en){gap:1vw;left:54%}
  body[data-mode=hospital] #spells:lang(en) .spell{max-width:14vw}
- #quiz.lesson{width:63vw}
+ #quiz.lesson{width:clamp(49vw,310px,56vw)}
 }
 
 @media(any-pointer:coarse),(max-height:600px){

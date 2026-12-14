@@ -1,15 +1,16 @@
-import {flat,glow,main,view,group,Vector3,cam,dims,paint,ctx,present,materials,PI,smooth,lerp,clamp,rnd} from '../engine.js?v=33'
+import {equipment,recovery} from './staging.js?v=37'
+import {flat,light,glow,main,view,group,Vector3,cam,dims,paint,ctx,present,materials,PI,smooth,lerp,clamp,rnd} from '../engine.js?v=33'
 import {officer} from '../oda.js?v=36'
 import {airframe} from '../bluebird.js?v=36'
 import {passenger,boardHero,visitShrine} from '../prologue.js?v=36'
 import {heroMetres,doorTravel} from '../sequence.js?v=31'
-import {survivors} from '../crowd.js?v=33'
+import {survivors} from '../crowd.js?v=37'
 import {phone} from '../phone.js?v=27'
 import {incident} from '../incident.js?v=27'
 import {zombie} from '../infected.js?v=33'
 import {hands} from '../actors.js?v=27'
 import {ritual,layers,flashColors} from '../ritual.js?v=27'
-import {cast,gesture,impact} from '../ueno/hands.js?v=27'
+import {cast,gesture,impact} from '../ueno/hands.js?v=37'
 import {labScale} from './binding.js?v=35'
 import {detail} from './sleeve.js?v=36'
 import {roof,lab,stair,town,cargo,restY,signal,hatch,push,reds} from './scenery.js?v=36'
@@ -121,7 +122,10 @@ function descent(key,t,time,i,c){
  shot(X,Y,Z,X-sin(r),Y-pitch,Z-cos(r),1.02,.008*jitter)
  const ride=incident(entry?8.32:key==='torch'?8.32+t:12+time)
  Object.assign(ride,{red: .58+.07*sin(time*3),light:.57,aimX:0,aimY:-.033,travelLight:0,stride:jitter})
- if(!entry&&key!=='torch')ride.beam=.75
+ ride.raise*=c.gear.phone
+ ride.beam=(key==='torch'?ride.beam:.75)*ride.raise
+ // Only the red emergency lighting and a soft ambient fill remain in combat.
+ ride.light+=.10*(1-ride.raise)
  standing(time,lead.x,lead.z,lead.angle+PI-.27,{y:lead.y-.061,guard:true,watch:1,
   stride:moving?(c.gait??1)*clamp(min(t,(leadIn?leadTime:flightSeconds(i))-t)*5):0,phase,slope:lead.slope,
   assist:assist?exp(-((t-.84)**2)*92):0})
@@ -188,17 +192,39 @@ function ward(key,t,time,c){
   else shot(.85-.41*f,1.798+dy+.22*f,-12.77-.4*f,0,1.31+dy+.21*k,labScale.tableZ+.07+.25*k,1.34)
  }
 }
-const streetPeople=[[-.47,.21],[.48,-.1],[-1.62,-1.87],[1.54,-2.35]]
-function street(key,t,time){
- const list=streetPeople.map(([x,z],j)=>{
-  const k=key==='heal'?smooth((t-.54-.38*j)/4.16):1
-  if(k<1){
-   const e=throng[j]
-   actor(e,x,0,z,.04,time,.31*(1-k))
-   for(const {o} of e.draws){o.flags|=8;o.opacity=1-k}
-   for(const l of e.eyes)l.opacity=.62*(1-k)
+// Match each silhouette and ground position to the four evacuees. The
+// hospital crowd is reused, so scaling stays local to the recovery shot.
+const streetPeople=[[-.47,.21,1.80,1],[.48,-.1,1.59,.973],[-1.62,-1.87,1.23,.69],[1.54,-2.35,1.68,1]]
+const pools=streetPeople.map(([x,z,h])=>{
+ const rim=light(town,x,h*.59,z-.24,1.58*h,2.05*h,0x66f3dd)
+ const heart=light(town,x,h*.68,z+.37,.43*h,.75*h,0xffedbc)
+ const veil=light(town,x,h*.5,z+.34,.58*h,1.48*h,0xb2fff3)
+ const glints=Array.from({length:27},(_,i)=>light(town,x,0,z,.054,.078,i%3?0xe6ffee:0xffde89))
+ return ({pulse,dt})=>{
+  const tail=exp(-((dt/.64)**2))
+  rim.opacity=tail*.52
+  heart.opacity=.16*tail+.44*pulse
+  veil.opacity=.56*pulse
+  for(const [i,q] of glints.entries()){
+   const f=clamp((dt+.56-.038*(i%11))/1.12),a=i*2.4+f*1.27
+   const r=(.10+.034*(i%4)+f*.24)*h
+   q.position.set(x+r*cos(a),h*(.11+.53*((i*17)%27)/27+.57*f),z+r*sin(a))
+   q.opacity=sin(f*PI)**2*1.34
   }
-  return {x,z,k}
+ }
+})
+function street(key,t,time){
+ const list=streetPeople.map(([x,z,h,size],j)=>{
+  const phase=recovery(key==='heal'?t:8,j)
+  pools[j](phase)
+  if(!phase.human){
+   const e=throng[j]
+   actor(e,x,0,z,.04,time,.31*(1-phase.calm))
+   e.p.scale.setScalar(size)
+   for(const {o} of e.draws)o.gain+=.21*phase.calm+.47*phase.pulse
+   for(const l of e.eyes)l.opacity=.62*(1-phase.calm)
+  }
+  return {x,z,...phase}
  })
  survivors(time,list)
  if(key==='heal')shot(-.62+.135*t,1.32+.044*t,3.91-.22*t,.03,1.45,0,1.58)
@@ -242,14 +268,14 @@ export function film(key,t,time,i=0,combat={}){
  boardHero(null);seat.visible=false;survivors(time,null)
  for(const e of throng){
   e.p.visible=false
-  for(const {o} of e.draws){o.flags&=~8;o.opacity=1}
-  for(const o of e.eyes)o.opacity=.52
+  e.p.scale.setScalar(1)
  }
  king.p.visible=false
  const {spell=0,glyph='光',clock=0,hurt=0}=combat
- const active=clock>0,strong=spell===4,old=active&&spell<3,learned=active&&!old
+ const gear=equipment(key,t,i,spell,clock,combat.sinceEntry,combat.lost)
+ const active=clock>0,strong=spell===4,old=active&&gear.classic,learned=active&&gear.learned
  const age=clock-(old?1.31:impact(strong)),dead=clamp(age/.78)
- const c={...combat,hurt,dead:key==='king'?0:dead}
+ const c={...combat,gear,hurt,dead:key==='king'?0:dead}
  let ride=null
  if(hull.visible){flight(key,t,time,outside);sky(time)}
  else if(stair.visible)ride=descent(key,t,time,i,c)
@@ -257,11 +283,11 @@ export function film(key,t,time,i=0,combat={}){
  else street(key,t,time)
  mist(key==='mist',t)
  if(hurt)cam.rotation.z+=.021*hurt*sin(time*57)
- hands(time,old?spell:0,old?clock:0,0,old?0:3,0)
+ hands(time,gear.classic?spell:0,old?clock:0,0,gear.lower,hurt)
  const flash=ritual(old?clock:0,old?spell:0,target)
- gesture(learned,strong,clock,time)
- phone(!active?ride:null)
- if(old||ride)view.visible=true
+ gesture(gear.learned,strong,clock,time,hurt)
+ phone(ride?.raise?ride:null)
+ if(gear.classic||ride?.raise)view.visible=true
  detail(key==='mark'||key==='cure',key==='cure',t,time)
  const pop=learned&&age>=0?exp(-age*10)*(strong?.114:.063):0
  paint(time,flash+pop,old?flashColors[spell]:strong?[255,208,87]:[76,255,161],hurt,air||stair.visible||lab.visible,false,ride)

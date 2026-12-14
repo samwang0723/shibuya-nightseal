@@ -23,11 +23,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
   tick,enter,time:()=>elapsed,step(){tick(.01);tick(act().seconds+.2)},
   run(){frame(prev)},
   status(){return [key,round?.done,round?.assists,spell,round?.life,language]},
-  draw(k){film(key,elapsed,clock,act().i,casting?{...casting,clock:k}:{done:round?.done||0})},
+  draw(k){film(key,elapsed,clock,act().i,casting?{...casting,clock:k}:{spell,sinceEntry,done:round?.done||0})},
   pickRight(){let q=puzzle(round,spell);$('answers').children[q.choices.indexOf(q.answer)].click()}
  }'''
+ # Inspect actual scene nodes after drawing, without shipping test hooks.
+ def inspect_module(path,probe):
+  p.route('**/'+path+'?*',lambda r:r.fulfill(body=Path(path).read_text()+'\n'+probe,content_type='application/javascript'))
+ inspect_module('actors.js','window.classicPair=()=>view.visible?rigs.filter(r=>r.root.visible).length:0')
+ inspect_module('ueno/hands.js','window.newPair=()=>view.visible?[word,palm].map(pair=>pair.root.visible?pair.hands.length:0):[0,0]')
+ inspect_module('phone.js','window.torchUp=()=>view.visible&&pivot.visible')
+ inspect_module('crowd.js','window.people=()=>crowd.children.map(o=>o.visible)')
+ inspect_module('hospital/film.js','window.sick=()=>throng.slice(0,4).map(e=>e.p.visible&&e.draws.every(({o})=>!(o.flags&8)&&o.opacity===1))')
+ def pair(spell):
+  visible=p.evaluate('[classicPair(),...newPair(),torchUp()]')
+  assert visible==[2 if spell<3 else 0,2 if spell==3 else 0,2 if spell==4 else 0,False],visible
  p.route('**/hospital/app.js*',lambda r:r.fulfill(body=Path('hospital/app.js').read_text().replace('requestAnimationFrame(frame)','void 0')+'\n'+patch,content_type='application/javascript'))
- p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter=6&v=36',wait_until='domcontentloaded',timeout=180000)
+ p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter=6&v=37',wait_until='domcontentloaded',timeout=180000)
  p.wait_for_function('!!window.probe',timeout=140000)
  def snap(k):
   p.evaluate("Promise.all(document.getAnimations().filter(a=>a.effect.target.id==='quiz').map(a=>a.finished))")
@@ -52,7 +63,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
    if k=='stairs' and n==0:
     p.keyboard.press('Digit5')
     assert p.evaluate('probe.status()[3]')==4
-    p.evaluate('probe.draw(0)');snap('zhuyin')
+    p.evaluate('probe.run()');pair(4);snap('zhuyin')
+    for s in (1,2,3):
+     p.keyboard.press('Digit'+str(s+1))
+     p.evaluate('probe.run()');pair(s)
    if k=='lab' and n==0:
     assert assists==0
     p.evaluate('()=>{for(let j=0;j<4;j++)probe.tick(10.1)}')
@@ -78,7 +92,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
    if k=='lab' and n==10:
     p.evaluate('probe.draw(0)');snap('second')
    if k not in seen or (k=='king' and n==1):
-    p.evaluate('probe.draw(0)');snap(k+str(n))
+    p.evaluate('probe.draw(0)');pair(p.evaluate('probe.status()[3]'));snap(k+str(n))
    p.evaluate('probe.pickRight()')
    assert p.is_visible('#spells') and not p.is_visible('#quiz')
    plays+=1
@@ -91,6 +105,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
    assert p.evaluate('probe.time()')==0
    if k=='lead':
     p.evaluate('probe.run()');snap('ready')
+    assert p.evaluate('torchUp()&&!classicPair()&&!newPair().some(Boolean)')
     box=p.locator('#stick').bounding_box()
     x=box['x']+box['width']/2;y=box['y']+box['height']/2
     touch=p.context.new_cdp_session(p)
@@ -108,6 +123,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
     p.locator('#resume').click();p.evaluate('probe.tick(2)')
     assert p.evaluate('probe.time()')==t
     p.keyboard.up('w')
+   if k=='descend' and n==1:
+    p.evaluate('probe.run()')
+    assert p.evaluate('torchUp()&&!classicPair()&&!newPair().some(Boolean)')
    p.keyboard.down('ArrowUp')
    if k=='descend' and n==1:
     p.evaluate('probe.tick(2.31);probe.run()');snap('turn')
@@ -115,7 +133,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
    p.keyboard.up('ArrowUp')
   elif k=='rush':
    assert n==10 and p.is_visible('#spells') and not p.is_visible('#quiz')
-   p.evaluate('probe.tick(2.8);probe.run()');snap('incoming')
+   p.evaluate('probe.tick(2.8);probe.run()');pair(spell);snap('incoming')
    p.evaluate('probe.step()')
   elif k=='end':
    p.evaluate('probe.run()');snap(k)
@@ -125,6 +143,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
    if k=='hKnock':assert assists==3 and n==7
    if k in ('hCall','mark','exit','mist','hDown'):
     p.evaluate('probe.tick(1.45);probe.run()');snap(k)
+   if k=='cover' and n==1:
+    p.evaluate('probe.run()');pair(spell)
+   if k=='heal':
+    for t in [0,1.5,2.6,3.18,4.25,5.6]:
+     p.evaluate('t=>{probe.tick(t-probe.time());probe.run()}',t)
+     people,sick=p.evaluate('[people(),sick()]')
+     assert len(people)==len(sick)==4 and all(a!=b for a,b in zip(people,sick)),(t,people,sick)
+     if t==3.18:snap('restore')
    if k=='hRain':p.evaluate('probe.run()');snap(k)
    p.evaluate('probe.step()')
   seen.add(k)

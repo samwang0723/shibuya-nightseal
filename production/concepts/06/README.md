@@ -49,4 +49,4 @@ PHONE=1 D=/tmp/hospital-mobile python3 tools/hospital/study.py lab,1
 python3 tools/hospital/study.py --reel
 ```
 
-正式版使用 [docs/art/hospital](../../../docs/art/hospital) 內的同尺寸副本。可在[實機分鏡](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=36)比對遊戲渲染畫面與原圖。
+正式版使用 [docs/art/hospital](../../../docs/art/hospital) 內的同尺寸副本。可在[實機分鏡](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=37)比對遊戲渲染畫面與原圖。

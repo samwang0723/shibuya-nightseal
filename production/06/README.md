@@ -1,8 +1,12 @@
 # 東京綜合病院
 
-[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=36)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=36)
+[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=37)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=37)
 
 第五章結尾的小田使用機艙座標，男主登機時他已在遠側座位。第六章開場接續同一排座位。兩次手部特寫使用小田的手部骨架，第一次把黑印藏進袖下，第二次讓黑印隨光退去。
+
+## 戰鬥與街道鏡頭
+
+v37 進入逃生梯遭遇戰時，手機和照明光束一同收起。鎮魂符、天雷、業火沿用第一章待命手勢。言靈與金剛掌在答題期間將結印的兩手分置兩側，施法時移到中央。四名市民先後恢復。紅眼退去後，光點掠過時切換成市民模型，再逐漸挺直身體。每個位置只繪製一個實體角色。
 
 ## 原始素材
 

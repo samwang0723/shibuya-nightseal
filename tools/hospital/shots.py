@@ -20,7 +20,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
  p.on('response',lambda r:print('HTTP',r.status,r.url) if r.status>=400 else None)
  ch=sys.argv[1];file=('ueno' if ch=='5' else 'hospital')+'/app.js'
  patch="""window.take=async(args)=>{
- let [scene,t,i=0]=args;"""+("const render=()=>film(scene,t,23+t,question());" if ch=='5' else "const render=()=>film(scene,t,24+t,i,scene==='king'?{progress:t/20}:{});")+"""
+ let [scene,t,i=0]=args;"""+("const render=()=>film(scene,t,23+t,question());" if ch=='5' else "const render=()=>film(scene,t,24+t,i,scene==='king'?{spell:3,progress:t/20}:scene==='rush'?{spell:4}:{});")+"""
  if(location.search.includes('hd')){
  if(typeof zone==='function')materials.hospital(zone(scene))
  else render()
@@ -32,7 +32,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
  return can.toDataURL('image/jpeg',.945).split(',')[1]
 }"""
  p.route('**/'+file+'*',lambda r:r.fulfill(body=Path(file).read_text().replace('requestAnimationFrame(frame)','void 0')+'\n'+patch,content_type='application/javascript'))
- p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter='+ch+'&v=36'+('&hd' if os.getenv('HD') else ''),wait_until='domcontentloaded',timeout=180000)
+ p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter='+ch+'&v=37'+('&hd' if os.getenv('HD') else ''),wait_until='domcontentloaded',timeout=180000)
  p.wait_for_function('!!window.take',timeout=160000)
  for arg in sys.argv[2:]:
   name,*nums=arg.split(',')

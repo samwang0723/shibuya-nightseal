@@ -1,6 +1,6 @@
 import {shrineMusic} from '../score.js?v=31'
-import {film,interior} from './film.js?v=33'
-import {impact} from './hands.js?v=27'
+import {film,interior} from './film.js?v=37'
+import {impact} from './hands.js?v=37'
 import {lines} from './lines.js?v=31'
 import {tr} from './copy.js?v=32'
 import {lessons} from './lesson.js?v=27'
@@ -9,7 +9,7 @@ import {syncSpeech,selectMusic,unlock,audioState,levels,toggleAudio,setMix,cue,p
 import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=27'
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
-css.rel='stylesheet';css.href='./ueno/style.css?v=30'
+css.rel='stylesheet';css.href='./ueno/style.css?v=37'
 await new Promise((ok,no)=>{css.onload=ok;css.onerror=no;document.head.append(css)})
 document.body.dataset.mode='ueno'
 document.body.insertAdjacentHTML('beforeend',`
@@ -146,7 +146,7 @@ function start(){
  round=0;questions=lessons();clock=0
  enter(1)
 }
-$('hospital').onclick=()=>location.assign('./?chapter=6&v=36')
+$('hospital').onclick=()=>location.assign('./?chapter=6&v=37')
 $('land').onclick=$('replay').onclick=start
 $('home').onclick=()=>location.assign('./?v=32')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}

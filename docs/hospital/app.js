@@ -1,11 +1,11 @@
 import {hospitalMusic} from '../score.js?v=33'
-import {film} from './film.js?v=36'
+import {film} from './film.js?v=37'
 import {lines} from './lines.js?v=33'
 import {tr} from './copy.js?v=36'
 import {route,zone,wave,targetCount,isBattle,needs,valid,puzzle,confirm,attackPose,strike,swings} from './chapter.js?v=36'
 import {groupSize} from './ward.js?v=36'
 import {spells as classic} from '../combat.js?v=27'
-import {impact} from '../ueno/hands.js?v=27'
+import {impact} from '../ueno/hands.js?v=37'
 import {t,languages,localize,language} from '../locale.js?v=32'
 import {syncSpeech,selectMusic,unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=32'
 import {art,resize,quality,setQuality,can,dims,materials} from '../engine.js?v=33'
@@ -13,7 +13,7 @@ import {art,resize,quality,setQuality,can,dims,materials} from '../engine.js?v=3
 for(const key of Object.keys(art)){art[key].close?.();delete art[key]}
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
-css.rel='stylesheet';css.href='./hospital/style.css?v=36'
+css.rel='stylesheet';css.href='./hospital/style.css?v=37'
 await new Promise((ok,no)=>{css.onload=ok;css.onerror=no;document.head.append(css)})
 document.body.dataset.mode='ueno'
 document.body.insertAdjacentHTML('beforeend',`
@@ -27,7 +27,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=36'
+$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=37'
 $('reset').hidden=false
 $('quality').value=quality
 const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
@@ -49,7 +49,7 @@ $('effects').value=100*levels.effects
 const spells=[...classic.map(s=>s.label),'word','diamond']
 const name=n=>tr(spells[n])
 let index=0,key='title',elapsed=0,clock=0,prev=0,lastRevision=-1,dirty=true
-let recovering=false,enemyAdvance=0
+let recovering=false,enemyAdvance=0,sinceEntry=0
 let round,spell=0,casting=null,miss='',hurt=0,lost=false
 const paused=()=>$('languages').open||$('settings').open||document.hidden||innerWidth<innerHeight
 const limit=()=>key==='king'?20:10
@@ -90,6 +90,7 @@ function combatHud(){
  const active=armed()
  document.body.dataset.mode=active?'hospital':'ueno'
  document.body.classList.toggle('onStairs',active&&inStairs())
+ document.body.classList.toggle('engaged',key==='stairs'||key==='cover')
  $('quiz').hidden=!trial()
  $('castName').hidden=!casting
  $('walkHint').hidden=!walking()||lost
@@ -166,7 +167,7 @@ function display(){
  dirty=true
 }
 function enter(n){
- index=n;key=act().key;recovering=false;elapsed=hurt=enemyAdvance=0;prev=performance.now()
+ index=n;key=act().key;recovering=false;sinceEntry=elapsed=hurt=enemyAdvance=0;prev=performance.now()
  miss='';wrong.clear();casting=null;lost=false
  if(key==='hDown'||(key==='stairs'&&!act().i&&(!round||!round.life))){round=wave('stairs');spell=0}
  if(key==='lab'&&!act().i||key==='king')round=wave(key)
@@ -208,7 +209,7 @@ function start(){
  else enter(1)
 }
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=36')
+$('home').onclick=()=>location.assign('./?v=37')
 $('advance').onclick=()=>{if(!paused()&&lines[key])next()}
 const interior=k=>['lab','stair'].includes(zone(k))
 function pauseChange(){
@@ -294,7 +295,7 @@ addEventListener('keydown',e=>{
  }
 })
 function tick(dt){
- clock+=dt
+ clock+=dt;sinceEntry+=dt
  hurt=Math.max(0,hurt-dt*1.54)
  if(casting){
   const hit=spell<3?1.31:impact(spell===4)
@@ -371,7 +372,7 @@ function frame(now){
    }
   }
   dirty=false;lastRevision=materials.revision
-  film(key,elapsed,clock,act().i,casting||{recovering,gait,done:isBattle(key)?round.done:0,hurt,progress:isBattle(key)?progress():0})
+  film(key,elapsed,clock,act().i,casting||{recovering,gait,spell,sinceEntry,lost,done:isBattle(key)?round.done:0,hurt,progress:isBattle(key)?progress():0})
  }
  requestAnimationFrame(frame)
 }

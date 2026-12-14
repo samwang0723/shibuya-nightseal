@@ -28,22 +28,32 @@ async function readPair(name){
 }
 const [word,palm]=await Promise.all(['kotodama','prajna'].map(readPair))
 export const impact=strong=>strong?.685:1.32
-export function gesture(show,strong,t,clock){
+export function gesture(show,strong,t,clock,hurt=0){
  view.visible=show;word.root.visible=show&&!strong;palm.root.visible=show&&strong
  if(!show)return
  const lift=smooth(t/.35)*(1-smooth((t-1.56)/.49))
  const press=smooth((t-.39)/.29)*(1-smooth((t-1)/.66))
- const rise=1-lift
+ // Both hands wait outside the answer card. Animate the very same
+ // meshes into the seal, retaining the original contact poses and timing.
+ const rise=1-lift,spread=Math.min(.366*dims.aspect,.822)
  for(const {o,sign} of (strong?palm:word).hands){
   if(strong){
    o.rotation.set(.075-.116*press,-sign*(.14-.12*press),sign*.018)
    o.scale.setScalar(.458)
-   o.position.set(sign*(.146-.108*press+.13*rise),-.236-.064*press-.73*rise,-1-.223*press)
+   o.position.set(sign*(.146-.108*press+.13*rise),-.236-.064*press,-1-.223*press)
   }else{
    const draw=sign<0?smooth((t-.25)/.46):0
    o.rotation.set(.125,-sign*.035,sign*.024+.045*sin(clock*2))
    o.scale.setScalar(.519)
-   o.position.set(sign*(.129+.055*rise)-.074+.061*draw-.106*(sign<0?1:0)*smooth((t-.76)/.44),-.305+.011*draw-.078*smooth((t-.79)/.45)+.007*sin(clock*3+sign)-.74*rise,-1-.021*draw)
+   o.position.set(sign*(.129+.055*rise)-.074+.061*draw-.106*(sign<0?1:0)*smooth((t-.76)/.44),-.305+.011*draw-.078*smooth((t-.79)/.45)+.007*sin(clock*3+sign),-1-.021*draw)
+  }
+  if(rise>0){
+   const breathe=.007*Math.sin(clock*1.98+sign)
+   o.position.x=lerp(o.position.x,sign*(spread-(strong?.186:.164))-(strong?0:.049),rise)
+   o.position.y=lerp(o.position.y,(strong?-.345:-.337)+breathe-.066*hurt,rise)
+   o.position.z=lerp(o.position.z,-1.045,rise)
+   o.rotation.z+=sign*(.087+.011*Math.sin(clock*1.52))*rise
+   o.scale.multiplyScalar(1-.163*rise)
   }
  }
 }

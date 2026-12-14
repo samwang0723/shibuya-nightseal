@@ -59,19 +59,21 @@ function runner(r,index){
  let lastStep=-1
  return (time,recovery=null)=>{
   if(recovery){
-   const {x,z,k}=recovery
-   root.visible=k>0
+   const {x,z,human,rise:k,pulse}=recovery
+   root.visible=human
+   if(!human)return
    root.position.set(x,0,z);root.rotation.y=.04*Math.sin(time+index)
-   hip.position.y=(905-r.hip)*scale*.001*(.92+.08*k)
-   chest.rotation.set(.34*(1-k)+.02*Math.sin(time*2),0,0)
-   head.rotation.set(.38-.46*k+.046*Math.cos(time),.12*Math.sin(time*.7),.026)
+   hip.position.y=(905-r.hip)*scale*.001*(.984+.016*k)
+   chest.rotation.set(.17*(1-k)+.017*Math.sin(time*2+index),0,0)
+   head.rotation.set(.23-.31*k+.038*Math.cos(time+index),.12*Math.sin(time*.7),.026)
    for(const [i,[arm,elbow,thigh,knee]] of limbs.entries()){
     const side=i?1:-1
-    arm.rotation.set(-1.12*(1-k)-.16*k,.04,-side*.18)
-    elbow.rotation.x=-.29-(i?1.18:0)*k
-    thigh.rotation.x=-.32*(1-k);knee.rotation.x=.55*(1-k)
+    arm.rotation.set(-.38+.27*k,.04,-side*(.21-.085*k))
+    elbow.rotation.x=-.22-(i?.48:.06)*k
+    thigh.rotation.x=-.17*(1-k);knee.rotation.x=.30*(1-k)
    }
-   root.traverse(o=>{if(o.vertices&&o!==shadow){o.flags=k<.986?9:1;o.opacity=k}})
+   // Keep the original opaque cutout and depth writes throughout.
+   root.traverse(o=>{if(o.vertices&&o!==shadow)o.gain=.94+.88*pulse})
    return
   }
   const pass=[1.45,2.19,3.06,3.31][index],speed=[4.19,3.84,3.42,3.75][index]

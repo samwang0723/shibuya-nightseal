@@ -1805,3 +1805,51 @@ test('hospital: compact renderer has one staging buffer, UHD fallback and room f
  assert(r.material(0)+2*4096**2<=r.heap())
  assert.equal(typeof r.draw,'function')
 })
+
+import {equipment,recovery} from './docs/hospital/staging.js'
+
+test('hospital: each encounter presents one selected pair, with the phone and beam stowed',()=>{
+ for(const k of ['stairs','cover','lab','rush','king']){
+  for(let s=0;s<5;s++)for(const clock of [0,.01,.65,1.32,1.9,2.14]){
+   const state=equipment(k,1,0,s,clock)
+   assert.equal(state.phone,0)
+   assert.equal(state.classic,s<3)
+   assert.equal(state.learned,s>=3)
+   assert.equal(state.lower,s>=3?3:clock?0:.55)
+  }
+ }
+ assert.equal(equipment('torch',2,0,0,0).phone,1)
+ assert.equal(equipment('lead',leadTime,0,0,0).phone,0)
+ for(let i=0;i<8;i++){
+  const idle=equipment('descend',0,i,3,0,.4)
+  assert.equal(idle.phone,1)
+  assert(!idle.classic&&!idle.learned)
+  assert.equal(equipment('descend',flightSeconds(i),i,3,0).phone,i<6?0:1)
+ }
+ assert(!equipment('lab',0,0,0,0,0,true).classic)
+ for(const key of ['mark','hSee','rise','collect','heal','end']){
+  const pose=equipment(key,0,0,0,0)
+  assert(!pose.classic&&!pose.learned&&!pose.phone)
+ }
+})
+
+test('hospital: one opaque handover per person, after the red eyes have faded',()=>{
+ const switches=[]
+ for(let j=0;j<4;j++){
+  let prev=recovery(0,j)
+  assert(!prev.human)
+  for(let n=1;n<=620;n++){
+   const pose=recovery(n/100,j)
+   assert(pose.calm>=prev.calm && pose.rise>=prev.rise)
+   if(pose.human!==prev.human){
+    assert(pose.human&&pose.calm===1&&pose.pulse>.99)
+    switches.push(n)
+   }
+   if(!pose.human)assert.equal(pose.rise,0)
+   prev=pose
+  }
+  assert(prev.human && prev.rise===1)
+ }
+ assert.equal(switches.length,4)
+ assert.equal(new Set(switches).size,4)
+})
