@@ -1,4 +1,4 @@
-import {language,languages,t} from '../locale.js?v=27'
+import {language,languages,t} from '../locale.js?v=31'
 const words={
  chapter:['第五章','第五章','第五章','Chapter 5'],
  shrine:['上野東照宮','上野东照宫','上野東照宮','Ueno Tōshō-gū'],

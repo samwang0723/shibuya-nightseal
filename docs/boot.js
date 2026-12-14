@@ -1,4 +1,4 @@
-import {localize} from './locale.js?v=27'
+import {localize} from './locale.js?v=31'
 const chapter=new URLSearchParams(location.search).get('chapter')
 if(['2','3','4','5'].includes(chapter)){
  const intro=document.getElementById('loading')
@@ -12,8 +12,8 @@ localize()
 await Promise.allSettled(['Iansui','"WenKai Extra"'].map(f=>document.fonts.load('16px '+f)))
 document.documentElement.removeAttribute("data-fonts-pending")
 try{
- if(chapter==='5')await import('./ueno/app.js?v=30')
- else await import('./game.js?v=30')
+ if(chapter==='5')await import('./ueno/app.js?v=31')
+ else await import('./game.js?v=31')
 }
 catch(error){
  console.error(error)

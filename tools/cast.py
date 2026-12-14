@@ -96,12 +96,22 @@ def portrait(v,oda):
         [343,566,216,364],[400,547,267,343],[400,565,267,362],[400,582,267,383],[459,564,321,362],
         [400,667,265,450],[301,606,177,398],[495,606,353,401],[260,478,136,261],[539,478,395,262],
         [268,545,144,336],[530,541,387,336]])
-    f=(d>126)&(d<710)&(abs(x)<.089)&(z>.012)
+    f=(d>80)&(d<710)&(abs(x)<.089)&(z>.012)
     coords=np.zeros((len(x),2))
     coords[f]=RBFInterpolator(pins[:,:2],pins[:,2:]*1254/525,smoothing=22)(np.c_[u[f],d[f]])
-    # Exclude the fringe, ear and underside of the jaw.
-    mask=f&(z>.054)&(d>214+abs(u-423)*1.05)&(d<670-.0029*(u-397)**2)
-    mask&=(abs(u-400)<127+np.clip((d-398)*.14,0,11))
+    # Carry the portrait past the parting and into the two dark locks.
+    # Keep the landmarks below the brow fixed for the lid and mouth shapes.
+    forehead=smooth((341-d)/131)
+    coords[:,0]+=forehead*(-32+.27*(u-400))
+    coords[:,1]=coords[:,1]*(1-forehead)+forehead*(12+1.88*(d-182))
+    coords[:,1]=np.maximum(11,coords[:,1])
+    # Fan the outer triangles out to the hair on the portrait. The outer
+    # edge sits in the hair rather than cutting off a lock at the cheek.
+    side=smooth((abs(u-400)-100)/68)
+    coords[:,0]+=np.sign(u-400)*side*(88+26*forehead)
+    coords[:,0]=np.clip(coords[:,0],178,1074)
+    mask=f&(z>.042)&(d>148+.26*abs(u-408))&(d<672-.0027*(u-397)**2)
+    mask&=abs(u-400)<175-22*smooth((d-481)/65)
     return coords,mask
 
 def locomotion(path,v,w):

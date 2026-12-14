@@ -13,6 +13,9 @@ export const strings={
  entrust:['姊弟倆交給站務員吧。這邊！','姐弟俩交给站务员吧。这边！','二人は駅員に任せよう。こっちだ！','The station staff will look after them. This way!'],
  standBack:['退後！還有一群！','退后！还有一群！','下がれ！　まだ来るぞ！','Get back! More coming!'],
  exhausted:['等我一下……我的腿動不了了。','等我一下……我的腿动不了了。','ちょっと待ってくれ。足が動かない。','Give me a second. My legs won’t move.'],
+ breather:['等一下……讓我喘口氣。','等一下……让我喘口气。','待ってくれ……少し息を整えさせてくれ。','Hold on… Let me catch my breath.'],
+ surrounded:['那些殭屍……突然從四面八方湧出來。','那些僵尸……突然从四面八方涌出来。','ゾンビが、いきなり四方八方から湧いてきたんだ。','Those zombies… They came pouring out from every side.'],
+ overrun:['我連回頭的時間都沒有，根本來不及應付。','我连回头的时间都没有，根本来不及应付。','振り向く暇もなかった。あの数じゃ、とても間に合わない。','I couldn’t even turn around in time. There were too many.'],
  carryOn:['沒事了。走吧。','没事了。走吧。','もういい。行こう。','I’m all right. Let’s go.'],
  turnRight:['過斑馬線，右轉進入車道','过斑马线，右转进入车道','横断歩道の先を右折','Turn right after the crossing'],
  roadMid:['沿車道中央前進','沿车道中央前进','車道の中央を進め','Run down the centre'],
@@ -28,16 +31,25 @@ export const strings={
  counter:['天雷・自動反擊','天雷・自动反击','天雷・自動反撃','Lightning counter'],
  warning:['{a}將至　反擊 −{n}','{a}将至　反击 −{n}','{a}接近　反撃 −{n}','{a} incoming · Hit −{n}'],
  sealMaster:['封魔符','封魔符','封魔符','Binding seal'],
- masterCall:['「十二年了。你還認得師父的聲音嗎？」','「十二年了。你还认得师父的声音吗？」','「十二年ぶりだな。この声を覚えているか？」','“Twelve years. Do you still remember my voice?”'],
- masterPhone:['「那通電話裡，我只來得及說兩個字。」','「那通电话里，我只来得及说两个字。」','「あの電話で、私が言えたのは一言だけだ。」','“I only managed two words on that call.”'],
- masterWhisper:['「別答。」','「别答。」','「返事をするな。」','“Don’t answer.”'],
- masterTrap:['「至於叫你去澀谷的那個……」','「至于叫你去涩谷的那个……」','「渋谷へ来いと囁いたのは……」','“As for the one who sent you to Shibuya…”'],
- masterReveal:['他的嘴沒動。耳邊卻傳來同一個聲音。「是我。」','他的嘴没动。耳边却传来同一个声音。「是我。」','唇は動いていない。耳元で同じ声がした。「私だ。」','His lips were still. The same voice whispered in my ear. “That was me.”'],
+ callBack:['男主「師父？是你打電話叫我去澀谷的吧？」','男主「师父？是你打电话叫我去涩谷的吧？」','主人公「師匠？　渋谷へ来いって電話したのは、あんただろ？」','You  “Master? You called and told me to go to Shibuya, right?”'],
+ caller:['師父「你怎麼知道，打電話的是我？」','师父「你怎么知道，打电话的是我？」','師匠「電話の主が私だと、なぜ分かる？」','Master  “How do you know it was me?”'],
+ heardBell:['男主「我聽見了你的鈴聲。還有你的聲音。」','男主「我听见了你的铃声。还有你的声音。」','主人公「あの鈴の音も、あんたの声も、聞いたんだ。」','You  “I heard your bell. And your voice.”'],
+ trainMother:['師父「那麼，在車上叫優太的，真是他母親嗎？」','师父「那么，在车上叫优太的，真是他母亲吗？」','師匠「では、電車で優太を呼んだのは、本当に母親か？」','Master  “Then was it really his mother calling Yuta on that train?”'],
+ lostMother:['男主「……不。她三年前就過世了。」','男主「……不。她三年前就去世了。」','主人公「いや……三年前に亡くなってる。」','You  “No… She died three years ago.”'],
+ oldBell:['師父「那是十二年前的鈴聲。那天，我只說了兩個字。」','师父「那是十二年前的铃声。那天，我只说了两个字。」','師匠「あの鈴は十二年前のものだ。あの日、私が言えたのは一言。」','Master  “That bell rang twelve years ago. I only said two words that day.”'],
+ masterWhisper:['師父「別答。」','师父「别答。」','師匠「返事をするな。」','Master  “Don’t answer.”'],
+ whoNow:['男主「那現在……跟我說話的是誰？」','男主「那现在……跟我说话的是谁？」','主人公「じゃあ今……俺と話してるのは、誰だ？」','You  “Then… who am I talking to right now?”'],
+ borrowed:['他的嘴沒動。「我借了你師父的聲音。下一個……就借你的。」','他的嘴没动。「我借了你师父的声音。下一个……就借你的。」','唇は動いていない。「お前の師の声を借りた。次は……お前の声だ。」','His lips never moved. “I borrowed your teacher’s voice. Yours is next.”'],
  masterFall:['我沒有回答。師父的嘴已經閉上，那聲音卻還在叫我。','我没有回答。师父的嘴已经闭上，那声音却还在叫我。','答えなかった。師匠はもう口を閉じているのに、まだ僕を呼んでいた。','I kept silent. His lips had stopped moving. The voice still called my name.'],
  airlift:['「七號機準備降落。跟緊我！」','「七号机准备降落。跟紧我！」','「七号機だ！ ついてこい！」','“Seven’s coming in. Stay with me!”'],
  odaAsk:['小田「喂，剛才那個聲音……你回它了嗎？」','小田「喂，刚才那个声音……你回它了吗？」','小田「おい。あの声に、返事したのか？」','Oda  “Hey. Did you answer that voice?”'],
  heroReply:['「沒有……你呢？」','「没有……你呢？」','「してない。あんたは？」','“No… Did you?”'],
  odaRadio:['小田「奇怪……我明明把無線電關了。」','小田「奇怪……我明明把无线电关了。」','小田「おかしい。無線は切ったはずだ。」','Oda  “That’s strange. I turned the radio off.”'],
+ odaWhere:['小田「剛才那是你的聲音……我們該去哪裡？」','小田「刚才那是你的声音……我们该去哪里？」','小田「今の、お前の声だぞ。どこへ向かえばいい？」','Oda  “That was your voice… Where do we go?”'],
+ uenoNow:['男主「上野東照宮。趁它還沒再替我開口。」','男主「上野东照宫。趁它还没再替我开口。」','主人公「上野東照宮だ。また俺の声を使われる前に。」','You  “Ueno Tōshō-gū. Before it speaks for me again.”'],
+ odaWho:['小田「去那裡找誰？」','小田「去那里找谁？」','小田「誰に会いに行くんだ？」','Oda  “Who are we looking for?”'],
+ seekAbbot:['男主「找住持。師父說，分辨假聲的方法，就是他教的。」','男主「找住持。师父说，分辨假声的方法，就是他教的。」','主人公「住職だ。偽の声の見分け方を師匠に教えた人だ。」','You  “The abbot. He taught my master how to tell a borrowed voice from a real one.”'],
+ divert:['小田「七號機，改飛上野東照宮！」','小田「七号机，改飞上野东照宫！」','小田「七号機、上野東照宮へ進路変更！」','Oda  “Seven, change course for Ueno Tōshō-gū!”'],
  radioEcho:['無線電裡傳來我的聲音。「我聽得見。」','无线电里传来我的声音。「我听得见。」','無線から俺の声がした。「聞こえてるよ。」','My own voice came over the radio. “I can hear you.”'],
  crossingEnd:['第四章　完・撤離六本木','第四章　完・撤离六本木','第四章　完・六本木を脱出','Chapter 4 complete · Evacuated'],
  nextPart:['表參道・待續','表参道・未完待续','表参道・つづく','Omote-sando · To be continued'],
@@ -48,7 +60,7 @@ export const strings={
  automatic:['自動','自动','自動','Auto'],
  resolution:['渲染尺寸','渲染尺寸','描画サイズ','Render size'],
  close:['關閉','关闭','閉じる','Close'],
- language:['切換語言','切换语言','言語を選択','Change language'],
+ language:['語言與配音','语言与配音','言語と音声','Language & voices'],
  short:['繁中','简中','日本語','EN'],
  title:['夜行｜澀谷封魔錄','夜行｜涩谷封魔录','夜行｜渋谷封魔録','Nightseal · Shibuya'],
  brand:['夜行','夜行','夜行','Nightseal'],
@@ -109,6 +121,7 @@ export const strings={
  ],
  keys:['WASD 移動　Shift 跑步　E 自動前進　滑鼠轉向　1～3 選法術　Z X C V 選答案　Esc 暫停','WASD 移动　Shift 跑步　E 自动前进　鼠标转向　1～3 选法术　Z X C V 选答案　Esc 暂停','WASD 移動　Shift ダッシュ　E 自動移動　マウスで視点移動　1〜3 術　Z X C V 解答　Esc 一時停止','WASD to move · Shift to run · E to auto-run · Move mouse to look · 1–3 for spells · Z X C V to answer · Esc to pause'],
  touch:['左側搖桿移動　右側滑動轉向　輕觸切換法術','左侧摇杆移动　右侧滑动转向　轻触切换法术','左のスティックで移動　右をスワイプして視点移動　タップで術を選択','Move with the left stick. Swipe on the right to look. Tap a spell to select it.'],
+ soundtrack:['原聲帶','原声带','サウンドトラック','Soundtrack'],
  music:['背景音樂','背景音乐','音楽','Music'],
  effects:['動作音效','动作音效','効果音','Effects'],
  rotate:['請將手機橫放','请将手机横放','スマホを横向きに','Turn your phone sideways'],
@@ -174,6 +187,10 @@ export const strings={
  'ゾンビが迫り、手のひらに掛け算の式が浮かぶ。師匠の言葉を思い出した。「声には出すな。答えが合えば、手がひとりでに印を結ぶ」。最後の一体を倒せば、扉が開く。',
  'A multiplication problem appears on your palm. Your teacher’s words come back to you. “Stay silent. Get it right and your hands will form the seal.” Defeat the last zombie to open the door.'
  ]
+}
+export function voiceFile(key,lang){
+ if(!languages.includes(lang)||!/^[a-zA-Z]+$/.test(key))throw Error('Unknown dialogue')
+ return new URL('./voice/'+(lang==='ja'?'':lang+'/')+key+'.mp3?v=31',import.meta.url).href
 }
 export const initialLanguage=()=>{
  try{

@@ -18,7 +18,7 @@ try{
  'export const quality="auto",art={},tex=()=>1,portrait=2,glow=0,satsuki=3;\n'+slice('export function group','// Immutable')+
  'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,tex,color,flags,tex})}\n'+
  slice('export function xy','const mat=new Matrix4'))
- for(const f of ['sequence','sound','infected','infected-motion','oda','oda-motion','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ for(const f of ['sequence','score','locale','sound','infected','infected-motion','oda','oda-motion','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
  globalThis.fetch=async path=>new Response(readFileSync('docs/'+path.split('?')[0]))
  const load=name=>import(pathToFileURL(tmp+'/'+name+'.js'))
  put('arrival.js',"import {group} from './engine.js';export const seats=group()")
@@ -41,6 +41,31 @@ try{
   }
   return longest
  }
+ // Sample the actual deformed hand vertices in body coordinates. The raised
+ // paving runs at 42 mm. Check the bracing palm through several breaths.
+ const officerBody=mount.children[0]
+ const hands=[],handFloats=readFileSync('docs/oda-hand.bin').readUInt32LE()*6
+ officerBody.traverse(node=>{if(node.vertices?.length===handFloats)hands.push(node)})
+ assert.equal(hands.length,2)
+ let closest=Infinity,highest=0
+ for(const t of [1.26,5.8,6.04,6.3,7.2,8.4,9.75,11.23,12.17,13.9,15,16.45,17.24,18.57,19.15,19.34,19.55,19.72]){
+  pose(t,t,false,{s:32.75,guide:35.83,guideTime:9,age:10,pace:0,safe:false,fight:t})
+  officerBody.updateMatrixWorld(true)
+  const inverse=officerBody.matrixWorld.clone().invert(),point=new Vector3()
+  const lows=hands.map(o=>{
+   const m=inverse.clone().multiply(o.matrixWorld)
+   let y=Infinity
+   for(let i=0;i<o.vertices.length;i+=6)y=Math.min(y,point.fromArray(o.vertices,i).applyMatrix4(m).y)
+   return y
+  }).sort((a,b)=>a-b)
+  if(t<2){assert(lows[0]>1.43);continue}
+  assert(lows[0]>=.042,'floor penetration at '+t+' s, '+lows)
+  if(t>=6.3&&t<=19.15){
+   closest=Math.min(closest,lows[0]);highest=Math.max(highest,lows[0])
+   assert(lows[0]<.068&&lows[1]>.43&&lows[1]<.55,'seated hands at '+t+' s, '+lows)
+  }
+ }
+ console.log('Seated hand contact range in metres',closest,highest)
  let maxEdge=0
  for(const [t,inside,s=0] of [[22.74,true],[25,true],[28.23,true],[33.5,true],[34.2,true],[-1,false,6],[-1,false,21],[-1,false,30],[1.41,false],[5.35,false],[7.88,false],[11.8,false]]){
   pose(t,Math.abs(t),t>26,inside?null:{s:s||32.75,guide:s+3.08,guideTime:s/3.6,age:10,pace:t<0?1:0,safe:false,fight:t})

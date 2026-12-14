@@ -1456,3 +1456,87 @@ test('Each correct Kotodama answer has a distinct brush outline',()=>{
   assert.doesNotMatch(d,/NaN|Infinity/)
  }
 })
+
+import {album,chapterMusic,shrineMusic,loopSeconds,createScore,musicURL} from './docs/score.js'
+test('each encounter keeps its cue across questions and casts, all five chapters have separate scores',()=>{
+ for(const state of ['ready','carReady','meet','lost','win','fallen','avenueEnd','echo'])assert.equal(chapterMusic(state),null)
+ const wave={wave:{}},tower={...wave,fourth:true},master={fourth:true,master:{}}
+ const cases=[
+  [1,'shibuya',['story','escape','boarding']],
+  [1,'seals',['hunt','quiz','cast','attack']],
+  [2,'blackout',['blackout']],
+  [2,'crimson',['ambush','quiz','cast','strike'],null,true],
+  [2,'mercy',['relief'],null,true],
+  [3,'avenue',['avenue','cover'],{}],
+  [3,'horde',['rush','quiz','cast'],wave],
+  [4,'tower',['crossfade','avenue','rush','cast'],tower],
+  [4,'duel',['summon','quiz','cast','strike'],master],
+  [4,'flight',['evac'],master],
+  [5,'shrine',['arrive','uWhich','uName','board','depart']],
+  [5,'practice',['uWord','trial','cast','uPulse','uSound','uPalm']]
+ ]
+ assert.equal(chapterMusic('crossfade',{cleared:true}),'tower')
+ assert.equal(shrineMusic('title'),null)
+ assert.equal(shrineMusic('end'),null)
+ assert.deepEqual(cases.map(c=>c[1]),Object.keys(album))
+ for(const [chapter,id,states,route,duel] of cases){
+  for(const state of states)assert.equal(chapter===5?shrineMusic(state):chapterMusic(state,route,duel),id,state)
+  assert.equal(album[id][0],chapter)
+  const bytes=readFileSync(new URL(musicURL(id))).length
+  // 160 kbps CBR with 200 ms on each side and a few frames of MP3 metadata.
+  assert(Math.abs(bytes/20000-loopSeconds(id)-.4)<.13,id)
+ }
+})
+
+test('the score ignores stale responses, resumes on the beat and waits while paused',async t=>{
+ const pending={},starts=[],stops=[]
+ t.mock.method(globalThis,'fetch',(url,{signal})=>new Promise(done=>{
+  const id=new URL(url).pathname.split('/').at(-1).split('.')[0]
+  pending[id]={signal,finish:()=>done({ok:true,arrayBuffer:async()=>id})}
+ }))
+ const ctx={
+  currentTime:0,
+  decodeAudioData:async id=>({id,duration:loopSeconds(id)+.4}),
+  createGain(){return {connect(){},gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){}}}},
+  createBufferSource(){return {connect(){},start(at,offset){starts.push({at,offset,id:this.buffer.id})},stop(at){stops.push(at)}}}
+ }
+ const score=createScore(ctx,{})
+ const first=score.select('shibuya'),second=score.select('blackout')
+ assert(pending.shibuya.signal.aborted)
+ pending.blackout.finish();await second
+ pending.shibuya.finish();await first
+ score.select('blackout')
+ assert.deepEqual(starts.map(s=>s.id),['blackout'])
+ ctx.currentTime=starts[0].at+loopSeconds('blackout')+2
+ score.pause(true)
+ ctx.currentTime+=6
+ score.pause(false)
+ assert.equal(stops.length,1)
+ assert(Math.abs(starts[1].offset-2.2)<1e-6)
+ const third=score.select('crimson')
+ score.pause(true)
+ pending.crimson.finish();await third
+ assert.equal(starts.length,2)
+ score.pause(false)
+ assert.equal(starts[2].id,'crimson')
+ score.select(null)
+ score.pause(true);score.pause(false)
+ assert.equal(starts.length,3)
+ assert.equal(stops.length,3)
+})
+
+import {voiceFile} from './docs/locale.js'
+test('four complete voice sets follow the same cue sheet including Oda’s recovery and the diversion',()=>{
+ const spoken=new Set(readFileSync('tools/dub/takes.txt','utf8').split('\n')
+  .filter(row=>row&&!row.startsWith('#')).map(row=>row.split(' ')[0]))
+ assert.equal(spoken.size,64)
+ for(const key of ['surrounded','breather','overrun',...[...flight,...summons].map(row=>row[1])])assert(spoken.has(key),key)
+ assert(flight.findIndex(row=>row[1]==='divert')>flight.findIndex(row=>row[1]==='seekAbbot'))
+ for(const id of spoken){
+  const files=languages.map(lang=>voiceFile(id,lang))
+  assert.equal(new Set(files).size,4)
+  for(const f of files)assert(readFileSync(new URL(f)).length>4000,f)
+ }
+ assert.throws(()=>voiceFile('../not-a-take','en'))
+ assert.throws(()=>voiceFile('callBack','unknown'))
+})

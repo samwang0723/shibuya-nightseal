@@ -1,12 +1,22 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=25)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=31)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
 這是第一人稱 3D 乘法生存遊戲。點擊地球圖示，可選繁體中文、簡體中文、日本語或 English。手機請橫放，直向會顯示轉向提示。四幕序章可逐幕閱讀或直接跳過。
 
+## 原聲帶與配音
+
+[五章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=31)　[四語角色試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=31#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=31)
+
+點地球圖示可一起切換介面、字幕和配音。日文、繁中、簡中與英文各有 64 段錄音。設定裡的原聲帶連結會開啟當下曲目。遊戲依探索、交戰、對話與撤離切換 12 首樂曲，對白開始時音樂會自動降低。詳見[配音製作](tools/dub/README.md)與[樂譜和取樣](tools/score/README.md)。
+
 ## 角色與場景
+
+[紗月特寫](docs/review/Satsuki-4k.jpg)　[小田站姿](docs/review/Oda-4k.jpg)　[小田跌坐](docs/review/Rest-4k.jpg)　[上野下機](docs/review/Ueno-4k.jpg)
+
+這四張遊戲截圖以 Chromium 載入正式模型與材質，固定動畫時間，直接從 3840 × 2160 畫布擷取。執行 `python tools/shoot-review.py` 可重新產生。
 
 - [角色轉面圖](https://samwang0723.github.io/shibuya-nightseal/models/?v=18)　[建模用 28 張 PNG](production/concepts/turnarounds/Nightseal-Model-References.zip)　六位人形和玉藻前的白狐真身，每組可分別下載四個方向。這批圖保留生成解析度，僅作建模參考。
 - [男主與可下載的 GLB](https://samwang0723.github.io/shibuya-nightseal/hero/?v=25)　[優太睜眼和閉眼全身](https://samwang0723.github.io/shibuya-nightseal/yuta/?v=18)　[角色新舊對照](https://samwang0723.github.io/shibuya-nightseal/cast/?v=18)
@@ -14,11 +24,11 @@
 
 ## 第四章　六本木
 
-[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=25)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[踏上第二級](docs/flight/boarding4k.jpg)　[跨過門檻](docs/flight/threshold4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
+[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=31)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[踏上第二級](docs/flight/boarding4k.jpg)　[跨過門檻](docs/flight/threshold4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
 
-和小田清掉路口的十隻殭屍，聽師傅說出十二年前那通電話的秘密。師傅有 100 點生命。封魔符扣 10 點、業火扣 20 點、天雷扣 30 點。每題限時 6 秒。答錯、超時或連續命中兩次，師傅就會交替施放幻術和火攻。主角第一次降到 30 點生命時，自動以天雷反擊一次，接著回到原本選取的術式。
+和小田清掉路口的十隻殭屍後，師父提起車上假冒優太母親的聲音。十二年前的鈴聲再次響起，這次，那個聲音盯上了男主。上機後，小田聽到無線電裡傳出男主的聲音。兩人決定改飛上野東照宮，尋找教過師父辨認假聲的住持。師傅有 100 點生命。封魔符扣 10 點、業火扣 20 點、天雷扣 30 點。每題限時 6 秒。答錯、超時或連續命中兩次，師傅就會交替施放幻術和火攻。主角第一次降到 30 點生命時，自動以天雷反擊一次，接著回到原本選取的術式。
 
-師傅倒地後直升機降落，側滑門沿機身往機尾打開。小田與主角相隔 1.5 秒登機，依序踏上兩級踏板、低頭進艙、轉身入座。兩人面向機頭坐定後才關門。駕駛艙後方是實心隔板，夜景只出現在左右側窗。身體與雙腳的位置由同一組踏點和時間控制，實際骨長與蒙皮則各自取自兩人的模型。男主在這段使用統一的 1.062 倍比例，腳步按同一比例換算。兩級踏板距地面 40 和 80.3 公分。機身原有的凸起地板在載入時壓低，完成面的高度為 1.205 公尺。Web Audio 播放日語合成語音，字幕跟隨介面語言。重建語音見 `tools/voice04.py`，分鏡與語音時間見 `docs/sequence.js`。
+師傅倒地後直升機降落，側滑門沿機身往機尾打開。小田與主角相隔 1.5 秒登機，依序踏上兩級踏板、低頭進艙、轉身入座。兩人面向機頭坐定後才關門。駕駛艙後方是實心隔板，夜景只出現在左右側窗。身體與雙腳的位置由同一組踏點和時間控制，實際骨長與蒙皮則各自取自兩人的模型。男主在這段使用統一的 1.062 倍比例，腳步按同一比例換算。兩級踏板距地面 40 和 80.3 公分。機身原有的凸起地板在載入時壓低，完成面的高度為 1.205 公尺。Web Audio 播放目前語系的合成語音。重建語音見 `tools/voice04.py`，分鏡與語音時間見 `docs/sequence.js`。
 
 ### 素材來源與重建
 
@@ -42,7 +52,7 @@
 
 ## 第三章　表參道
 
-[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=25)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
+[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=31)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
 
 自動畫質會依裝置耗時調節內部繪製解析度。手動選取 4K 時保留完整的樹枝、遠車和倒影細節。
 
@@ -58,7 +68,7 @@
 
 ## 第一章結印與第二章停電車廂
 
-- 覺光的留言、逃難警告、避難所廣播、師父的口訣與登車後的對話配有日語合成語音和四語字幕。第一章原有的戰鬥和登車路線維持不變。
+- 覺光的留言、逃難警告、避難所廣播、師父的口訣與登車後的對話配有四語合成語音與字幕。第一章原有的戰鬥和登車路線維持不變。
 - [雙手待機](production/proof/hero4k.jpg)　[鎮魂符](production/proof/paper4k.jpg)　[放符](docs/hero/throw.jpg)　[天雷](production/proof/bolt4k.jpg)　[業火](docs/hero/fire.jpg) 為 3840 × 2160 引擎畫面。[六張手型原畫](art-src/mudra/) 依原始像素排入 4096 × 2732 貼圖。左劍指 911 × 1727，其餘五張各 887 × 1774。這些原畫都沒有達到單張 4K，沒有進行放大。
 - 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。天雷使用 Bound Ritual 的雙手模型與原始 4096 × 4096 色彩貼圖，可對照[合印指形](docs/hero/thunder.jpg)與[放電](docs/hero/thunder-release.jpg)。業火依新參考重做掌形和指間空隙，雙掌共用[指定的合印原稿](production/concepts/fire-approved.webp)，保留拇指、指甲與紅線，護腕與反摺袖沿用第一章。參考[男主與手部貼圖來源](production/01/README.md)。
 - 手機橫向的日文答題畫面採 888 × 378 視窗、3 倍像素密度模擬。查看 [持符](production/proof/phone-ja.jpg)、[劍指](production/proof/phone-ja-bolt.jpg) 和 [聚火](production/proof/phone-ja-fire.jpg)。

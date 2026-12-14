@@ -1,11 +1,11 @@
 import {cam,dims,project,paint,ctx,present,materials,light,flat,glow,main,PI,smooth,rnd,clamp,lerp} from '../engine.js?v=27'
-import {monk} from './abbot.js?v=30'
+import {monk} from './abbot.js?v=31'
 import {shrine,recoil} from './shrine.js?v=27'
 import {gesture,cast,impact} from './hands.js?v=27'
 import {airframe} from '../bluebird.js?v=27'
-import {passenger,visitShrine,boardHero} from '../prologue.js?v=27'
-import {doorTravel} from '../sequence.js?v=27'
-import {lines} from './lines.js?v=30'
+import {passenger,visitShrine,boardHero} from '../prologue.js?v=31'
+import {doorTravel,heroMetres} from '../sequence.js?v=31'
+import {lines} from './lines.js?v=31'
 const {sin,cos,atan2,hypot,exp}=Math
 const helicopter=airframe(),X=-13.24,Z=9.25
 const {hull,rotor,fan,door,beacon,lamp,shadow,contacts}=helicopter
@@ -126,14 +126,14 @@ export function film(key,t,time,q){
  case 'end':shot(-1.54,1.51,15,0,3.88,0,1.27);break
  case 'exit':{
   // Cut on the door slide to the passenger leaving the rotor wash.
-  const k=smooth(t/3.56)
-  visitShrine(X+2.91*k,Z+2.51+1.46*k,PI*.31,time,true)
-  shot(X+5.58,1.12+pan,Z+6.61-k*1.19,X+2.51*k,1.53,Z+2.19+1.61*k,1.28)
+  const k=t/3.55
+  visitShrine(X+3.66*k,Z+2.86+2.16*k,PI*.33,t*.91,true,0,heroMetres)
+  shot(X+4.65+1.34*k,1.52+pan,Z+9.33+1.01*k,X+.88+2.22*k,1.76-.58*k,Z+3.25+1.7*k,1.18+.19*k)
   break
  }
  case 'walk':{
   const k=smooth(t/4.72)
-  visitShrine(-3.54*(1-k),9.24-4.65*k,PI-.56,t,true)
+  visitShrine(-3.54*(1-k),9.24-4.65*k,PI-.56,t,true,0,heroMetres)
   monk(0,t%1.033,0,1.77+.75*k,0,key)
   shot(-4.37+1.1*k,1.22+pan,13.6-k*3.87,-.52+.22*k,3.83-1.92*k,1.07,1.09)
   break

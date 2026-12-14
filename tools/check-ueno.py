@@ -13,11 +13,14 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
-url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=30'
+url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=31'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page=browser.new_page(viewport=dict(width=844,height=390),is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)')
+    page.add_init_script("localStorage.setItem('nightfall-1',JSON.stringify({music:.31,effects:.57,total:28}))")
     issues=[]
+    music=[]
+    page.on('request',lambda r:music.append(r.url.split('/')[-1].split('.')[0]) if '/music/' in r.url and '.mp3' in r.url else None)
     page.on('console',lambda m:print(m.type,m.text[:160]) if m.type in ('warning','error') else None)
     page.on('pageerror',lambda e:(print(e.stack),issues.append(str(e))))
     page.on('response',lambda r:issues.append(str(r.status)+' '+r.url) if r.status>=400 else None)
@@ -52,6 +55,8 @@ window.advanceBy=(dt,render=true)=>{
         return page.evaluate('args=>advanceBy(...args)',[t,render])
     def tap(selector):
         page.locator(selector).tap()
+    assert page.locator('#music').input_value()=='31'
+    assert page.locator('#effects').input_value()=='57'
     snap('title')
     tap('#land')
     step(3.58);snap('approach')
@@ -62,6 +67,9 @@ window.advanceBy=(dt,render=true)=>{
     tap('#pause')
     state=step(3,False)
     assert state[3] and state[0]=='uKnock'
+    assert page.locator('#albumLink').get_attribute('href').endswith('#shrine')
+    page.locator('#music').evaluate("el=>{el.value='42';el.dispatchEvent(new Event('input'))}")
+    assert page.evaluate("JSON.parse(localStorage['nightfall-1']).music===.42 && JSON.parse(localStorage['nightfall-1']).total===28")
     tap('#resume')
     tap('.tools .language')
     tap('[data-lang=ja]')
@@ -102,6 +110,7 @@ window.advanceBy=(dt,render=true)=>{
     step(5,False);step(2);snap('fly')
     assert step(8)[0]=='end'
     snap('end')
+    assert music==['shrine','practice','shrine'],music
     tap('#replay')
     tap('#fast')
     assert page.evaluate('probe().slice(0,2)')==['trial',0]

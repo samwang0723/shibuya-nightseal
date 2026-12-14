@@ -1,14 +1,18 @@
 // Seconds in each shot, measured on the game clock so pause also holds cuts.
 export const summons=[
- [0,'masterCall',4.33],[4.4,'masterPhone',4.94],[9.44,'masterWhisper',2.04],
- [11.61,'masterTrap',3.12],[14.99,'masterReveal',3.14]
+ [0,'callBack',4.3],[4.46,'caller',3.46],[8.09,'heardBell',3.66],
+ [11.92,'trainMother',4.6],[16.72,'lostMother',3.61],[20.61,'oldBell',5.75],
+ [26.64,'masterWhisper',2.04],[28.97,'whoNow',3.87],[33.21,'borrowed',5.05]
 ]
-export const duelAt=18.37
+export const duelAt=38.72
 export const doorOpen=2.51,closeShot=8.91,doorClose=9.34,cabin=10.62
-export const departure=cabin+10.5,skyCut=departure+3.12,finishAt=skyCut+6.70
+export const departure=cabin+31.5,skyCut=departure+3.12,finishAt=skyCut+6.70
 export const flight=[
  [0,'airlift',2.85],[cabin+.69,'odaAsk',3.13],[cabin+4.02,'heroReply',2.38],
- [cabin+6.74,'odaRadio',3.53],[skyCut+2.15,'radioEcho',2.42]
+ [cabin+6.74,'odaRadio',3.53],[cabin+10.85,'radioEcho',2.42],
+ [cabin+13.62,'odaWhere',4.02],[cabin+17.83,'uenoNow',4.3],
+ [cabin+22.26,'odaWho',2.32],[cabin+24.72,'seekAbbot',5.11],
+ [cabin+30.02,'divert',3.26]
 ]
 export function flightTime(t){
  return t<cabin?t:cabin+Math.max(0,t-departure)

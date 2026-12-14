@@ -1,22 +1,23 @@
+import {chapterMusic} from './score.js?v=31'
 import {Attack,spells,loadoutFor,lightning,spellName,recoil} from './combat.js?v=27'
-import {summons,duelAt,flight,cabin,closeShot,doorOpen,doorClose,stepSounds,departure,skyCut,finishAt} from './sequence.js?v=27'
+import {summons,duelAt,flight,cabin,closeShot,doorOpen,doorClose,stepSounds,departure,skyCut,finishAt} from './sequence.js?v=31'
 import {challenge,hitHero,hitMaster,startAttack} from './duel.js?v=27'
-import {arena,range} from './master.js?v=30'
-import {extraction} from './rescue.js?v=30'
-import {opening,entranceEnd} from './prologue.js?v=27'
-import {witness} from './witness.js?v=30'
+import {arena,range} from './master.js?v=31'
+import {extraction} from './rescue.js?v=31'
+import {opening,entranceEnd} from './prologue.js?v=31'
+import {witness} from './witness.js?v=31'
 import {encounter,guardTime,clearTime,reachZ} from './encounter.js?v=27'
-import {evacuate} from './crowd.js?v=30'
-import {t,localize} from './locale.js?v=27'
+import {evacuate} from './crowd.js?v=31'
+import {t,localize} from './locale.js?v=31'
 import {view,cam,can,paint,present,resize,dims,accelerated,materials,quality,setQuality,clamp,PI,smooth,lerp,project,Vector3,ctx} from './engine.js?v=27'
 import {doorZ,doorX,floorAt,landing,bottom,finishX,boarding,finalTime,routeStage,destination,corridorWidth} from './path.js?v=27'
-import {environment} from './city.js?v=30'
+import {environment} from './city.js?v=31'
 import {incident,brake,halt,trip,reserve,reach,switchOn,control} from './incident.js?v=27'
 import {aisle,carNumber,canOpen,moveInTrain,openNext,womanAt} from './crossing.js?v=27'
 import {phone} from './phone.js?v=27'
 import {hands,zombie} from './actors.js?v=27'
 import {ritual,layers,flashColors} from './ritual.js?v=27'
-import {unlock,recoverAudio,toggleAudio,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=30'
+import {syncSpeech,selectMusic,unlock,recoverAudio,toggleAudio,cue,audioState,levels,setMix,say,prepareSpeech} from './sound.js?v=31'
 import {clampTotal,Run,QuestionTimer,secondsPerTry,sealSeconds,redTrial,editAnswer} from './rules.js?v=27'
 const $=id=>document.getElementById(id),show=(id,b)=>$(id).hidden=!b
 const buttonTemplate=$('spells').querySelector('.spell')
@@ -94,6 +95,10 @@ function caption(key='',seconds=0,clip=null){
  say(clip)
 }
 function stateTo(s){
+ const music=chapterMusic(s,route,duel)
+ selectMusic(music)
+ if(music)$('albumLink').hash=music
+ else if(['ready','carReady','meet'].includes(s))$('albumLink').hash=route?(route.fourth?'tower':'avenue'):s==='carReady'?'blackout':'shibuya'
  state=document.body.dataset.mode=s;age=0;hover=touchDoor=null
  document.body.classList.remove('walking')
  show('slideDoor',false);show('carIndex',false)
@@ -194,7 +199,7 @@ for(let b of document.querySelectorAll('.language'))b.onclick=()=>{
  release();audioState(true,0);languageMenu.showModal()
 }
 for(let b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{
- localize(b.dataset.lang);refreshText();hideLanguages()
+ localize(b.dataset.lang);syncSpeech();refreshText();hideLanguages()
 }
 $('closeLang').onclick=hideLanguages
 languageMenu.oncancel=e=>{e.preventDefault();hideLanguages()}
@@ -601,9 +606,9 @@ function boardTrain(dt){
   stateTo('echo');caption('knock',.84);cue('knock')
  }
 }
-import {onAvenue,leaveAvenue} from './keyaki.js?v=30'
+import {onAvenue,leaveAvenue} from './keyaki.js?v=31'
 import {newWave,advanceWave,reserveTarget,resolveSeal,totalDown,waveSize} from './wave.js?v=27'
-import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=27'
+import {heading,bendEnd,barricade,escapeEnd,roppongiEnd,avenuePoint,advanceGuide,leadStart,checkpoint,flightClock as gaitClock,stage as signAt,shots,release as recovery,walk as strideAlong,elevation,top} from './avenue-path.js?v=31'
 let route=null
 function streetText(){
  const start=state==='meet',end=state==='avenueEnd'
@@ -629,13 +634,13 @@ function toStreet(ready=false,fourth=false){
   Object.assign(route,{fourth:true,safe:true,cleared:true,s:escapeEnd,guide:escapeEnd+leadStart})
   yaw=-PI/2;pitch=.151
  }else materials.avenue()
- prepareSpeech(['follow','hide','knees','keepup'])
+ prepareSpeech(['follow','hide','breather','surrounded','overrun','keepup'])
  stateTo(ready?'meet':'avenue');streetText()
  if(!ready&&!fourth)caption('entrust',4.55,'follow')
  last=performance.now()
 }
 $('third').onclick=()=>toStreet()
-$('toUeno').onclick=()=>location.assign('?chapter=5&v=30')
+$('toUeno').onclick=()=>location.assign('?chapter=5&v=31')
 $('goOut').onclick=()=>{if(state==='avenueEnd')reset();else toStreet(false,route?.fourth)}
 function beginWave(){
  const p=route
@@ -691,7 +696,7 @@ function dialogue(track,t,dt){
  for(const [at,key,hold] of track){
   if(t>=at&&t-dt<at){
    caption(key,hold,key)
-   if(key==='masterReveal')cue('chill')
+   if(key==='borrowed')cue('chill')
   }
  }
 }
@@ -743,7 +748,7 @@ function masterTick(dt,realDt){
   if(age-dt<=0||Math.floor(age*7)!==Math.floor((age-dt)*7))cue('rotor',age)
   dialogue(flight,age,dt)
   for(const at of [closeShot,doorClose+.5,cabin+.21,cabin+3.65,cabin+6.26])if(age>=at&&age-dt<at)cue('pant',at<cabin+.8?1:.54)
-  if(age>=skyCut+1.9&&age-dt<skyCut+1.9)cue('radio')
+  if(age>=cabin+10.59&&age-dt<cabin+10.59)cue('radio')
   if(age>=finishAt){stateTo('avenueEnd');caption('crossingEnd',999);streetText()}
  }
 }
@@ -813,9 +818,11 @@ function avenueTick(dt,realDt){
   const at=q=>t>=q&&t-dt<q
   for(const q of shots)if(at(q))cue('cover')
   if(at(5.64))cue('thud')
-  if(at(6.62))caption('exhausted',3.97,'knees')
-  if(at(10.7))caption('carryOn',2.62,'keepup')
-  const collapse=smooth((t-4)/2.35),returning=smooth((t-10.51)/2.67)
+  if(at(6.4))caption('breather',3.16,'breather')
+  if(at(9.86))caption('surrounded',4.33,'surrounded')
+  if(at(14.38))caption('overrun',4.52,'overrun')
+  if(at(19.45))caption('carryOn',2.62,'keepup')
+  const collapse=smooth((t-4)/2.35),returning=smooth((t-recovery+2.92)/2.67)
   yaw+=atan(sin(.387-.15*collapse+.06*returning-yaw),cos(.387-.15*collapse+.06*returning-yaw))*Math.min(1,dt*5.35)
   pitch+=(-.15-.122*collapse+.114*returning-pitch)*Math.min(1,dt*5.6)
   p.x=lerp(p.x,0,Math.min(1,dt*4.36))
@@ -836,7 +843,8 @@ function avenueDraw(){
  const point=avenuePoint(p.s,p.x)
  player.set(point.x,1.565+elevation(p.s)+bump,point.z)
  if(state==='summon'){
-  const close=smooth((age-2.55)/1.32)*(1-smooth((age-16.52)/1.71))
+  const push=(start,end)=>smooth((age-start)/1.18)*(1-smooth((age-end)/1.02))
+  const close=.81*push(3.12,7.53)+.91*push(10.97,16.02)+push(19.55,28.39)+push(32.06,duelAt-1.35)
   const dist=range-close*(3.46+.167*smooth((age-4.43)/10.15))
   const offset=close*(.16-.25*smooth((age-3.4)/7))
   player.set(arena.x+range-dist,1.56+.076*close,arena.z+offset)

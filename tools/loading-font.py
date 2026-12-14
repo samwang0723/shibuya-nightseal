@@ -7,7 +7,7 @@ from fontTools.ttLib import TTFont
 docs=Path(__file__).resolve().parents[1]/'docs'
 messages=json.loads(subprocess.check_output(['node','--input-type=module','-e',
     "import {strings} from './locale.js'; console.log(JSON.stringify(strings))"],cwd=docs))
-keys='scene0 story0 loading blackout third fourth fifth prepare againLoad rotate rotateHint short'.split()
+keys='language breather surrounded overrun callBack caller odaWhere uenoNow odaWho seekAbbot divert heardBell trainMother lostMother oldBell masterWhisper whoNow borrowed soundtrack scene0 story0 loading blackout third fourth fifth prepare againLoad rotate rotateHint short'.split()
 needed={ord(c) for key in keys for line in messages[key] for c in line}
 for name,path in zip(['Iansui','WenKai-extra'],sys.argv[1:],strict=True):
     target=docs/'fonts'/(name+'.woff2')

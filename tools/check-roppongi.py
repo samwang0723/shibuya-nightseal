@@ -150,10 +150,10 @@ def check(browser, url, options):
     ev("qa.until('evac')")
     print("Minimum boot clearance in mm, road to deck", ev("verifyBoots()"), flush=True)
     last = 0
-    for tick in [59,87,94,104,118,124,135,146,162,184,197,211,248,312,376,450,512,534,622]:
+    for tick in [59,87,94,104,118,124,135,146,162,184,197,211,248,312,376,450,512,596,676,749,836,954,1042]:
         ev(f"qa.step({tick-last})")
         snap(f"flight-{tick:03d}")
-        if tick == 534:
+        if tick == 954:
             print("Sky B (near, far), tower R and B", ev("qa.checkSky()"), flush=True)
         last=tick
     assert ev("qa.info[0]") == "avenueEnd"

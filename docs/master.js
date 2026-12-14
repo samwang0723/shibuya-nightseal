@@ -1,9 +1,9 @@
-import {jaw} from './sound.js?v=30'
+import {jaw} from './sound.js?v=31'
 import {group,tex,art,flat,glow,light,PI,smooth,Vector3,indexedVariant,cam} from './engine.js?v=27'
 import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
 import {CLOTH} from './finish.js?v=27'
 import {makeFire} from './flame.js?v=27'
-import {avenuePoint,roppongiEnd} from './avenue-path.js?v=27'
+import {avenuePoint,roppongiEnd} from './avenue-path.js?v=31'
 export const arena=avenuePoint(roppongiEnd),range=4.25
 const model=await surfaceMesh('master',read=>{
  const [n,...lengths]=read(Uint32Array,5)
@@ -70,7 +70,7 @@ export function masterActor(parent){
   root.position.x=arena.x+range+d+.46*recoil
   for(const {o} of draws)o.gain=mode==='summon'?.85:1
   if(fall)frame(3,b.fall)
-  else if(mode==='summon')frame(0,walk?t%(31/30):.765+.037*sin(t*2),jaw('masterCall','masterPhone','masterWhisper','masterTrap'))
+  else if(mode==='summon')frame(0,walk?t%(31/30):.765+.037*sin(t*2),jaw('caller','trainMother','oldBell','masterWhisper'))
   else if(attack)frame(1,Math.min(t*1.85,95/30))
   else if(recoil)frame(2,.39*recoil)
   else frame(1,.23+.079*sin(2.5*b.time))

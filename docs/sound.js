@@ -1,10 +1,20 @@
-import {cabin,departure,finishAt} from './sequence.js?v=27'
-// Realtime score, environment and cue synthesis. All sounds are created locally.
+import {language,voiceFile} from './locale.js?v=31'
+import {cabin,departure,finishAt} from './sequence.js?v=31'
+import {createScore} from './score.js?v=31'
+let music=null,track=null
+export function selectMusic(id){
+ track=id
+ music?.select(id)
+}
+function syncMusic(){
+ music?.pause(paused||hidden())
+}
 let rolling=false
-let ac,mix,bgm,sfx,wind,rumble,noise,beat=0,next=0,paused=false,inside=0
+let ac,mix,bgm,sfx,wind,rumble,noise,paused=false,inside=0
 export const levels={music:.54,effects:.72,mute:false}
 export function setMix(){
  if(!ac)return
+ syncMusic()
  const t=ac.currentTime
  mix.gain.setTargetAtTime(levels.mute?0:paused?.2:.83,t,.055)
  bgm.gain.setTargetAtTime(levels.music*(line?.source ? .38 : 1),t,.08)
@@ -38,14 +48,13 @@ function audioTick(){
    ctx.suspend().then(()=>{if(ac===ctx&&!hidden()&&!paused)resumeAudio()}).catch(()=>{})
   }else resumeAudio()
  }
- score()
 }
 export function unlock(){
  requested=true
  if(ac&&ac.state!=='closed'&&stillTicks<10){resumeAudio();return}
  if(ac){
   const old=ac
-  clearInterval(scoreTimer);holdVoice();ac=null
+  clearInterval(scoreTimer);holdVoice();music?.select(null);music=null;ac=null
   if(old.state!=='closed')old.close().catch(()=>{})
  }
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
@@ -64,8 +73,10 @@ export function unlock(){
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
  wind=gain(sfx,0);rumble=gain(sfx,0)
  source(wind,2450,.41,true)[0].start();source(rumble,89,1.3,true)[0].start()
+ music=createScore(ac,bgm)
  setMix()
- next=ac.currentTime+.12;scoreTimer=setInterval(audioTick,140);score()
+ music.select(track)
+ scoreTimer=setInterval(audioTick,140)
  playVoice()
 }
 export function recoverAudio(event){
@@ -85,7 +96,7 @@ export function toggleAudio(){
 if(typeof document!=='undefined'){
  for(const type of ['pointerdown','pointerup','touchend','keydown','click'])
   document.addEventListener(type,recoverAudio,{capture:true,passive:true})
- document.addEventListener('visibilitychange',recoverAudio)
+ document.addEventListener('visibilitychange',()=>{syncMusic();recoverAudio()})
  window.addEventListener('pageshow',recoverAudio)
  window.addEventListener('focus',recoverAudio)
 }
@@ -104,25 +115,6 @@ function hiss(hz,end,v,d,delay=0,q=.65,a=.012){
 }
 function chime(f,d=0,k=1){
  tone(f,.18*k,1.65,d);tone(f*2.007,.087*k,1,d);tone(f*3.02,.044*k,.73,d+.01);tone(f*1.01,.052*k,1.32,d+.15)
-}
-function score(){
- if(!running()||paused||levels.mute)return
- if(next<ac.currentTime)next=ac.currentTime+.05
- while(next<ac.currentTime+.32){
-   const d=next-ac.currentTime,root=(inside>.72?[65.41,87.31,98,73.42]:[55,51.91,43.65,41.2])[Math.floor(beat/8)%4]
-   if(beat%8===0){
-    for(let i of [1,1.006,1.5,2,3.009,4.001]){
-     tone(root*i,.128/Math.sqrt(i),8.7,d,i===2?'triangle':'sine',root*i*.993,1.41,bgm)
-    }
-   }
-   const m=[4,0,0,6,5.993,0,0,0,0,0,8,0,9,0,8,0,4,0,0,0,0,6,0,0,0,0,4.5,0,5.34,0,0,0][beat%32]
-   if(m)for(let j of [1,2.003,3.021]){
-     const f=root*m*j;tone(f,.091/(j*j*.73),4.5/j,d,'sine',f*.998,.013,bgm)
-     tone(f,.036/(j*j),3.4/j,d+.35,'sine',f,.02,bgm)
-   }
-   if(!inside&&beat%4===2)tone(92,.08,.65,d,'sine',34,.02,bgm)
-   beat++;next+=.635
- }
 }
 export function audioState(pause,x){
  if(paused!==pause||Math.abs(x-inside)>.04){paused=pause;inside=x;if(paused)holdVoice();else playVoice();setMix()}
@@ -243,20 +235,44 @@ const speechTrimDb={
  airlift:2.5,odaAsk:1.2,odaRadio:2,uPilot:.9,uCall:3.4,
  uKnock:-.9,uVoice:1.5,uScar:.8,uGate:-.6,uWord:1.1,uBind:1.1,uSound:.6,uPalm:1,uReturn:1.1
 }
+// Keep the active chapter's preload list across language changes. An old
+// in-flight fetch cannot repopulate the selected language or play over it.
 const voices=new Map()
-let line=null,voiceBus
+let line=null,voiceBus,speechLanguage=language,preload=[]
 function loadVoice(key){
  if(!voices.has(key)){
   const ctx=ac
-  voices.set(key,fetch('./voice/'+key+'.mp3?v=30').then(r=>{
+  const controller=new AbortController()
+  const request=fetch(voiceFile(key,speechLanguage),{signal:controller.signal}).then(r=>{
    if(!r.ok)throw Error(key)
    return r.arrayBuffer()
-  }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{voices.delete(key);return null}))
+  }).then(bytes=>controller.signal.aborted?null:ctx.decodeAudioData(bytes)).catch(()=>{
+   if(voices.get(key)?.controller===controller)voices.delete(key)
+   return null
+  })
+  voices.set(key,{controller,request})
  }
- return voices.get(key)
+ return voices.get(key).request
 }
 export function prepareSpeech(keys){
+ preload=keys
+ for(const [key,entry] of voices){
+  if(!keys.includes(key)&&key!==line?.key){entry.controller.abort();voices.delete(key)}
+ }
  if(ac)for(const key of keys)loadVoice(key)
+}
+export function syncSpeech(){
+ if(speechLanguage===language)return
+ holdVoice()
+ const old=line
+ const fraction=old?.buffer?old.offset/old.buffer.duration:0
+ line=null
+ speechLanguage=language
+ for(const {controller} of voices.values())controller.abort()
+ voices.clear()
+ if(old)say(old.key,fraction)
+ prepareSpeech(preload)
+ setMix()
 }
 function holdVoice(){
  if(!line?.source)return
@@ -269,13 +285,13 @@ function playVoice(){
  if(line.offset>=line.buffer.duration){line=null;return}
  const utterance=line,src=ac.createBufferSource()
  src.buffer=line.buffer
- const trim=speechTrimDb[line.key]
+ const trim=speechLanguage==='ja'?speechTrimDb[line.key]:0
  src.connect(trim?gain(voiceBus,10**(trim/20)):voiceBus)
  src.onended=()=>{if(line===utterance&&line.source===src){line=null;setMix()}}
  line.at=ac.currentTime;line.source=src;src.start(line.at,line.offset)
  setMix()
 }
-export function say(key){
+export function say(key,fraction=0){
  if(!ac)return
  holdVoice();line=null
  if(!key){setMix();return}
@@ -283,7 +299,10 @@ export function say(key){
  loadVoice(key).then(buffer=>{
   if(line!==request)return
   if(!buffer){line=null;setMix();return}
-  request.buffer=buffer;playVoice()
+  request.buffer=buffer
+  // The shot clock stays paused in the menu. Match its position in the new take.
+  request.offset=fraction*buffer.duration
+  playVoice()
  })
 }
 

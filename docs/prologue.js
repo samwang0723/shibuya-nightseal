@@ -1,5 +1,5 @@
-import {boardingPose,cabin,heroMetres} from './sequence.js?v=27'
-import {bendLeg} from './avenue-path.js?v=27'
+import {boardingPose,cabin,heroMetres} from './sequence.js?v=31'
+import {bendLeg} from './avenue-path.js?v=31'
 // The two cameras share the same walking clip and skinned character. The
 // cut is made during the last step. The second shot tracks the real head.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
@@ -181,9 +181,10 @@ export function passenger(parent,t){
  if(root.parent!==parent)parent.add(root)
  boardHero(t,-8.4,.2)
 }
-export function visitShrine(x,z,angle,t,walk=false,nod=0){
+export function visitShrine(x,z,angle,t,walk=false,nod=0,metres=1){
  if(root.parent!==main)main.add(root)
  opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{t,nod})
+ root.scale.setScalar(metres)
  root.position.set(x,0,z)
  root.rotation.set(0,angle,0)
 }

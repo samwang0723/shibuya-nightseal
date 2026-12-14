@@ -1,8 +1,8 @@
 import {airframe} from './bluebird.js?v=27'
-import {cabin,departure,skyCut,closeShot,cabinYaw,cabinPoint,flightTime,doorTravel} from './sequence.js?v=27'
+import {cabin,departure,skyCut,closeShot,cabinYaw,cabinPoint,flightTime,doorTravel} from './sequence.js?v=31'
 import {smooth,PI,dims} from './engine.js?v=27'
-import {arena} from './master.js?v=30'
-import {boardHero} from './prologue.js?v=27'
+import {arena} from './master.js?v=31'
+import {boardHero} from './prologue.js?v=31'
 const {sin,cos,atan2}=Math
 let craft
 export function extraction(seconds,player){
@@ -27,7 +27,9 @@ export function extraction(seconds,player){
  const interior=seconds>=cabin&&seconds<departure
  boardHero(seconds<departure?seconds:null,arena.x,arena.z)
  if(interior){
-  const reverse=seconds>=cabin+3.89&&seconds<cabin+6.57
+  const line=seconds-cabin
+  const reverse=(line>=3.89&&line<6.57)||(line>=10.75&&line<13.53)||
+    (line>=17.69&&line<22.22)||(line>=24.63&&line<29.94)
   const drift=.018*sin(6*seconds)+.004*sin(34*seconds)
   const k=smooth((seconds-cabin)/10)
   const eye=cabinPoint(-.42+.132*k+(reverse?.123:0),reverse?-.21:.24)

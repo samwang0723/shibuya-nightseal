@@ -1,10 +1,11 @@
-import {film,interior} from './film.js?v=30'
+import {shrineMusic} from '../score.js?v=31'
+import {film,interior} from './film.js?v=31'
 import {impact} from './hands.js?v=27'
-import {lines} from './lines.js?v=30'
-import {tr} from './copy.js?v=30'
+import {lines} from './lines.js?v=31'
+import {tr} from './copy.js?v=31'
 import {lessons} from './lesson.js?v=27'
-import {languages,localize,language} from '../locale.js?v=27'
-import {unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=30'
+import {languages,localize,language} from '../locale.js?v=31'
+import {syncSpeech,selectMusic,unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=31'
 import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=27'
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
@@ -27,9 +28,23 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('a').href='./ueno/credits.html?v=30'
+$('settings').querySelector('[data-msg=photoCredits]').href='./ueno/credits.html?v=31'
 $('reset').hidden=false
 $('quality').value=quality
+const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
+function saveMix(){
+ try{
+  const prefs=JSON.parse(localStorage.getItem('nightfall-1'))||{}
+  localStorage.setItem('nightfall-1',JSON.stringify({...prefs,...levels}))
+ }catch{}
+ soundIcon()
+}
+try{
+ const saved=JSON.parse(localStorage.getItem('nightfall-1'))
+ for(const k of ['music','effects'])if(Number.isFinite(saved?.[k]))levels[k]=Math.min(1,Math.max(0,saved[k]))
+ levels.mute=!!saved?.mute
+}catch{}
+soundIcon()
 $('music').value=100*levels.music
 $('effects').value=100*levels.effects
 const sequence=['title','arrive','exit','walk','uKnock','uWhich','uVoice','uMine','uScar','uFind','uGate','gate','uWord','uBind','trial','uPulse','uSound','uPalm','trial','uName','uReturn','bow','uCall','uReply','board','depart','end']
@@ -96,6 +111,9 @@ function display(){
 function enter(i,casting=false){
  index=i;key=casting?'cast':sequence[i];elapsed=0;prev=performance.now()
  wrong.clear()
+ const track=shrineMusic(key)
+ selectMusic(track)
+ $('albumLink').hash=track||'shrine'
  say(lineKey())
  if(key==='uCall')cue('radio')
  if(key==='gate')cue('slide')
@@ -128,7 +146,7 @@ function start(){
  enter(1)
 }
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=30')
+$('home').onclick=()=>location.assign('./?v=31')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
 $('fast').onclick=()=>{
  if(paused()||$('fast').hidden)return
@@ -151,10 +169,9 @@ $('quality').onchange=e=>{
  setQuality(e.target.value);dirty=true
  $('resolution').textContent=dims.w+' × '+dims.h
 }
-for(const name of ['music','effects'])$(name).oninput=e=>{levels[name]=e.target.value/100;setMix()}
+for(const name of ['music','effects'])$(name).oninput=e=>{unlock();levels[name]=e.target.value/100;levels.mute=false;setMix();saveMix()}
 $('audio').onclick=()=>{
- toggleAudio()
- $('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
+ toggleAudio();saveMix()
 }
 if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)$('full').hidden=true
 $('full').onclick=async()=>{
@@ -168,7 +185,7 @@ $('full').onclick=async()=>{
 }
 for(const id of ['settings','languages'])$(id).onclose=pauseChange
 for(const b of document.querySelectorAll('.language'))b.onclick=()=>showDialog('languages')
-for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{localize(b.dataset.lang);display();$('languages').close()}
+for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{localize(b.dataset.lang);syncSpeech();display();$('languages').close()}
 $('closeLang').onclick=()=>$('languages').close()
 addEventListener('resize',()=>{resize();pauseChange()})
 document.addEventListener('visibilitychange',pauseChange)

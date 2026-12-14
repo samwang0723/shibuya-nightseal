@@ -1,16 +1,44 @@
-import {cabin} from './sequence.js?v=27'
-import {jaw} from './sound.js?v=30'
+import {Vector3,Quaternion,Euler,Matrix4} from './lib/three.core.min.js'
+import {cabin} from './sequence.js?v=31'
+import {jaw} from './sound.js?v=31'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
 import {locomotion} from './oda-motion.js?v=27'
-import {rig,wrist} from './cast-rig.js?v=27'
+import {rig,wrist} from './cast-rig.js?v=31'
 import {group,xy,flat,glow,tex,art,box,light,PI,lerp,smooth} from './engine.js?v=27'
-import {partnerFrame,shots,gait,bendLeg,ground} from './avenue-path.js?v=27'
+import {partnerFrame,shots,release,gait,bendLeg,ground} from './avenue-path.js?v=31'
 import {surfaceMesh} from './surface-mesh.js?v=27'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
 const data=await surfaceMesh('officer',true)
+// Solve the two arms in torso space. One palm bears weight on the paving,
+// the other moves with the raised knee while the shoulders rise and fall.
+const down=new Vector3(0,-1,0)
+function support(chest,leg,weight){
+ const {arm,elbow,hand,side,shin}=leg
+ const left=side<0
+ const inv=new Matrix4().multiplyMatrices(chest.parent.matrix,chest.matrix).invert()
+ const shoulder=arm.position
+ const knee=shin.position.clone().applyMatrix4(leg.thigh.matrix).applyMatrix4(chest.parent.matrix)
+ const goal=left?new Vector3(-.44,.104,-.034):knee.add(new Vector3(.015,.114,.068))
+ const axis=goal.applyMatrix4(inv).sub(shoulder)
+ const upper=-elbow.position.y,lower=-hand.position.y
+ const span=Math.min(upper+lower-.0004,Math.max(axis.length(),Math.abs(upper-lower)+.001))
+ axis.normalize()
+ const along=(span*span+upper*upper-lower*lower)/(2*span)
+ const pole=new Vector3(side*.55,0,-1)
+ pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+ const humerus=pole.multiplyScalar(Math.sqrt(Math.max(0,upper*upper-along*along))).addScaledVector(axis,along)
+ const forearm=axis.multiplyScalar(span).sub(humerus)
+ const a=new Quaternion().setFromUnitVectors(down,humerus.normalize())
+ const e=new Quaternion().setFromUnitVectors(down,forearm.normalize())
+ const palm=new Quaternion().setFromEuler(new Euler(left?-1.48:-.98,left?-1.24:-.32,left?0:.07,'YXZ'))
+ const torso=chest.parent.quaternion.clone().multiply(chest.quaternion)
+ arm.quaternion.slerp(a,weight)
+ elbow.quaternion.slerp(a.invert().multiply(e),weight)
+ hand.quaternion.slerp(torso.multiply(e).invert().multiply(palm),weight)
+}
 export function officer(parent){
  const body=group(parent),hip=group(body),chest=group(hip),head=group(chest,0,.63828,-.01484)
  const limbs=[]
@@ -80,9 +108,9 @@ export function officer(parent){
   hip.position.set(.028*sway-.039*brace,height,-.147*sink)
   hip.rotation.set(0,-.065*beat,.029*sway-.043*slump)
   chest.scale.set(1+.007*breath,1+.012*breath,1+.023*breath)
-  chest.rotation.set(lean-.084*kick,.198*beat+.18*turn-.09*raise,-.058*sway+.134*fall)
-  head.rotation.set(-lean*.82+.024*breath+.34*slump+.13*tired-.27*smooth((t-8)/2)*fall,
-   -.117*beat+.185*raise+.17*turn+.39*sin(time*1.7)*(1-run)*(1-tired),-.095*slump-.024*breath,'YXZ')
+  chest.rotation.set(lean-.084*kick,.198*beat+.18*turn-.09*raise,-.058*sway+.389*fall)
+  head.rotation.set(-lean*.82+.024*breath+.34*slump+.13*tired-.27*smooth((t-12)/2)*fall,
+   -.117*beat+.185*raise+.17*turn+.39*sin(time*1.7)*(1-run)*(1-tired),-.225*slump-.024*breath,'YXZ')
   prop.visible=raise>.31
   const age=path.wave?.since??(t-max(-10,...shots.filter(start=>start<=t)))
   const drift=smooth(age/.72)
@@ -99,7 +127,7 @@ export function officer(parent){
    const l=side<0,drive=side*(beat-.26*sway)
    // Oda takes short corrective steps while pivoting, before he sits
    // and again as he turns back to the street.
-   const pivot=smooth((t-3.63)/1.46)+smooth((t-12.05)/1.35)+smooth(t/.8)
+   const pivot=smooth((t-3.63)/1.46)+smooth((t-release+1.38)/1.35)+smooth(t/.8)
    const shift=sin(2*PI*pivot)
    const lift=max(0,side*shift)**2
    const target=stride.feet[l?0:1]
@@ -110,15 +138,20 @@ export function officer(parent){
    // the feet draw under the pelvis before the extension back to stance.
    placeFoot(leg,stride,side,height,l?.795:.394,l?.14:.116,l?-1.04:-.08,fall,.057+.211*fall)
    const reach=l?.61:-.77
-   const swing=-.118-lean+(.56+.24*effort)*drive+.52*effort-raise*1.06-.15*kick
+   const swing=-.118-lean+(.56+.24*effort)*drive*(1-raise)+.52*effort-raise*1.47-.07*kick
    arm.rotation.set(lerp(swing,reach,brace)-.35*sink,side*(.08-.52*raise-.12*brace),side*(.134+.089*run+.27*brace+.315*sink-.292*raise))
    elbow.rotation.set(lerp(-.273-1.095*effort-.24*raise-.15*tired+.15*drive,l?-.13:-1.14,brace),-side*(.21+.12*raise),-side*.144*raise)
    hand.rotation.set(-.083+.034*breath+.16*kick+(l?.66:1.75)*brace,side*.23,side*.1)
-   fingers(.41+.08*breath+.26*run+.52*raise-.17*brace)
+   const seated=smooth((fall-.60)/.39)
+   if(seated){
+    hip.updateMatrix();chest.updateMatrix();leg.thigh.updateMatrix()
+    support(chest,leg,seated)
+   }
+   fingers(lerp(.41+.08*breath+.26*run+.52*raise,l?.067:.38,seated))
   }
   if(board)return board
-  const talking=t>=.12&&t<2.34||t>6.71&&t<9.86||t>10.7&&t<12.8||t<0&&path.age<3.73
-  perform((talking?.43+.25*sin(time*19)+.18*sin(time*34):.07)+tired*.16,.44+.51*tired+.27*raise,
+  const talking=jaw('hide','follow','breather','surrounded','overrun','keepup')
+  perform(.06+.63*talking+tired*.12,.44+.51*tired+.27*raise,
     max(0,1-abs((time%3.73)-1.24)*12),.35*sin(2*time)-.36*raise)
  }
  return (t,time,resting,path=null,visible=true)=>{
@@ -132,14 +165,15 @@ export function officer(parent){
     body.position.y+=y+10.1*path.lift
     body.position.x+=3.5*path.lift
     body.position.z+=.9*path.lift
-    const look=smooth((t-cabin)/.62)*(1-smooth((t-cabin-7.32)/.67))
+    const answer=smooth((t-cabin-11.73)/1.28)*(1-smooth((t-cabin-29.24)/.68))
+    const look=smooth((t-cabin)/.62)*(1-smooth((t-cabin-7.32)/.67))+answer
     const breath=.018*sin(t*6.2),twist=sin(PI*turn)
     const h=board.hipHeight+.0594+.115
     hip.position.y=lerp(hip.position.y,h,blend)
     chest.rotation.set(lean+sit*(.139+breath*2),-.31*twist+.25*look,.052*duck*sin(7*s))
-    head.rotation.set(-.46*lean+breath+.28*smooth((t-cabin-7.7)/.51),
+    head.rotation.set(-.46*lean+breath+.28*smooth((t-cabin-7.7)/.51)*(1-answer),
       -.38*twist+sit*(.12+.51*look+.072*sin(t*2)),0)
-    perform(.72*jaw('odaAsk','odaRadio'),.62,exp(-(((t-cabin-2.86)/.074)**2)))
+    perform(.72*jaw('odaAsk','odaRadio','odaWhere','odaWho','divert'),.62,exp(-(((t-cabin-2.86)/.074)**2)))
     for(const leg of limbs){
      const {side}=leg,foot=feet[+(side>0)]
      const [a,b,c]=bendLeg(foot.ahead-.022,h-.0594-.115-foot.up,foot.toe,.4351,.367)

@@ -9,6 +9,9 @@ from voicevox_core.blocking import Synthesizer,Onnxruntime,OpenJtalk,VoiceModelF
 
 # Original shot limits in seconds. Leave room for the cut and the next speaker.
 oda={
+ 'odaWhere':(4.02,'今の、お前の声だぞ。どこへ向かえばいい？'),
+ 'odaWho':(2.32,'誰に会いに行くんだ？'),
+ 'divert':(3.26,'ななごうき、上野とうしょうぐうへ、進路変更！'),
  'odaAsk':(3.13,'おい。あの声に、返事したのか？'),
  'odaRadio':(3.53,'おかしい。無線は切ったはずだ。'),
  'airlift':(2.85,'ななごうきだ！ついてこい！'),
@@ -18,6 +21,9 @@ oda={
  'follow':(4.55,'二人は駅員に任せよう。こっちだ！'),
  'hide':(3.24,'下がれ！まだ来るぞ！'),
  'knees':(3.97,'ちょっと待ってくれ。足が動かない。'),
+ 'breather':(3.16,'待ってくれ。少し、息を整えさせてくれ。'),
+ 'surrounded':(4.33,'ゾンビが、いきなり、四方八方から湧いてきたんだ。'),
+ 'overrun':(4.52,'振り向く暇もなかった。あの数じゃ、とても間に合わない。'),
  'keepup':(2.62,'もういい。行こう。')
 }
 jobs={k:('oda',d,t) for k,(d,t) in oda.items()}
@@ -25,6 +31,12 @@ limits={'uPilot': 4.46, 'uKnock': 5.59, 'uVoice': 3.67, 'uScar': 6.26, 'uGate': 
 jobs.update({
  'reply':('yuta',1.34,'かあさん？'),
  'sister':('yuta',1.74,'さつきねえちゃん？'),
+ 'callBack':('hero',4.3,'師匠？渋谷へ来いって電話したのは、あんただろ？'),
+ 'heardBell':('hero',3.66,'あの鈴の音も、あんたの声も、聞いたんだ。'),
+ 'lostMother':('hero',3.61,'いや、三年前に、亡くなってる。'),
+ 'whoNow':('hero',3.87,'じゃあ今、俺と話してるのは、誰だ？'),
+ 'uenoNow':('hero',4.3,'上野とうしょうぐうだ。また俺の声を使われる前に。'),
+ 'seekAbbot':('hero',5.11,'住職だ。偽の声の見分け方を、師匠に教えた人だ。'),
  'heroReply':('hero',2.38,'してない。あんたは？'),
  'knuckles':('hero',4.12,'ゆうた。聞こえたら、指で二回たたけ。'),
  'light':('hero',2.02,'前の車両だ。'),
@@ -52,7 +64,7 @@ for key,(actor,limit,text) in jobs.items():
     q.intonation_scale=1.09 if officer else .81
     q.pitch_scale=0 if officer else -.145
     urgent=key in ('rescue','follow','airlift','hide')
-    pace=1.09 if urgent else (.94 if key in ('knees','rest') else 1.01) if officer else .88
+    pace=1.09 if urgent else (.94 if key in ('knees','rest','breather','surrounded','overrun') else 1.01) if officer else .88
     if actor=='hero':
         q.intonation_scale=1.02
         q.pitch_scale=-.025

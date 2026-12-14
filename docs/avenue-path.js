@@ -1,11 +1,11 @@
-import {boardingPose} from './sequence.js?v=27'
+import {boardingPose} from './sequence.js?v=31'
 // Path coordinates in metres. s goes toward the trees, x crosses the footway.
 const {min,max,PI,sin,cos,abs}=Math
 const sat=x=>min(1,max(0,x))
 const ease=x=>sat(x)**2*(3-2*sat(x))
 export const flights=[5.65,18.85],tread=.326,riser=.166,stairs=18,height=stairs*riser
 export const top=flights[1]+stairs*tread,ambush=32.75,finish=54.8
-export const shots=[1.41,2.53,3.37],release=13.43
+export const shots=[1.41,2.53,3.37],release=22.18
 export const elevation=s=>flights.reduce((y,d)=>y+height*sat((s-d)/(tread*stairs)),-height*2)
 export const stage=s=>s<flights[0]?'z02':s<12?'upstairs':s<18?'ticket':s<top?'hills':'trees'
 export function walk(p,forward,right,yaw,dt,sprint=false){
@@ -20,10 +20,10 @@ export function walk(p,forward,right,yaw,dt,sprint=false){
 }
 export function streetAction(t){
  const raise=ease((t-.24)/.72)*(1-ease((t-3.64)/.75))
- const fall=ease((t-4.68)/1.61)*(1-ease((t-10.4)/2.18))
- const slump=ease((t-5.53)/1.49)*(1-ease((t-10.24)/.83))
+ const fall=ease((t-4.68)/1.61)*(1-ease((t-release+3.03)/2.18))
+ const slump=ease((t-5.53)/1.49)*(1-ease((t-release+3.19)/.83))
  const kick=max(...shots.map(q=>t<q?0:Math.exp(-13*(t-q))))
- const tired=ease((t-3.53)/1.2)*(1-ease((t-11.9)/1.53))
+ const tired=ease((t-3.53)/1.2)*(1-ease((t-release+1.53)/1.53))
  const turn=ease((t-3.63)/1.46)
  const flash=max(...shots.map(q=>t<q?0:1-ease((t-q)/.122)))
  return {raise,fall,slump,kick,tired,turn,flash}
@@ -75,7 +75,7 @@ export function partnerFrame(p,time){
  const lane=x-1.11*turn+.32*fall-(p.safe&&!active?1.11*(1-ease((s-ambush-.43)/6)):0)
  const point=avenuePoint(along,(lane-2.01)*(1-road)+offset*road)
  const y=elevation(along),incline=elevation(along+.44)-elevation(along-.44)
- const angle=PI*.5+heading(along)-(wave?.244:0)+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-12.04)/1.37)):p.safe?0:.09*cos(s*.35)*run)
+ const angle=PI*.5+heading(along)-(wave?.244:0)+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-release+1.39)/1.37)):p.safe?0:.09*cos(s*.35)*run)
  const drive=run
  const lean=.046+(.236+.18*incline)*drive+.073*raise+.022*breath+.29*tired-.57*fall+.31*slump+.43*sin(PI*fall)
  return {...a,active,t,run,drive,breath,lean,along,localX:-point.z,lane:point.x,y,incline,angle}
