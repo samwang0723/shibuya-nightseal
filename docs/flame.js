@@ -1,4 +1,4 @@
-import {liveTexture,clamp,rnd,lerp,PI,xy,group,smooth} from './engine.js?v=23'
+import {liveTexture,clamp,rnd,lerp,PI,xy,group,smooth} from './engine.js?v=24'
 
 // Advect a turbulent, curling temperature field through the rising plume.
 // Each slice has its own phase, depth and travel time around the target.

@@ -1,6 +1,6 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=23)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=24)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
@@ -14,7 +14,7 @@
 
 ## 第四章　六本木
 
-[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=23)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[登機](docs/flight/boarding4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
+[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=24)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[登機](docs/flight/boarding4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
 
 和小田清掉路口的十隻殭屍，聽師傅說出十二年前那通電話的秘密。師傅有 100 點生命。封魔符扣 10 點、業火扣 20 點、天雷扣 30 點。每題限時 6 秒。答錯、超時或連續命中兩次，師傅就會交替施放幻術和火攻。主角第一次降到 30 點生命時，自動以天雷反擊一次，接著回到原本選取的術式。
 
@@ -42,7 +42,7 @@
 
 ## 第三章　表參道
 
-[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=23)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
+[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=24)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
 
 自動畫質會依裝置耗時調節內部繪製解析度。手動選取 4K 時保留完整的樹枝、遠車和倒影細節。
 

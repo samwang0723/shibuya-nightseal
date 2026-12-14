@@ -1,17 +1,17 @@
-import {lacquer} from './oda.js?v=23'
-import {waveSize,enemyType} from './wave.js?v=23'
-import {prepareActions} from './infected-motion.js?v=23'
-import {zombie} from './infected.js?v=23'
-import {fleet} from './traffic.js?v=23'
-import {patrol} from './patrol.js?v=23'
+import {lacquer} from './oda.js?v=24'
+import {waveSize,enemyType} from './wave.js?v=24'
+import {prepareActions} from './infected-motion.js?v=24'
+import {zombie} from './infected.js?v=24'
+import {fleet} from './traffic.js?v=24'
+import {patrol} from './patrol.js?v=24'
 // A continuous walk in the local frame of the platform. Local X runs
 // along the route, local Z is the passenger's right. Y=0 at street level.
-import {box,train,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=23'
-import {road,storm} from './city.js?v=23'
-import {surfaces} from './interior.js?v=23'
-import {transferHall,seats} from './arrival.js?v=23'
-import {witness} from './witness.js?v=23'
-import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=23'
+import {box,train,city,main,view,group,xy,flat,mesh,indexedVariant,art,tex,rod,light,glow,PI,cam,smooth,dims,quality,materials} from './engine.js?v=24'
+import {road,storm} from './city.js?v=24'
+import {surfaces} from './interior.js?v=24'
+import {transferHall,seats} from './arrival.js?v=24'
+import {witness} from './witness.js?v=24'
+import {flights,tread,riser,stairs,height,top,shots,streetAction,avenuePoint,finish,corner,barricade} from './avenue-path.js?v=24'
 const U=PI/2,{sin,cos,min,max}=Math
 const paint=tex(art.keyaki)
 const rect=(a,b,c,d)=>[a/4096,b/4096,c/4096,d/4096]
@@ -283,8 +283,8 @@ function pennant(p,v,phase){
   }
  }
 }
-import {masterActor} from './master.js?v=23'
-import {district} from './roppongi.js?v=23'
+import {masterActor} from './master.js?v=24'
+import {district} from './roppongi.js?v=24'
 function* buildStreet(root,branch=false){
  let seed=branch?7202:21041
  const random=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296)

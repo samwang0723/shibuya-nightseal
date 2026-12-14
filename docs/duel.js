@@ -1,4 +1,4 @@
-import {spells} from './combat.js?v=23'
+import {spells} from './combat.js?v=24'
 export function challenge(){
  return {hp:100,streak:0,next:'illusion',counter:false,automatic:false,attack:null,impact:false,time:0}
 }

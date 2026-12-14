@@ -1,4 +1,4 @@
-import {cabin,departure,finishAt} from './sequence.js?v=23'
+import {cabin,departure,finishAt} from './sequence.js?v=24'
 // Realtime score, environment and cue synthesis. All sounds are created locally.
 let rolling=false
 let ac,mix,bgm,sfx,wind,rumble,noise,beat=0,next=0,paused=false,inside=0
@@ -18,21 +18,45 @@ function source(to,hz,q=.53,loop=false){
  const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=hz;f.Q.value=q
  a.connect(f);f.connect(to);return [a,f]
 }
-let scoreTimer
-// Request playback only after the player starts the game. Retry an OS
-// interruption on the next gesture without changing their mute preference.
+let scoreTimer,requested=false,lastClock=0,stillTicks=0
+const hidden=()=>typeof document!=='undefined'&&document.hidden
+// One shared session for score, voices and effects. Some mobile browsers
+// report "running" even while the audio clock is stopped after a wake.
+function running(){
+ return ac?.state==='running'&&stillTicks<10
+}
 function resumeAudio(){
  if(ac&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{})
 }
+function audioTick(){
+ if(hidden()||paused||levels.mute){stillTicks=0;return}
+ if(ac.currentTime!==lastClock){lastClock=ac.currentTime;stillTicks=0}
+ else if(++stillTicks===10){
+  // Try once per stall. Never rebuild repeatedly when autoplay is blocked.
+  if(ac.state==='running'&&ac.suspend){
+   const ctx=ac
+   ctx.suspend().then(()=>{if(ac===ctx&&!hidden()&&!paused)resumeAudio()}).catch(()=>{})
+  }else resumeAudio()
+ }
+ score()
+}
 export function unlock(){
- if(ac&&ac.state!=='closed'){resumeAudio();return}
+ requested=true
+ if(ac&&ac.state!=='closed'&&stillTicks<10){resumeAudio();return}
  if(ac){
+  const old=ac
   clearInterval(scoreTimer);holdVoice();ac=null
+  if(old.state!=='closed')old.close().catch(()=>{})
  }
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
  if(!(window.AudioContext||window.webkitAudioContext))return
  try{ac=new (window.AudioContext||window.webkitAudioContext)()}
  catch(error){console.warn('Audio unavailable',error);return}
+ stillTicks=0;lastClock=ac.currentTime
+ // Start the output while the browser still has the user's activation.
+ resumeAudio()
+ const prime=ac.createBufferSource()
+ prime.buffer=ac.createBuffer(1,1,ac.sampleRate);prime.connect(ac.destination);prime.start()
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-15;comp.ratio.value=5;comp.connect(ac.destination)
  mix=gain(comp);voiceBus=gain(mix,1.48);bgm=gain(mix);sfx=gain(mix)
  noise=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate)
@@ -41,14 +65,25 @@ export function unlock(){
  wind=gain(sfx,0);rumble=gain(sfx,0)
  source(wind,2450,.41,true)[0].start();source(rumble,89,1.3,true)[0].start()
  setMix()
- next=ac.currentTime+.12;scoreTimer=setInterval(score,140);score()
- resumeAudio();playVoice()
+ next=ac.currentTime+.12;scoreTimer=setInterval(audioTick,140);score()
+ playVoice()
 }
-export function recoverAudio(){
- if(ac&&ac.state!=='running'&&!document.hidden)unlock()
+export function recoverAudio(event){
+ if(!requested||hidden()||levels.mute||running())return
+ // The button itself handles recovery. Resuming here first would make its
+ // click toggle a recovered context straight back to persistent mute.
+ if(event?.target?.closest?.('#audio'))return
+ unlock()
+}
+export function toggleAudio(){
+ const mute=running()&&!levels.mute
+ unlock()
+ levels.mute=mute
+ setMix()
+ if(!mute)cue('tap')
 }
 if(typeof document!=='undefined'){
- for(const type of ['pointerdown','touchend','keydown'])
+ for(const type of ['pointerdown','pointerup','touchend','keydown','click'])
   document.addEventListener(type,recoverAudio,{capture:true,passive:true})
  document.addEventListener('visibilitychange',recoverAudio)
  window.addEventListener('pageshow',recoverAudio)
@@ -71,7 +106,7 @@ function chime(f,d=0,k=1){
  tone(f,.18*k,1.65,d);tone(f*2.007,.087*k,1,d);tone(f*3.02,.044*k,.73,d+.01);tone(f*1.01,.052*k,1.32,d+.15)
 }
 function score(){
- if(!ac||ac.state!=='running'||paused)return
+ if(!running()||paused||levels.mute)return
  if(next<ac.currentTime)next=ac.currentTime+.05
  while(next<ac.currentTime+.32){
    const d=next-ac.currentTime,root=(inside>.72?[65.41,87.31,98,73.42]:[55,51.91,43.65,41.2])[Math.floor(beat/8)%4]

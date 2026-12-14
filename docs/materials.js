@@ -1,5 +1,5 @@
-import {flights} from './avenue-path.js?v=23'
-import {packPixels,readStrip} from './texture-worker.js?v=23'
+import {flights} from './avenue-path.js?v=24'
+import {packPixels,readStrip} from './texture-worker.js?v=24'
 // Six packed WASM levels. During the train ride, WebGL keeps its
 // existing ceiling material and streams Yuta into a GPU-only slot.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
@@ -72,7 +72,7 @@ function fetchArt(name,mobile=false){
 function decoder(){
  let worker
  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-  try{worker=new Worker(new URL('./texture-worker.js?v=23',import.meta.url),{type:'module'})}catch{}
+  try{worker=new Worker(new URL('./texture-worker.js?v=24',import.meta.url),{type:'module'})}catch{}
  }
  return async(blob,mask,maxHeight,width)=>{
   if(!worker)return null

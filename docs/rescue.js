@@ -1,8 +1,8 @@
-import {cabin,departure,skyCut,closeShot,steps,deck,recessInsert,flightTime,doorTravel} from './sequence.js?v=23'
-import {group,mesh,flat,xy,box,rod,light,glow,smooth,PI,tex,art,dims} from './engine.js?v=23'
-import {grid,CLOTH,PAINT,polish} from './finish.js?v=23'
-import {arena} from './master.js?v=23'
-import {boardHero} from './prologue.js?v=23'
+import {cabin,departure,skyCut,closeShot,steps,deck,recessInsert,flightTime,doorTravel} from './sequence.js?v=24'
+import {group,mesh,flat,xy,box,rod,light,glow,smooth,PI,tex,art,dims} from './engine.js?v=24'
+import {grid,CLOTH,PAINT,polish} from './finish.js?v=24'
+import {arena} from './master.js?v=24'
+import {boardHero} from './prologue.js?v=24'
 const data=await (await fetch('./bluebird.bin?v=23')).arrayBuffer()
 const {sin,cos,atan2}=Math
 let craft

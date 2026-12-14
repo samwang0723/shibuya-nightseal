@@ -1,9 +1,9 @@
 // These shared bodies belong only to the perpendicular street. The original
 // four police units, their light animation and both vehicle LODs stay intact.
-import {Group,group,art,tex,flat,glow,quality} from './engine.js?v=23'
-import {PAINT} from './finish.js?v=23'
-import {surfaceMesh,buildSurface} from './surface-mesh.js?v=23'
-import {instance} from './patrol.js?v=23'
+import {Group,group,art,tex,flat,glow,quality} from './engine.js?v=24'
+import {PAINT} from './finish.js?v=24'
+import {surfaceMesh,buildSurface} from './surface-mesh.js?v=24'
+import {instance} from './patrol.js?v=24'
 
 // The road extends along X, centred on Z=-9. Leave a clear central corridor.
 export const placements=[

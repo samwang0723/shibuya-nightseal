@@ -337,6 +337,63 @@ test('a skipped voice never plays after slow decoding, and pause keeps the offse
  assert.equal(starts.length,2)
 })
 
+test('speaker starts or recovers audio in one tap, without persisting a false mute',async t=>{
+ const original=globalThis.window
+ t.after(()=>{if(original===undefined)delete globalThis.window;else globalThis.window=original})
+ let tick,ctx,opened=0
+ const param={setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}
+ const node=()=>({gain:param,frequency:param,Q:param,connect(){},start(){},stop(){}})
+ class Audio {
+  state='suspended';currentTime=0;sampleRate=8
+  constructor(){ctx=this;opened++}
+  createDynamicsCompressor(){return {threshold:{},ratio:{},connect(){}}}
+  createGain(){return node()}
+  createBiquadFilter(){return node()}
+  createOscillator(){return node()}
+  createBuffer(){return {getChannelData:()=>new Float32Array(8)}}
+  createBufferSource(){return node()}
+  async resume(){this.state='running'}
+  async suspend(){this.state='suspended'}
+  async close(){this.state='closed'}
+ }
+ globalThis.window={AudioContext:Audio}
+ t.mock.method(globalThis,'setInterval',fn=>{tick=fn;return 0})
+ const sound=await import('./docs/sound.js?recovery')
+ sound.recoverAudio()
+ assert.equal(opened,0)
+ sound.toggleAudio()
+ assert.equal(ctx.state,'running')
+ assert.equal(sound.levels.mute,false)
+ for(const state of ['interrupted','suspended','closed']){
+  ctx.state=state
+  sound.recoverAudio({target:{closest:selector=>selector==='#audio'}})
+  assert.equal(ctx.state,state)
+  sound.toggleAudio()
+  assert.equal(ctx.state,'running')
+  assert.equal(sound.levels.mute,false)
+ }
+ assert.equal(opened,2)
+ sound.toggleAudio()
+ ctx.state='interrupted'
+ sound.recoverAudio()
+ assert.equal(ctx.state,'interrupted')
+ assert.equal(sound.levels.mute,true)
+ sound.toggleAudio()
+ assert.equal(sound.levels.mute,false)
+ ctx.state='suspended'
+ for(let i=0;i<10;i++)tick()
+ assert.equal(ctx.state,'running')
+ ctx.currentTime+=1;tick()
+ // A clock that stops despite "running" gets a single suspend/resume.
+ for(let i=0;i<10;i++)tick()
+ assert.equal(ctx.state,'suspended')
+ await Promise.resolve()
+ assert.equal(ctx.state,'running')
+ ctx.currentTime+=1;tick()
+ sound.recoverAudio()
+ assert.equal(opened,2)
+})
+
 import {fingers} from './docs/hand-bones.js'
 test('six painted poses have independent closed hand skins, valid UV sources and digit weights',()=>{
  const data=readFileSync('docs/hand-mesh.bin')
