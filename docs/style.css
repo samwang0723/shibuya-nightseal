@@ -1,5 +1,5 @@
-@font-face{font-family:Iansui;src:url("fonts/Iansui.woff2?v=18") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"WenKai Extra";src:url("fonts/WenKai-extra.woff2?v=12") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Iansui;src:url("fonts/Iansui.woff2?v=28") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"WenKai Extra";src:url("fonts/WenKai-extra.woff2?v=28") format("woff2");font-weight:400;font-display:swap}
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{color-scheme:dark;--gold:#e2bf84;--cream:#fff2d0;--line:#bd925c;--pad:clamp(21px,3.9vh,50px);--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--disc:clamp(54px,8.5vh,82px);--base:max(4vh,env(safe-area-inset-bottom));--serif:Iansui,"WenKai Extra",serif}
 body{margin:0;background:#030709;color:var(--cream);font:16px/1.5 var(--serif);font-weight:bold;overflow:hidden;position:fixed;inset:0}
@@ -85,6 +85,8 @@ h2{font-size:30px;letter-spacing:.17em;margin:7px 0 15px}
 #report{font:16px/1.7 var(--serif);color:#efdbc2;margin-bottom:20px}
 body:is([data-mode=quiz],[data-mode=cast],[data-mode=win],[data-mode=lost]) :is(#hints),body:is([data-mode=win],[data-mode=lost],[data-mode=escape],[data-mode=cast]) #spells{display:none}
 #loading,#portrait{z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#060d15cc,#070708ee),url(art/4k/distance.webp?v=12) center/cover;text-align:center}
+#loading,#portrait{font-family:Iansui,"WenKai Extra",serif;font-weight:400}
+[data-fonts-pending] #loading>:not(progress),[data-fonts-pending] #portrait>:not(svg){visibility:hidden}
 #loading div{font-size:52px}#loading span{color:var(--gold);font-size:15px}
 #portrait{display:none;z-index:5}#portrait h2{font-size:25px;margin:26px 0 9px}
 #portrait p{color:#e9d6b5;font:15px var(--serif)}

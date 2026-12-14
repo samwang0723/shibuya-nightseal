@@ -10,6 +10,7 @@ if(['2','3','4','5'].includes(chapter)){
 localize()
 // Load both subsets before the first scene's signs and spell textures are rasterized.
 await Promise.allSettled(['Iansui','"WenKai Extra"'].map(f=>document.fonts.load('16px '+f)))
+document.documentElement.removeAttribute("data-fonts-pending")
 try{
  if(chapter==='5')await import('./ueno/app.js?v=27')
  else await import('./game.js?v=27')
