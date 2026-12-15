@@ -34,7 +34,7 @@ export function extraction(seconds,player){
   const k=smooth((seconds-cabin)/10)
   const eye=cabinPoint(-.42+.132*k+(reverse?.123:0),reverse?-.21:.24)
   player.set(x+eye.x,2.407+(reverse?.105:0)+drift*.48,z+eye.z)
-  return [cabinYaw+(reverse?-2.375:-.91),(reverse?-.066:.047)+.012*sin(5*seconds)]
+  return [cabinYaw+(reverse?-2.375:-.91+.072*k),(reverse?-.066:.083+.018*k)+.012*sin(5*seconds)]
  }
  if(city.visible){
   // The chase camera is above the aircraft. Keep the skyline clear of the HUD.

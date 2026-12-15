@@ -49,7 +49,7 @@ function sky(time){
 function pilot(t,time,call=0,exit=null,close=false){
  if(seat.parent!==hull)hull.add(seat)
  seat.visible=true
- oda(0,time,false,{local:true,escape:t,guideTime:time,lift:0,fight:-1,call,exit:exit===null?null:leave(exit,false)})
+ oda(0,time,false,{local:true,portrait:close,escape:t,guideTime:time,lift:0,fight:-1,call,exit:exit===null?null:leave(exit,false)})
  passenger(hull,exit??t,exit===null?null:leave(exit,true),close?time:null)
  contacts.forEach((o,i)=>o.opacity=smooth((t-(i<2?6.64:8.14))/.61))
 }

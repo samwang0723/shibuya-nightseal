@@ -17,8 +17,8 @@ try{
  put('engine.js',slice('import {Matrix4','import {makeSurface')+
  'export const quality="auto",art={},tex=()=>1,portrait=2,glow=0,satsuki=3;\n'+slice('export function group','// Immutable')+
  'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,tex,color,flags,tex})}\n'+
- slice('export function xy','const mat=new Matrix4'))
- for(const f of ['sequence','score','locale','sound','infected','infected-motion','oda','oda-motion','oda-hands','oda-pose','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ 'const elements=ia=>new Uint32Array(ia);\n'+slice('export function indexedVariant','const mat=new Matrix4'))
+ for(const f of ['sequence','score','locale','sound','infected','infected-motion','oda','oda-portrait','oda-motion','oda-hands','oda-pose','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
  globalThis.fetch=async path=>new Response(readFileSync('docs/'+path.split('?')[0]))
  const load=name=>import(pathToFileURL(tmp+'/'+name+'.js'))
  put('arrival.js',"import {group} from './engine.js';export const seats=group()")
@@ -26,15 +26,16 @@ try{
  const {officer}=await load('oda'),{patrol}=await load('patrol')
  const mount=group(),pose=officer(mount)
  const hip=mount.children[0].children[0]
- const meshes=hip.children.filter(o=>o.vertices)
+ const meshes=hip.children.filter(o=>o.vertices&&o.visible)
  assert.equal(meshes.length,4)
- function checkSkin(surfaces){
+ function checkSkin(surfaces,minY=-Infinity){
   let longest=0
   for(const o of surfaces){
    assert(o.vertices.every(Number.isFinite)&&o.normals.every(Number.isFinite))
    const p=o.vertices,q=o.indices
    for(let j=0;j<q.length;j++){
     const a=q[j]*6,b=q[j%3===2?j-2:j+1]*6
+    if(Math.max(p[a+1],p[b+1])<minY)continue
     const d=(p[a]-p[b])**2+(p[a+1]-p[b+1])**2+(p[a+2]-p[b+2])**2
     if(d>longest)longest=d
    }
@@ -63,7 +64,11 @@ try{
   pose(t,t,false,{s:32.75,guide:35.83,guideTime:9,age:10,pace:0,safe:false,fight:t})
   officerBody.updateMatrixWorld(true)
   const inverse=officerBody.matrixWorld.clone().invert(),point=new Vector3()
-  const lows=visibleHands(t<2).map(o=>{
+  // The close shot masks the out-of-frame hands. Keep checking their
+  // underlying support pose so the return cut remains on the pavement.
+  const close=t>=9.86&&t<18.97
+  if(close)checkPortrait(true)
+  const lows=(close?hands:visibleHands(t<2)).map(o=>{
    const m=inverse.clone().multiply(o.matrixWorld)
    let y=Infinity
    for(let i=0;i<o.vertices.length;i+=6)y=Math.min(y,point.fromArray(o.vertices,i).applyMatrix4(m).y)
@@ -103,9 +108,46 @@ try{
  for(const path of [{blocking:true,x:0,z:0,push:1},{fight:-1,local:true,escape:12,lift:0,call:1},null]){
   pose(0,13,false,path);visibleHands(false)
  }
+ // Exercise the actual camera cuts, the two batches of the supplied
+ // portrait and the animated portion of the sleeve that carries the phone.
+ function checkPortrait(near,call=false){
+  const panels=[]
+  officerBody.traverseVisible(o=>{if(o.indices?.length===30250*3)panels.push(o)})
+  assert.equal(panels.length,near?2:0)
+  assert(meshes.every(m=>m.visible!==near))
+  const sleeve=hip.children.find(m=>m.vertices===meshes[0].vertices&&m!==meshes[0])
+  assert(sleeve.indices.length>1000&&sleeve.normals===meshes[0].normals)
+  assert.equal(sleeve.visible,call)
+  if(near){
+   const visible=[]
+   officerBody.traverseVisible(o=>{if(hands.includes(o))visible.push(o)})
+   assert.equal(visible.length,call?1:0,'no unconnected hands in dialogue')
+   if(call)assert.equal(visible[0],hands[1])
+   assert(panels.every(o=>o.vertices.length/6<65536))
+   // The scan has a flat underside with a 206 mm diagonal across the
+   // belt. Check the jacket, face and cap above that closed base.
+   const longest=Math.sqrt(checkSkin(panels,.22))
+   assert(longest<.13,'Visible uniform edge '+longest)
+  }
+ }
+ for(const t of [24.23,24.24,25.4,26.35]){
+  pose(t,t,t>=26.35)
+  checkPortrait(t>=24.24&&t<26.35)
+ }
+ for(const fight of [9.85,9.86,13,18.96,18.97]){
+  pose(0,20+fight,false,{s:32.75,guide:35.83,fight,guideTime:9,pace:0})
+  checkPortrait(fight>=9.86&&fight<18.97)
+ }
+ for(const call of [0,.05,.3,.66,.9,1,.6,0]){
+  pose(0,13,false,{fight:-1,local:true,escape:12,lift:0,portrait:true,call})
+  checkPortrait(true,call>0)
+ }
+ pose(0,14,false,{blocking:true,x:0,z:0,guard:true})
+ checkPortrait(false);joined()
  let maxEdge=0
  for(const [t,inside,s=0] of [[22.74,true],[25,true],[28.23,true],[33.5,true],[34.2,true],[-1,false,6],[-1,false,21],[-1,false,30],[1.41,false],[5.35,false],[7.88,false],[11.8,false]]){
   pose(t,Math.abs(t),t>26,inside?null:{s:s||32.75,guide:s+3.08,guideTime:s/3.6,age:10,pace:t<0?1:0,safe:false,fight:t})
+  if(!meshes[0].visible){checkPortrait(true);continue}
   const longest=checkSkin(meshes)
   console.log('Pose',t,s,Math.sqrt(longest).toFixed(3),'m')
   maxEdge=Math.max(maxEdge,Math.sqrt(longest))
@@ -120,7 +162,8 @@ try{
  for(const escape of [3.8,4.33,4.71,5.18,5.32,5.94,6.19,6.73,6.88,7.17,7.88,8.51,9.42,12,15.6]){
   pose(0,escape,false,{escape,guideTime:escape,age:10,lift:0,fight:-1,fourth:true})
   boardHero(escape,0,0)
-  const longest=Math.sqrt(Math.max(checkSkin(meshes),checkSkin(heroMeshes)))
+  if(!meshes[0].visible)checkPortrait(true)
+  const longest=Math.sqrt(Math.max(meshes[0].visible?checkSkin(meshes):0,checkSkin(heroMeshes)))
   boardEdge=Math.max(boardEdge,longest)
   assert(Number.isFinite(hip.position.y+heroRoot.position.y))
  }
@@ -137,6 +180,7 @@ try{
    const t=boardingBeats[+hero]+s
    if(hero)boardHero(t,0,0)
    else pose(0,t,false,{escape:t,guideTime:t,age:10,lift:0,fight:-1,fourth:true})
+   if(!hero&&!meshes[0].visible){checkPortrait(true);continue}
    root.updateMatrixWorld(true)
    let high=0
    const inverse=root.matrixWorld.clone().invert(),low=[Infinity,Infinity]

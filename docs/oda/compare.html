@@ -28,7 +28,7 @@ aside{border-left:1px solid #394652;padding-left:12px}
 @media(max-height:510px){article{grid-template-rows:1fr auto}header{display:none}footer{padding:4px 0;gap:0;flex-direction:row}button,a{padding:4px 7px}}
 </style>
 <article>
-<header><h1>夜行　小田與巡邏車</h1><small>表參道　／　遊戲實拍　3840 × 2160</small><a href="../?chapter=3&amp;v=14">進入第三章　→</a></header>
+<header><h1>夜行　小田與巡邏車</h1><small>表參道　／　遊戲實拍　3840 × 2160</small><a href="../?chapter=3&amp;v=40">進入第三章　→</a></header>
 <main><a id="open" aria-label="開啟原尺寸實拍"><img id="picture" alt="小田的臉部特寫"></a><output id="status" aria-live="polite"></output></main>
 <footer>
 <nav aria-label="鏡頭"><button data-scene="oda">臉部</button><button data-scene="rest">月台</button><button data-scene="run">跑步</button><button data-scene="patrol">警車</button><button data-scene="saloon">側面</button></nav>
@@ -44,7 +44,7 @@ async function show(){
  const current=++ticket
  const label=buttons.find(b=>b.dataset.scene===scene).textContent
  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.scene===scene||b.dataset.ver===ver))
- const path='./stills/'+scene+'-'+ver+'.jpg?v=14'
+ const path=scene==='oda'&&ver==='after'?'../cast/stills/oda-after.jpg?v=40':'./stills/'+scene+'-'+ver+'.jpg?v=14'
  const next=new Image()
  next.src=path
  status.value='載入中…'

@@ -227,7 +227,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading switches between street, train and avenue textures, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','ronin','lacquer','oda-prop','hall','thunder','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
+ const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','ronin','rainbound','lacquer','oda-prop','hall','thunder','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -266,8 +266,9 @@ test('staged loading switches between street, train and avenue textures, does no
  assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
  s.onTrain();await ready(9)
  assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','lock','thunder']))
- s.arrive();await ready(8);assert(levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
+ s.arrive();await ready(9);assert(levels.has('rainbound')&&levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
  s.avenue();await ready(15);assert(levels.has('oda-prop'));assert(levels.has('hall')&&levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
+ s.avenue(32.75,7);await ready(15);assert(levels.has('rainbound')&&!levels.has('hall'))
  s.road(false);await ready(16);assert(levels.has('sedan')&&levels.has('mudra'))
  s.road(true);await ready(19)
  assert(!levels.has('sedan')&&names.slice(-4).every(name=>levels.has(name)))
@@ -1110,7 +1111,7 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.clear();await ready(7);assert(levels.has('thunder'))
  for(const x of [5,8,11.5,15]){s.area(x,true);await ready(6)}
  s.onTrain();await ready(6)
- s.arrive();await ready(5)
+ s.arrive();await ready(5);assert(levels.has("rainbound"))
  const before=requests.length
  s.avenue();await ready(5)
  assert.deepEqual(levels,new Set(['hall','oda','officer','passenger','satsuki']))
@@ -1120,6 +1121,7 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.avenue(18.85);await ready(5)
  assert(levels.has('grove')&&levels.has('paving'))
  s.avenue(17);assert(s.ready)
+ s.avenue(32.75,7);await ready(5);assert(levels.has('rainbound')&&!levels.has('officer'))
  s.road(false);await ready(6)
  s.road(true);await ready(6)
  s.fourth();await ready(5)
@@ -1132,11 +1134,11 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  assert(levels.has("bluebird")&&levels.has("aerial"))
  assert(levels.has("hero"))
  s.fourth(true,true,false,true);await ready(5)
- assert(levels.has('ronin')&&!levels.has('hero'))
- s.ueno(false);await ready(6);assert(levels.has('ronin'))
+ assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
+ s.ueno(false);await ready(6);assert(levels.has('rainbound')&&levels.has('ronin'))
  s.ueno(true);await ready(6);assert(levels.has('ronin'))
- s.hospital('air');await ready(6);assert(levels.has('ronin')&&!levels.has('hero'))
- s.hospital('roof');await ready(6);assert(levels.has('hero')&&!levels.has('ronin'))
+ s.hospital('air');await ready(6);assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
+ s.hospital('roof');await ready(6);assert(levels.has('hero')&&levels.has('officer')&&!levels.has('ronin')&&!levels.has('rainbound'))
  s.hospital('stair');await ready(6);assert(!levels.has('ronin'))
  assert(requests.every(url=>url.startsWith('./art/mobile/')))
  assert(published.every(([w,h])=>w===2048&&h===2048))

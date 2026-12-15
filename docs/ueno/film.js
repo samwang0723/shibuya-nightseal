@@ -41,7 +41,7 @@ function flight(key,t,time){
  pool.scale.setScalar(1+lift*.135)
  contacts.forEach((o,j)=>o.opacity=board||away?smooth((s-(j<2?6.64:8.14))/.61):0)
  // The officer stays in the far seat while the hero visits the abbot.
- oda(0,time,false,{local:true,escape:12+time%2,guideTime:0,lift:0,fight:-1})
+ oda(0,time,false,{local:true,portrait:away&&t<1.96,escape:12+time%2,guideTime:0,lift:0,fight:-1})
  contacts[0].opacity=contacts[1].opacity=1
  if(board||away)passenger(hull,Math.min(10.52,s),null,away&&t<1.96?time:null)
  if(arrival){

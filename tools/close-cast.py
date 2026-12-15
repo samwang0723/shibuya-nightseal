@@ -1,5 +1,5 @@
-"""blender -b -Y input.blend -P tools/close-cast.py -- ronin|oda-prop
-Export the two supplied assets as Nightseal surfaces. Run once per source from
+"""blender -b -Y input.blend -P tools/close-cast.py -- ronin|rainbound|oda-prop
+Export the supplied assets as Nightseal surfaces. Run once per source from
 the project root, with ImageMagick and Blender 4.3.2. No change to the .blend.
 """
 from pathlib import Path
@@ -13,20 +13,20 @@ def extract(name):
     obj, = [o for o in bpy.context.scene.objects if o.type=='MESH']
     source = obj.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].links[0].from_node.image
     assert source.packed_file and tuple(source.size)==(4096,4096)
-    master = 'chapter01' if name=='ronin' else 'chapter03'
+    master = {'ronin':'chapter01','rainbound':'chapter02','oda-prop':'chapter03'}[name]
     levels = [(master,4096),('',1024)]
-    if name=='ronin':
+    if name!='oda-prop':
         levels.append(('mobile',2048))
     for folder,size in levels:
         cmd = ['magick','-']
         if size<4096:
             cmd += ['-resize',str(size)+'x'+str(size)]
-        quality = (93 if size==4096 else 91) if name=='ronin' else 90
+        quality = (93 if size==4096 else 91) if name!='oda-prop' else 90
         subprocess.run(cmd+['-strip','-quality',str(quality),'docs/art/'+(folder+'/' if folder else '')+name+'.webp'],
                        input=source.packed_file.data,check=True)
     dec=obj.modifiers.new('Portrait','DECIMATE')
     dec.decimate_type='COLLAPSE'
-    dec.ratio=(60500 if name=='ronin' else 12000)/len(obj.data.polygons)
+    dec.ratio=(60500 if name!='oda-prop' else 12000)/len(obj.data.polygons)
     dec.use_collapse_triangulate=True
     dep=bpy.context.evaluated_depsgraph_get()
     m=obj.evaluated_get(dep).data
@@ -41,7 +41,10 @@ def extract(name):
 def pack(name,model):
     v,uv,ix=(model[key] for key in ['v','uv','ix'])
     x,y,z=v.T
-    if name=='ronin':
+    if name=='rainbound':
+        # The eye line is 10.6 cm above the neck pivot on Oda's rig.
+        points=np.stack((.423*x,.482+.46*z,.012-.445*y),axis=1)
+    elif name=='ronin':
         # Change Z-up to Y-up. Align to the existing head and clavicles.
         points=np.stack((.367*x-.008,1.395+.365*z,-.365*y+.009),axis=1)
     else:
@@ -54,7 +57,7 @@ def pack(name,model):
     # Split only the chart indices. The face and neck still share all
     # deformations and area-weighted normals across the source UV islands.
     order=np.argsort(z[tri].mean(1),kind='stable')
-    groups=np.array_split(order,2 if name=='ronin' else 1)
+    groups=np.array_split(order,2 if name!='oda-prop' else 1)
     with Path('docs',name+'.bin').open('wb') as stream:
         stream.write(struct.pack('<II',len(points),len(groups)))
         stream.write(points.astype('<f4').tobytes())
@@ -70,5 +73,5 @@ def pack(name,model):
 
 if __name__=='__main__':
     name,=sys.argv[sys.argv.index('--')+1:]
-    assert name in ('ronin','oda-prop')
+    assert name in ('ronin','rainbound','oda-prop')
     pack(name,extract(name))

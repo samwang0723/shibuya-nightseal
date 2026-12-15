@@ -81,7 +81,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
   update()
   finish?.(matrices[2])
  }
- return {perform,suit,face:faceMesh}
+ return {perform,suit,face:faceMesh,draws}
 }
 // Long bangs lie across a low-poly forehead. The original scan has narrow
 // folded triangles where hair meets both cheeks. Fit continuous normals

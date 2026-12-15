@@ -1,5 +1,6 @@
 import {chapterMusic} from './score.js?v=31'
 import {Attack,spells,loadoutFor,lightning,spellName,recoil} from './combat.js?v=27'
+import {platformClose,streetClose,odaMark} from './oda-portrait.js?v=40'
 import {summons,duelAt,flight,cabin,closeShot,doorOpen,doorClose,stepSounds,departure,skyCut,finishAt} from './sequence.js?v=31'
 import {challenge,hitHero,hitMaster,startAttack} from './duel.js?v=27'
 import {arena,range} from './master.js?v=32'
@@ -860,6 +861,13 @@ function avenueDraw(){
  if(view.visible)phone(null)
  const flash=view.visible?castView(0,state==='quiz'?.55:state==='bite'?2.8*smooth(age/.35):0):ritual(0,spells[spell].effect,target)
  const lens=dims.f
+ if(!p.fourth&&streetClose(p.fight)){
+  // Drop to the seated actor's eye level during his account of the attack.
+  const push=smooth((p.fight-9.86)/8.6)
+  player.set(.32,.088,1.14-.067*push).add(odaMark())
+  cam.rotation.set(-.073,.302,0,'YXZ')
+  dims.f=1.76*dims.h
+ }
  if(p.escape>=cabin&&p.escape<departure)dims.f*=1.64
  paint(elapsed,flash||act.flash*.082,flash?flashColors[spells[spell].effect]:[255,188,104],damage,p.s<top-.12||p.escape>=skyCut,false,null,true)
  dims.f=lens
@@ -993,7 +1001,13 @@ function draw(){
  witness(ride,pose,pose?.actorTime??elapsed)
  phone(ride)
  const flash=castView(go||s==='boarding'?bob:0,(pose?pose.lift+(wait?.48:0):ride?3.12:s==='bite'?2.8*smooth(age/.35):s==='boarding'?.42+2.43*smooth((age-3.69)/1.55):s==='story'?(chapter===2?.97*(1-smooth(age/1.15)):2.8):s==='echo'||s==='win'||s==='lost'?3.12:s==='escape'?.42:wait?.55:0))
+ const lens=dims.f
+ if(platformClose(pose?.exit)){
+  cam.rotation.x=.002
+  dims.f=1.54*dims.h
+ }
  paint(elapsed,flash,flashColors[spells[spell].effect],damage,!exterior,stable&&!shake,ride)
+ dims.f=lens
  layers(elapsed,clock,spells[spell].effect,player.x<5.32,target)
  if(s==='escape'){
   let d=player.x<4.5?{x:5.31,z:doorZ}:waypoint(),{x,y,k}=project(d.x,1.27+floorAt(d.x)+.08*sin(elapsed*3),d.z)

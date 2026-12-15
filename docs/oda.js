@@ -1,5 +1,6 @@
 import {Vector3,Quaternion,Euler,Matrix4} from './lib/three.core.min.js'
-import {cabin} from './sequence.js?v=31'
+import {platformClose,streetClose,uniform} from './oda-portrait.js?v=40'
+import {cabin,departure} from './sequence.js?v=31'
 import {jaw} from './sound.js?v=32'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
@@ -49,7 +50,7 @@ function support(chest,leg,weight){
 function listen(leg,head,k){
  const {arm,elbow,hand,fingers}=leg
  const arc=sin(k*PI)
- const wrist=new Vector3(.117,-.042,.111).applyQuaternion(head.quaternion).add(head.position)
+ const wrist=new Vector3(.129,-.042,.111).applyQuaternion(head.quaternion).add(head.position)
  wrist.lerp(new Vector3(.17,.075,.23),1-k)
  wrist.z+=.168*arc
  wrist.x+=.081*arc
@@ -85,7 +86,18 @@ export function officer(parent){
   limb.fingers=wrist(elbow,hand,side,true)
   limbs.push(limb)
  }
- const {perform,suit}=rig(data,albedo,hip,chest,head,limbs,true)
+ const actor=rig(data,albedo,hip,chest,head,limbs,true)
+ const portrait=uniform(chest,head,limbs[1],actor.draws,data)
+ let speech=0,lids=0,concern=0
+ function perform(jaw,brow,blink){
+  speech=jaw;concern=brow;lids=blink
+  actor.perform(jaw,brow,blink)
+ }
+ function dress(close=false){
+  if(!close||receiver.visible)actor.suit(0,0,0,clip,pair.root.visible?fitted:data.rest)
+  for(const {arm,side} of limbs)arm.visible=!close||(side>0&&receiver.visible)
+  portrait(close,receiver.visible,speech,lids,concern)
+ }
  const clip=locomotion(data,hip,limbs)
  const receiver=group(limbs[1].hand,-.004,-.098,-.027)
  box(receiver,0,0,0,.086,.176,.014,0x54606a)
@@ -229,7 +241,7 @@ export function officer(parent){
     pair.pose(1,assist,breath,true)
    }
    perform(.67*jaw('hDown','hPush','hLock'),.54,exp(-(((time%3.45-2)/.08)**2)))
-   suit(0,0,0,clip,pair.root.visible?fitted:data.rest);return body.position
+   dress();return body.position
   }
   if(path){
    const base=follow(path,time),board=path.exit||base
@@ -276,7 +288,8 @@ export function officer(parent){
      }
     }
    }else for(const leg of limbs)leg.shade.visible=true
-   suit(0,0,0,clip,pair.root.visible?fitted:data.rest);return body.position
+   const close=path.local?!!path.portrait:path.escape!=null?path.escape>=cabin&&path.escape<departure:streetClose(path.fight)
+   dress(close);return body.position
   }
   for(const leg of limbs)leg.shade.visible=true
   prop.visible=false;spill.opacity=0
@@ -312,7 +325,7 @@ export function officer(parent){
   const talk=[[21.36,25.47],[27,30.26],[32.65,35.14]].reduce((v,[a,b])=>v+smooth((t-a)/.2)*smooth((b-t)/.19),0)
   const blink=max(...[22.6,27.5,30.52,32.2,34.2].map(x=>exp(-(((t-x)/.064)**2))))
   perform(talk*(.38+.241*sin(time*18)+.163*sin(time*32)),.5+.36*turn+.12*pulse,blink,.71*reach+.18*sin(time*1.86))
-  suit(0,0,0,clip)
+  dress(platformClose(t))
   return body.position
  }
 }

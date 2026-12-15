@@ -1,4 +1,4 @@
-import {cabin} from './sequence.js?v=31'
+import {cabin,departure} from './sequence.js?v=31'
 import {lacquer} from './oda.js?v=32'
 import {waveSize,enemyType} from './wave.js?v=27'
 import {prepareActions} from './infected-motion.js?v=27'
@@ -485,7 +485,7 @@ function buildSlice(build){
  return step
 }
 export function onAvenue(path,time,mobs,yaw,mode,age,clock){
- if(!path.safe)materials.avenue(path.s)
+ if(!path.safe)materials.avenue(path.s,path.fight)
  if(!root){
   prepareActions()
   root=group(city);root.rotation.y=U;root.visible=false
@@ -519,7 +519,7 @@ export function onAvenue(path,time,mobs,yaw,mode,age,clock){
    roppongi=district(bend,tree)
    performMaster=masterActor(city)
   }
-  materials.fourth(!!path.master,path.escape!=null,!!path.wave,path.escape>=cabin)
+  materials.fourth(!!path.master,path.escape!=null,!!path.wave,path.escape>=cabin&&path.escape<departure)
  }
  performMaster?.(path,mode,age,clock)
  if(roppongi)roppongi.visible=!!path.fourth

@@ -51,11 +51,11 @@ async function show(){
  const current=++ticket
  const label=buttons.find(b=>b.dataset.scene===scene).textContent
  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.scene===scene||b.dataset.ver===ver))
- const path='./stills/'+scene+'-'+ver+'.jpg?v=18'
+ const path='./stills/'+scene+'-'+ver+'.jpg?v='+(scene==='oda'&&ver==='after'?40:18)
  const third=scene==='run'||scene==='exhausted'
  const play=document.querySelector('#play')
  const first=/^(street|strike|bite)/.test(scene)
- play.href=first?'../?v=18':'../?chapter='+(third?'3':'2')+'&v=18'
+ play.href=first?'../?v=40':'../?chapter='+(third?'3':'2')+'&v=40'
  play.textContent=(first?'第一章':third?'第三章':'第二章')+'　→'
  const next=new Image()
  next.src=path

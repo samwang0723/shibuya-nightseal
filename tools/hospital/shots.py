@@ -49,7 +49,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
  return can.toDataURL('image/jpeg',.945).split(',')[1]
 }"""
  p.route('**/'+file+'*',lambda r:r.fulfill(body=Path(file).read_text().replace('requestAnimationFrame(frame)','void 0')+'\n'+patch,content_type='application/javascript'))
- p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter='+ch+'&v=39'+('&hd' if os.getenv('HD') else ''),wait_until='domcontentloaded',timeout=180000)
+ p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter='+ch+'&v=40'+('&hd' if os.getenv('HD') else ''),wait_until='domcontentloaded',timeout=180000)
  p.wait_for_function('!!window.take',timeout=160000)
  for arg in sys.argv[2:]:
   name,*nums=arg.split(',')
