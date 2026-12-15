@@ -1,6 +1,6 @@
 # 東京綜合病院
 
-[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=41)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=41)
+[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=42)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=42)
 
 第五章結尾的小田使用機艙座標，男主登機時他已在遠側座位。第六章開場接續同一排座位。兩次手部特寫使用小田的手部骨架，第一次把黑印藏進袖下，第二次讓黑印隨光退去。
 

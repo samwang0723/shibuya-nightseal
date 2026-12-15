@@ -32,6 +32,23 @@ await document.fonts.load('bold 90px Ueno','兔')
 film('title',0,0)
 window.ready=()=>materials.ready&&materials.total===materials.loaded&&accelerated()
 const neutral=xy(undefined,0,0,-5,20,10,0,0x484f5b,0,undefined,16)
+// Only the two isolated poses have a neutral backdrop and no spell bloom.
+// Sample above the cuffs, skipping the grey background and dark ink.
+function checkHandLighting(){
+ const w=can.width/2,h=can.height/2
+ const [left,right]=[0,w].map(x=>{
+  const {data}=can.getContext('2d').getImageData(x,0,w,h)
+  let r=0,g=0,b=0,count=0
+  for(let i=0;i<data.length;i+=4){
+   if(data[i]<=105)continue
+   r+=data[i];g+=data[i+1];b+=data[i+2];count++
+  }
+  if(count<w*h*.03)throw Error('Missing hand in neutral frame')
+  return [r/count,g/count,b/count]
+ })
+ if(left.some((v,i)=>Math.abs(v-right[i])>12))
+  throw Error('Mismatched neutral hand colours '+left+' vs '+right)
+}
 window.shot=(key,t,strong)=>{
  setQuality('4k')
  neutral.visible=key==='hands'
@@ -47,6 +64,7 @@ window.shot=(key,t,strong)=>{
   }
   paint(1,0,[255,255,255],0,true)
   present()
+  checkHandLighting()
  }else film(key,t,10+t,{strong})
  if(can.width!==3840||can.height!==2160||!accelerated())throw Error('Missing UHD render')
  return can.toDataURL('image/jpeg',key==='hands'?.98:.96)
@@ -61,7 +79,7 @@ with sync_playwright() as play:
     page=browser.new_page(viewport=dict(width=960,height=540))
     page.on('pageerror',lambda e:print(e.stack))
     page.route('**/boot.js*',lambda r:r.fulfill(body=script,content_type='application/javascript'))
-    page.goto('http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=41')
+    page.goto('http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=42')
     page.wait_for_function('window.ready?.()',timeout=120000)
     for name,params in shots.items():
         if len(sys.argv)>1 and name not in sys.argv[1:]:continue

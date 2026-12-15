@@ -68,7 +68,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
   assert visible==[2 if spell<3 else 0,2 if spell==3 else 0,2 if spell==4 else 0,False],visible
   assert p.evaluate('goldenPalms()')==[]
  p.route('**/hospital/app.js*',lambda r:r.fulfill(body=Path('hospital/app.js').read_text().replace('requestAnimationFrame(frame)','void 0')+'\n'+patch,content_type='application/javascript'))
- p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter=6&v=41',wait_until='domcontentloaded',timeout=180000)
+ p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter=6&v=42',wait_until='domcontentloaded',timeout=180000)
  p.wait_for_function('!!window.probe',timeout=140000)
  def snap(k):
   p.evaluate("Promise.all(document.getAnimations().filter(a=>a.effect.target.id==='quiz').map(a=>a.finished))")

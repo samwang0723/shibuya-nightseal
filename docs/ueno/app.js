@@ -142,7 +142,7 @@ function start(){
  round=0;questions=lessons();clock=0
  enter(1)
 }
-$('hospital').onclick=()=>location.assign('./?chapter=6&v=41')
+$('hospital').onclick=()=>location.assign('./?chapter=6&v=42')
 $('land').onclick=$('replay').onclick=start
 $('home').onclick=()=>location.assign('./?v=32')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}

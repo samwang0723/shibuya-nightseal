@@ -1,6 +1,7 @@
 import {pressure,waveImpact} from './shockwave.js?v=41'
 import {palmFlight,palmImpact} from './palm-flight.js?v=41'
 import {view,cam,indexedVariant,group,project,mesh,tex,art,Vector3,smooth,ctx,dims,PI,clamp,lerp} from '../engine.js?v=27'
+import {WARM_HANDS} from '../gpu.js?v=27'
 import {polish,CLOTH} from '../finish.js?v=27'
 const {sin,cos,exp}=Math
 async function readPair(name){
@@ -21,7 +22,8 @@ async function readPair(name){
   }
   const indices=new Uint16Array(bytes,pos,k)
   pos=(pos+2*k+3)&~3
-  const o=polish(mesh(root,v,indices,mat,0xffffff,CLOTH|32768|524288))
+  const o=polish(mesh(root,v,indices,mat,0xffffff,CLOTH|32768|524288|WARM_HANDS))
+  o.handSide=sign
   o.resident=true
   return {o,sign,tip:new Vector3().fromArray(v,6*tip)}
  })

@@ -1,5 +1,7 @@
 // GPU path for high-DPI displays. Positions arrive in camera space so a
 // single indexed draw can cover many objects sharing a texture.
+// Camera-space spell hands share the warm key even across the centre line.
+export const WARM_HANDS=1<<20
 const cameraVS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 pos;
@@ -43,6 +45,7 @@ uniform mat3 basis;
 uniform vec3 lamps;
 uniform vec2 aisle;
 uniform vec3 torch;
+uniform float handSide;
 in vec2 vUV;
 in vec4 vTint;
 out vec4 color;
@@ -193,7 +196,10 @@ void main(){
   vec3 V=normalize(vec3(-eye.xy,eye.z));
   vec3 N=surfaceNormal*inversesqrt(max(1e-7,dot(surfaceNormal,surfaceNormal)));
   if(dot(N,V)<0.)N=-N;
-  vec3 L=normalize(vec3(-.57,.85,.67));
+  // Mirror the key with the mesh so the light stays on the same knuckles
+  // even when a fingertip crosses the centre of the frame.
+  float side=(flags&${WARM_HANDS})!=0?handSide:1.;
+  vec3 L=normalize(vec3(-.57*side,.85,.67));
   vec3 H=normalize(V+L);
   float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
   float gloss=clamp(dot(N,H),0.,1.);
@@ -288,7 +294,8 @@ void main(){
    }
  }
  if((flags&524288)!=0){
-  float red=smoothstep(-.14,.09,eye.x);
+  // Keep the cold/warm split on the actors, never between the two hands.
+  float red=(flags&${WARM_HANDS})!=0?1.:smoothstep(-.14,.09,eye.x);
   c*=mix(vec3(.69,.85,1.04),vec3(1.03,.89,.84),red);
  }
  if((flags&32768)!=0){
@@ -593,7 +600,7 @@ export function createGPU(){
  }
  function push(o,m,r,g,b){
   if(o.resident||o.streamLocal){
-   batches.push([o.tex,o.flags,j,geometry(o),o.count,new Float32Array(m),r,g,b,o.possession??o.opacity])
+   batches.push([o.tex,o.flags,j,geometry(o),o.count,new Float32Array(m),r,g,b,o.possession??o.opacity,o.handSide])
    lastTex=lastFlags=-1
    return
   }
@@ -650,6 +657,7 @@ export function createGPU(){
     gl.bindVertexArray(layout)
     gl.uniformMatrix4fv(world.localToEye,false,batch[5])
     gl.uniform4f(world.instanceColor,batch[6],batch[7],batch[8],batch[9])
+    if(flag&WARM_HANDS)gl.uniform1f(world.handSide,batch[10])
     gl.drawElements(gl.TRIANGLES,batch[4],gl.UNSIGNED_INT,0)
    }else gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
   }
