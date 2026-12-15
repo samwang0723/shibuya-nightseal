@@ -9,7 +9,7 @@ import {syncSpeech,selectMusic,unlock,audioState,levels,toggleAudio,setMix,cue,p
 import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=27'
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
-css.rel='stylesheet';css.href='./ueno/style.css?v=37'
+css.rel='stylesheet';css.href='./ueno/style.css?v=41'
 await new Promise((ok,no)=>{css.onload=ok;css.onerror=no;document.head.append(css)})
 document.body.dataset.mode='ueno'
 document.body.insertAdjacentHTML('beforeend',`
@@ -23,7 +23,6 @@ document.body.insertAdjacentHTML('beforeend',`
   <div id="instruction" role="status"></div>
   <h2 id="sentence"></h2><div id="choices"></div>
  </section>
- <div id="spellTitle" hidden></div>
  <div id="closing" hidden><small></small><h2></h2><p></p>
   <button id="hospital" class="red"></button><button id="replay" class="red"></button><button id="home"></button>
  </div>
@@ -61,7 +60,7 @@ function display(){
  const q=question(),test=key==='trial',strong=q?.strong
  const label=tr(strong?'palm':'word')
  document.title=tr('fifth')+' ｜ '+tr('brand')
- can.setAttribute('aria-label',tr('shrine'))
+ can.setAttribute('aria-label',key==='cast'?label:tr('shrine'))
  $('scene').dataset.state=key
  $('heading').hidden=key!=='title'
  $('heading').querySelector('small').textContent=tr('chapter')
@@ -77,9 +76,6 @@ function display(){
  $('fast').hidden=$('advance').hidden||key==='uReply'
  $('fast').textContent=tr(round===6?'board':'skip')
  $('quizPanel').hidden=!test
- $('spellTitle').hidden=key!=='cast'
- $('spellTitle').classList.toggle('green',!strong)
- $('spellTitle').textContent=label
  if(test){
   $('training').querySelector('b').textContent=label
   $('training').setAttribute('aria-label',label+' '+round%3+' / 3')
@@ -146,7 +142,7 @@ function start(){
  round=0;questions=lessons();clock=0
  enter(1)
 }
-$('hospital').onclick=()=>location.assign('./?chapter=6&v=37')
+$('hospital').onclick=()=>location.assign('./?chapter=6&v=41')
 $('land').onclick=$('replay').onclick=start
 $('home').onclick=()=>location.assign('./?v=32')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}

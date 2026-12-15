@@ -1,6 +1,6 @@
 # 東京綜合病院
 
-[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=38)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=38)
+[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=41)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=41)
 
 第五章結尾的小田使用機艙座標，男主登機時他已在遠側座位。第六章開場接續同一排座位。兩次手部特寫使用小田的手部骨架，第一次把黑印藏進袖下，第二次讓黑印隨光退去。
 
@@ -12,7 +12,9 @@
 
 ## 戰鬥與街道鏡頭
 
-v37 進入逃生梯遭遇戰時，手機和照明光束一同收起。鎮魂符、天雷、業火沿用第一章待命手勢。言靈與金剛掌在答題期間將結印的兩手分置兩側，施法時移到中央。四名市民先後恢復。紅眼退去後，光點掠過時切換成市民模型，再逐漸挺直身體。每個位置只繪製一個實體角色。
+v37 進入逃生梯遭遇戰時，手機和照明光束一同收起。鎮魂符、天雷、業火沿用第一章待命手勢。言靈與金剛掌在答題期間將結印的兩手分置兩側，施法時移到中央。
+
+v41 灑下疫苗後，灰西裝女子、紅領帶男子、女學生分別在第 1.65、3.02、3.89 秒清醒。紅眼退去後，光點掠過時切換成市民模型，再逐漸挺直身體。每個位置只繪製一個實體角色。
 
 ## 原始素材
 
@@ -21,7 +23,9 @@ v37 進入逃生梯遭遇戰時，手機和照明光束一同收起。鎮魂符�
 - 疫苗箱 Emergency Medical Supply Case 和殭屍王 The Forsaken Patient 都以[建模設定圖](../concepts/06)交由 Meshy 7.5 製作。上傳的兩張圖各為 1672 × 941，僅用來指定造型。模型使用 Ultra 4K 與 4K 材質選項。兩份重建網格的 GLB 都有 4096 × 4096 底色圖與法線圖，金屬度及粗糙度合圖為 2048 × 2048。遊戲以原始底色圖匯出 WebP，光照法線取自變形後的幾何面。行動裝置使用 2048 的版本，基本載入為 1024。
 - 疫苗箱由 1,814,802 面減為 30,000 面。遊戲中的箱寬為 60 公分，依照模型等比例換算約高 27 公分、深 45 公分。箱底接觸 84 公分高的桌面，拿起時沿用同一模型。舊的 [Seven.blend](Seven.blend) 留作初版製作紀錄。
 - 殭屍王由 1,968,982 面減為 30,000 面。Mixamo 骨架共 52 個關節，綁定高度由 1.9 公尺等比例放大 1.57 倍，含頭冠約 2.98 公尺。Meshy 動作為 Walking、Running、Zombie_Scream、Attack、Charged_Ground_Slam、dying_backwards。每秒 30 格，從第 0 格開始計算。雙手重擊在第 32 格達到前伸極值，單臂砸地在第 55 格著地。兩段動作交替出現，在 7、14 和 20 秒分別結算，施法可中斷動作。打倒後播放向後倒下的動作。
-- 原始 GLB 由創作者保管。[轉換程式](../../tools/hospital/meshy.py) 檢查 SHA-256 後輸出遊戲檔案。原始模型不會在開場下載。街口市民採用第一章的原始素材。
+- 原始 GLB 由創作者保管。[轉換程式](../../tools/hospital/meshy.py) 檢查 SHA-256 後輸出遊戲檔案。原始模型不會在開場下載。第一章的逃難人群維持原樣。
+- 第六章結尾使用三份獨立的 Meshy GLB。紅領帶男子有 10,000 個三角面、28 個關節，女學生有 10,000 個三角面、52 個關節，灰西裝女子有 10,319 個三角面、52 個關節。[轉檔程式](../../tools/hospital/civilians.py) 以原始 GLB 的 SHA-256 對應角色，將各自內嵌的 4096 × 4096 底色圖轉存為等尺寸 WebP，另從同一原圖縮製 2048 × 2048 手機貼圖及 1024 × 1024 基本貼圖。
+- 原檔包含 Walking 與 Running。採用一個 Walking 週期的雙臂平均旋轉作為放鬆姿勢。[市民動畫](../../docs/hospital/survivors.js) 保留原始骨架的蒙皮權重，讓雙腳留在原地，分別帶動脊椎、肩肘、頭頸和手腕。下巴依各自台詞的音量輕微移動。
 - [台詞](lines.txt) 每句依序為識別名稱、角色、鏡頭秒數、繁中、簡中、日文、英文、中文音標和英文音標。第六章新增四語共 80 段配音。配樂由 [score.py](../../tools/hospital/score.py) 生成，兩端各保留 200 毫秒的循環餘量。
 
 ## 輸出與檢查
@@ -32,6 +36,7 @@ v37 進入逃生梯遭遇戰時，手機和照明光束一同收起。鎮魂符�
 sh tools/hospital/renderer.sh  # Zig 0.13
 python3 tools/hospital/atlas.py
 python3 tools/hospital/meshy.py /path/to/Nightseal-ZombieKing.glb /path/to/Nightseal-VaccineCase.glb
+python3 tools/hospital/civilians.py /path/to/commuter.glb /path/to/student.glb /path/to/staff.glb
 python3 tools/hospital/dub.py
 python3 tools/hospital/score.py
 python3 tools/oda-pair.py  # NumPy、SciPy、VTK 9.3
@@ -65,3 +70,5 @@ python3 tools/hospital/memory.py
 | 取樣最高值 | 434.17 | 306.12 |
 
 目前的 [memory.py](../../tools/hospital/memory.py) 另含兩個第二波入場鏡頭，並檢查可見人數與線性記憶體剩餘空間。
+
+v41 在相同的行動版模擬設定下檢查 32 個取樣點。WebAssembly 靜態資料為 109.54 MiB，場景為 61.02 MiB，於 192 MiB 的空間內餘約 21.44 MiB。渲染程序取樣最高值為 364.68 MiB。街口復原四次取樣中，感染者依序為 3、2、1、0 名，市民為 0、1、2、3 名。重返標題後兩者皆為零。這次換角與材質、測試範圍均有變動，數據只供該版本參考。

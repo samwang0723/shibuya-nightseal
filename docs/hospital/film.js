@@ -1,16 +1,16 @@
-import {equipment,recovery} from './staging.js?v=37'
+import {equipment,recovery,streetPeople} from './staging.js?v=41'
 import {flat,light,glow,main,view,group,Vector3,cam,dims,paint,ctx,present,materials,PI,smooth,lerp,clamp,rnd} from '../engine.js?v=33'
 import {officer} from '../oda.js?v=36'
 import {airframe} from '../bluebird.js?v=36'
 import {passenger,boardHero,visitShrine} from '../prologue.js?v=36'
 import {heroMetres,doorTravel} from '../sequence.js?v=31'
-import {survivors} from '../crowd.js?v=37'
+import {survivors} from './survivors.js?v=41'
 import {phone} from '../phone.js?v=27'
 import {incident} from '../incident.js?v=27'
 import {zombie} from '../infected.js?v=33'
 import {hands} from '../actors.js?v=27'
 import {ritual,layers,flashColors} from '../ritual.js?v=27'
-import {cast,gesture,impact} from '../ueno/hands.js?v=37'
+import {cast,gesture,impact,summon} from '../ueno/hands.js?v=37'
 import {labScale} from './binding.js?v=35'
 import {detail} from './sleeve.js?v=36'
 import {roof,lab,stair,town,cargo,restY,signal,hatch,push,reds} from './scenery.js?v=36'
@@ -192,10 +192,7 @@ function ward(key,t,time,c){
   else shot(.85-.41*f,1.798+dy+.22*f,-12.77-.4*f,0,1.31+dy+.21*k,labScale.tableZ+.07+.25*k,1.34)
  }
 }
-// Match each silhouette and ground position to the four evacuees. The
-// hospital crowd is reused, so scaling stays local to the recovery shot.
-const streetPeople=[[-.47,.21,1.80,1],[.48,-.1,1.59,.973],[-1.62,-1.87,1.23,.69],[1.54,-2.35,1.68,1]]
-const pools=streetPeople.map(([x,z,h])=>{
+const pools=streetPeople.map(({x,z,height:h})=>{
  const rim=light(town,x,h*.59,z-.24,1.58*h,2.05*h,0x66f3dd)
  const heart=light(town,x,h*.68,z+.37,.43*h,.75*h,0xffedbc)
  const veil=light(town,x,h*.5,z+.34,.58*h,1.48*h,0xb2fff3)
@@ -214,23 +211,25 @@ const pools=streetPeople.map(([x,z,h])=>{
  }
 })
 function street(key,t,time){
- const list=streetPeople.map(([x,z,h,size],j)=>{
+ const list=streetPeople.map(({x,z,size,slot,yaw},j)=>{
   const phase=recovery(key==='heal'?t:8,j)
   pools[j](phase)
   if(!phase.human){
-   const e=throng[j]
-   actor(e,x,0,z,.04,time,.31*(1-phase.calm))
+   const e=throng[slot]
+   actor(e,x,.014,z,yaw,time,.31*(1-phase.calm))
    e.p.scale.setScalar(size)
    for(const {o} of e.draws)o.gain+=.21*phase.calm+.47*phase.pulse
    for(const l of e.eyes)l.opacity=.62*(1-phase.calm)
   }
-  return {x,z,...phase}
+  return phase
  })
  survivors(time,list)
- if(key==='heal')shot(-.62+.135*t,1.32+.044*t,3.91-.22*t,.03,1.45,0,1.58)
- else if(key==='hHome')shot(.93,1.601,1.65,.414,1.545,-.17,1.45)
- else if(key==='hSaved')shot(-.76,1.59,1.68,-.43,1.56,.15,1.43)
- else shot(0,1.36,key==='end'?7:3.36+.38*t,0,1.31,-.71,1.46)
+ if(key==='heal')shot(-.44+.11*t,1.32+.044*t,4.18-.24*t,.03,1.18+.041*t,0,1.6)
+ else if(key==='hHome')shot(-.055,1.465,1.33-.085*smooth(t/2.84),.602,1.431,-.025,2.86)
+ else if(key==='hSaved')shot(.035,1.62,1.57-.08*smooth(t/2.91),-.55,1.60,.18,2.83)
+ else if(key==='hTogether'&&t<1.8)shot(-.11,1.501,.08+.08*t,.055,1.46,-1.35,2.61)
+ else shot(0,1.28,key==='end'?5.5:3.56+.5*(t-1.8),0,1.065,-.45,1.5)
+ return key==='hHome'||key==='hSaved'||(key==='hTogether'&&t<1.8)?1.38:0
 }
 function weather(time,key,t,area){
  const {h,w}=dims,street=area==='dawn',roof=area==='roof'
@@ -254,7 +253,7 @@ function weather(time,key,t,area){
   }
   const light=ctx.createRadialGradient(w*.5,h*.2,0,w*.5,h*.24,w*.61)
   light.addColorStop(0,'#fed690');light.addColorStop(1,'#41b5d800')
-  ctx.fillStyle=light;ctx.globalAlpha=.19*(key==='heal'?smooth(t/5):1);ctx.fillRect(0,0,w,h)
+  ctx.fillStyle=light;ctx.globalAlpha=.10*(key==='heal'?smooth(t/5):1);ctx.fillRect(0,0,w,h)
  }
  ctx.restore()
 }
@@ -271,29 +270,32 @@ export function film(key,t,time,i=0,combat={}){
   e.p.scale.setScalar(1)
  }
  king.p.visible=false
- const {spell=0,glyph='光',clock=0,hurt=0}=combat
+ const {spell=0,clock=0,hurt=0}=combat
  const gear=equipment(key,t,i,spell,clock,combat.sinceEntry,combat.lost)
  const active=clock>0,strong=spell===4,old=active&&gear.classic,learned=active&&gear.learned
  const age=clock-(old?1.31:impact(strong)),dead=clamp(age/.78)
  const c={...combat,gear,hurt,dead:key==='king'?0:dead}
  let ride=null
+ let focus=-1
  if(hull.visible){flight(key,t,time,outside);sky(time)}
  else if(stair.visible)ride=descent(key,t,time,i,c)
  else if(lab.visible)ward(key,t,time,c)
- else street(key,t,time)
+ else focus=street(key,t,time)
  mist(key==='mist',t)
  if(hurt)cam.rotation.z+=.021*hurt*sin(time*57)
  hands(time,gear.classic?spell:0,old?clock:0,0,gear.lower,hurt)
  const flash=ritual(old?clock:0,old?spell:0,target)
  gesture(gear.learned,strong,clock,time,hurt)
+ const point=learned?{x:target.x,y:target.y+1.16,z:target.z}:null
+ const wave=learned?summon(strong,clock,point):null
  phone(ride?.raise?ride:null)
  if(gear.classic||ride?.raise)view.visible=true
  detail(key==='mark'||key==='cure',key==='cure',t,time)
  const pop=learned&&age>=0?exp(-age*10)*(strong?.114:.063):0
- paint(time,flash+pop,old?flashColors[spell]:strong?[255,208,87]:[76,255,161],hurt,air||stair.visible||lab.visible,false,ride)
+ paint(time,flash+pop,old?flashColors[spell]:strong?[255,208,87]:[76,255,161],hurt,air||stair.visible||lab.visible,false,ride,false,focus,wave)
  weather(time,key,t,area)
  if(old)layers(time,clock,spell,false,target,false)
- if(learned)cast(strong,clock,{x:target.x,y:target.y+1.16,z:target.z},glyph)
+ if(learned)cast(strong,clock,point,wave)
  if(key==='end'||key==='fall'||key==='cure'||key==='mist'){
   ctx.save();ctx.globalAlpha=key==='end'?.61:key==='fall'?.37*smooth(t/3.2):key==='cure'?.17*exp(-((t-2.51)**2)*3.23):smooth((t-7.41)/1.06)*.82
   ctx.fillStyle=key==='end'?'#01080e':key==='fall'?'#ffc963':'#b1ede5';ctx.fillRect(0,0,dims.w,dims.h);ctx.restore()

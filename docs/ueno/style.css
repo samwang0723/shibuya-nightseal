@@ -42,8 +42,6 @@ body[data-mode=ueno] :is(#brief,#place,.status,#spells,#stick,#hints,.guideText)
 #choices button:not(:disabled):is(:active,:focus-visible){color:var(--ink);border-color:var(--ink)}
 #choices button:disabled{border-color:#e47e65;color:#ffa38c;text-decoration:line-through}
 #choices kbd{position:absolute;top:6%;left:6%;font-size:.43em;padding:0;color:#cbb080;border:none;background:none;font-family:serif}
-#spellTitle{position:absolute;top:11%;color:var(--gold);font-size:clamp(22px,4.05vh,40px);letter-spacing:.31em}
-#spellTitle.green{color:#adffcb}
-#scene:lang(en) :is(#subtitle strong,#heading h1,#heading small,#spellTitle){letter-spacing:.012em}
+#scene:lang(en) :is(#subtitle strong,#heading h1,#heading small){letter-spacing:.012em}
 @media(pointer:coarse),(max-height:480px){#choices kbd{display:none}#scene .link{bottom:max(2vh,env(safe-area-inset-bottom));font-size:13px}#scene #subtitle{bottom:10vh;width:73vw}}
 @media(max-height:380px){#scene #subtitle{bottom:9vh}#subtitle strong{font-size:16px}#scene #quizPanel{padding-bottom:2.8vh;gap:.48vh}}

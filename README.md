@@ -1,22 +1,30 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=40)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=41)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
 這是第一人稱 3D 乘法生存遊戲。點擊地球圖示，可選繁體中文、簡體中文、日本語或 English。手機請橫放，直向會顯示轉向提示。四幕序章可逐幕閱讀或直接跳過。
 
+## 第五章・上野東照宮
+
+[木人練習](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=41)　[4K 施法分鏡](https://samwang0723.github.io/shibuya-nightseal/ueno/?v=41)
+
+補回句子裡的缺字，用言靈發出翠綠震波。選對注音，雙手凝出金色巨掌。兩種招式都能在第六章使用。
+
 ## 第六章・東京綜合病院
 
-[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=40)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=40)　[製作紀錄](production/06/README.md)
+[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=41)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=41)　[製作紀錄](production/06/README.md)
 
 從上野起飛後，小田接到醫院來電。跟在小田身後下四層逃生梯。手機往上推左方搖桿，電腦按住 W 或 ↑ 前進，按住 Shift 加速。放開就停步。遇敵時自動收起手機，雙手依所選術式待命。脫離戰鬥再拿出手機照明。七次遭遇中，小田會支援三次。
 
 研究室有兩波感染者，每波十名。第一波全倒下後，第二波從後門走進來。按 1 到 5 切換術式，用 Z、X、C、V 或數字鍵盤 1 到 4 答題，也可以直接點選。殭屍王舉手時，答對就能打斷攻擊。先以言靈補國字，再以金剛掌選出注音。
 
+疫苗落在街口，三名市民先後清醒。[女學生](docs/film/C6-hHome-1.jpg)聽見了聲音，[繫紅領帶的男子](docs/film/C6-hSaved-1.jpg)和[穿灰西裝的女子](docs/film/C6-hTogether-1.jpg)跟著喊出「終於得救了」。[三人同框](docs/film/C6-hTogether-2.7.jpg)
+
 ## 原聲帶與配音
 
-[六章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=33)　[四語角色試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=33#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=33)
+[六章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=33)　[四語角色試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=33#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=41)
 
 點地球圖示可一起切換介面、字幕和配音。日文、繁中、簡中與英文各有 84 段錄音。設定裡的原聲帶連結會開啟當下曲目。遊戲依探索、交戰、對話與撤離切換 15 首樂曲，對白開始時音樂會自動降低。詳見[配音製作](tools/dub/README.md)與[樂譜和取樣](tools/score/README.md)。
 

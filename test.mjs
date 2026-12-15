@@ -213,7 +213,7 @@ test('all fifteen full-size atlases have 4096 columns and fit their texture slot
 })
 
 import {packPixels,readStrip} from './docs/texture-worker.js'
-import {stream} from './docs/materials.js'
+import {stream,hospitalArt} from './docs/materials.js'
 test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
  const {instance:{exports:r}}=await WebAssembly.instantiate(readFileSync('docs/city.wasm'))
  const n=4096,src=new Uint8Array(r.memory.buffer,r.stripe(),n*4)
@@ -1140,6 +1140,9 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.hospital('air');await ready(6);assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
  s.hospital('roof');await ready(6);assert(levels.has('hero')&&levels.has('officer')&&!levels.has('ronin')&&!levels.has('rainbound'))
  s.hospital('stair');await ready(6);assert(!levels.has('ronin'))
+ s.hospital('dawn');await ready(6)
+ assert.deepEqual(levels,new Set(['commuter','student','staff','paving','keyaki','bars']))
+ for(const name of ['commuter','student','staff'])assert(requests.includes('./art/mobile/'+name+'.webp?v=41'))
  assert(requests.every(url=>url.startsWith('./art/mobile/')))
  assert(published.every(([w,h])=>w===2048&&h===2048))
  const n=published.length
@@ -1456,8 +1459,43 @@ test('Ueno hand anchors stay on their own side with the ink toward the first-per
  }
 })
 
+import {pressure,waveImpact} from './docs/ueno/shockwave.js'
+import {palmFlight,palmImpact} from './docs/ueno/palm-flight.js'
+test('Kotodama reaches the projected target on the cue and expands from there without a glyph',()=>{
+ for(const [x,y] of [[.8,.46],[.58,.33],[1.17,.55]]){
+  const at=t=>pressure(t,.65,.5,x,y)
+  assert.equal(at(0),null)
+  assert.equal(at(2.15),null)
+  const release=at(.53),flight=at(1.03),hit=at(waveImpact)
+  assert.equal(release.x,.65)
+  assert(Math.abs(flight.x-x)<Math.abs(release.x-x))
+  assert.equal(hit.x,x)
+  assert.equal(hit.y,y)
+  assert(hit.power===1&&hit.flight===1)
+  for(let i=1;i<77;i++){
+   const echo=at(waveImpact+i*.01)
+   assert(echo.x===x&&echo.y===y)
+   assert(echo.radius>hit.radius&&echo.power<hit.power)
+  }
+ }
+})
+test('Prajna forms in front of the player and pushes to contact before dissipating',()=>{
+ for(const [x,y,d] of [[.18,-.1,3.8],[0,.16,4.3],[-.08,.03,2.28]]){
+  const at=t=>palmFlight(t,x,y,d)
+  assert.equal(at(0),null)
+  assert.equal(at(1.16),null)
+  const launch=at(.45),push=at(.57),hit=at(palmImpact)
+  assert(launch.depth<push.depth&&push.depth<hit.depth)
+  assert(launch.size>hit.size&&hit.size>=.59)
+  assert.equal(hit.alpha,1)
+  assert.equal(hit.x,x)
+  assert.equal(hit.y,y)
+  assert(at(.95).alpha<1)
+ }
+})
+
 import {ink} from './docs/ueno/ink.js'
-test('Each correct Kotodama answer has a distinct brush outline',()=>{
+test('Archived Kotodama brush sources remain readable',()=>{
  assert.deepEqual(Object.keys(ink).sort(),bank.map(([,chars])=>chars[0]).sort())
  assert.equal(new Set(Object.values(ink)).size,bank.length)
  for(const d of Object.values(ink)){
@@ -1815,7 +1853,7 @@ test('hospital: compact renderer has one staging buffer, UHD fallback and room f
  assert.equal(typeof r.draw,'function')
 })
 
-import {equipment,recovery} from './docs/hospital/staging.js'
+import {equipment,recovery,streetPeople} from './docs/hospital/staging.js'
 
 test('hospital: each encounter presents one selected pair, with the phone and beam stowed',()=>{
  for(const k of ['stairs','cover','lab','rush','king']){
@@ -1842,9 +1880,39 @@ test('hospital: each encounter presents one selected pair, with the phone and be
  }
 })
 
+test('hospital: the three civilians have distinct full-body rigs and normalized skin weights',()=>{
+ assert.deepEqual(streetPeople.map(p=>p.name),['commuter','student','staff'])
+ assert.deepEqual(streetPeople.map(p=>p.slot),[0,1,3])
+ assert(!hospitalArt.includes('evacuees'))
+ for(const {name,height} of streetPeople){
+  assert(hospitalArt.includes(name))
+  const file=readFileSync('docs/hospital/'+name+'.bin')
+  const [count,parts,n,...drivers]=new Uint32Array(file.buffer,file.byteOffset,14)
+  assert.equal(parts,1)
+  assert.equal(n,name==='commuter'?28:52)
+  assert.equal(new Set(drivers).size,11)
+  assert(drivers.every(j=>j<n))
+  const parents=new Int32Array(file.buffer,file.byteOffset+56,n)
+  assert(parents.every((p,j)=>j===0?p===-1:p>=0&&p<j))
+  const bind=new Float32Array(file.buffer,file.byteOffset+56+n*4,n*7)
+  assert(bind.every(Number.isFinite))
+  const start=56+n*32
+  let top=-Infinity,bottom=Infinity
+  for(let i=0;i<count;i++){
+   const y=file.readInt16LE(start+8*i+2)/16000
+   top=Math.max(top,y);bottom=Math.min(bottom,y)
+   const k=start+8*(count+i)
+   for(let b=0;b<4;b++)assert(file[k+b]<n)
+   assert.equal(file[k+4]+file[k+5]+file[k+6]+file[k+7],255)
+  }
+  assert(Math.abs(bottom)<.002&&Math.abs(top-height)<.01)
+  assert.equal(file.readUInt32LE(start+16*count+8),3*(name==='staff'?10319:10000))
+ }
+})
+
 test('hospital: one opaque handover per person, after the red eyes have faded',()=>{
  const switches=[]
- for(let j=0;j<4;j++){
+ for(let j=0;j<streetPeople.length;j++){
   let prev=recovery(0,j)
   assert(!prev.human)
   for(let n=1;n<=620;n++){
@@ -1859,6 +1927,5 @@ test('hospital: one opaque handover per person, after the red eyes have faded',(
   }
   assert(prev.human && prev.rise===1)
  }
- assert.equal(switches.length,4)
- assert.equal(new Set(switches).size,4)
+ assert.deepEqual(switches,[302,389,165])
 })

@@ -27,7 +27,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=40'
+$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=41'
 $('reset').hidden=false
 $('quality').value=quality
 const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
@@ -92,7 +92,7 @@ function combatHud(){
  document.body.classList.toggle('onStairs',active&&inStairs())
  document.body.classList.toggle('engaged',key==='stairs'||key==='cover')
  $('quiz').hidden=!trial()
- $('castName').hidden=!casting
+ $('castName').hidden=!casting||spell>=3
  $('walkHint').hidden=!walking()||lost
  if(!active)return
  $('walkHint').textContent=tr('walk')
@@ -197,7 +197,7 @@ function answer(j){
   cue(lost?'bite':'hurt')
   if(lost)selectMusic(null)
  }else if(state==='next'||state==='win'){
-  casting={done,spell,recovering,clock:.001,glyph:q.glyph,progress:progress(),last:state==='win'}
+  casting={done,spell,recovering,clock:.001,progress:progress(),last:state==='win'}
   cue(spell===4?'cloth':'seal',spell<3?spell:0)
  }else return
  display()

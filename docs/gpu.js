@@ -10,6 +10,7 @@ out vec3 surfaceNormal;
 uniform vec3 projection;
 uniform mat4 localToEye;
 uniform vec4 instanceColor;
+uniform highp int flags;
 uniform bool resident;
 out vec3 eye;
 out vec2 vUV;
@@ -23,6 +24,7 @@ void main(){
    eye=(localToEye*vec4(pos,1.)).xyz*vec3(1.,1.,-1.);
    surfaceNormal=mat3(localToEye)*normal;
    vTint=vec4(instanceColor.rgb*tint.x,instanceColor.a);
+   if((flags&1073741824)!=0)vTint.rgb=pos;
  }
  gl_Position=vec4(eye.xy*projection.xy,eye.z-2.*projection.z,eye.z);
 }`
@@ -33,7 +35,8 @@ uniform sampler2D reflected;
 uniform vec2 resolution;
 uniform float fog;
 uniform bool focusData;
-uniform int flags;
+uniform highp int flags;
+uniform vec4 instanceColor;
 in vec3 eye;
 in vec3 surfaceNormal;
 uniform mat3 basis;
@@ -52,6 +55,42 @@ float roadDamp(vec2 p){
 }
 void main(){
  vec4 sampleColor=texture(diffuse,vUV);
+ if((flags&1073741824)!=0){
+   // Spectral gold on the original hand. Work in bind space so the
+   // filaments, lotus and glowing creases follow the palm as it turns.
+   if(!gl_FrontFacing)discard;
+   vec3 p=vTint.rgb;
+   vec2 uv=vec2(.465-p.x,p.y-.236);
+   vec3 N=normalize(surfaceNormal);
+   vec3 V=normalize(vec3(-eye.xy,eye.z));
+   float rim=1.-abs(dot(N,V));
+   float t=instanceColor.r-1.28;
+   float strike=exp(-abs(t-.685)*12.);
+   float cloud=roadDamp(uv*9.+p.z*3.-vec2(.6,1.8)*t);
+   float leaf=roadDamp(uv*63.+p.z*6.)*.32+roadDamp(uv*147.)*.18;
+   float flow=roadDamp(uv*22.+.43*cloud-t*.5+leaf*.38);
+   float vein=1.-smoothstep(.006,.065,abs(flow-.49));
+   float crease=1.-smoothstep(.25,.76,sampleColor.g);
+   float key=dot(N,normalize(vec3(-.42,.64,.77)));
+   float melt=.08+.24*cloud+.21*key+.22*leaf-.21*crease+.051*strike;
+   float edge=smoothstep(.12,.79,rim);
+   vec3 gold=mix(vec3(.41,.074,.009),vec3(1.14,.84,.195),melt);
+   gold+=vec3(.48,.32,.115)*vein*(.10+.46*cloud);
+   gold+=vec3(.87,.8,.55)*edge;
+   gold+=vec3(.23,.176,.082)*pow(max(0.,dot(N,normalize(V+vec3(-.56,.66,.22)))),16.);
+   float r=length(uv);
+   float a=atan(uv.y,uv.x);
+   float wheel=abs(r-.135);
+   float petals=abs(r-.088-.031*cos(8.*a+1.7*t));
+   float sigil=exp(-310.*min(wheel,petals))+.54*exp(-385.*abs(r-.146));
+   float sun=exp(-14.*r);
+   float rays=pow(max(0.,cos(39.*a+1.6*sin(8.*a)+t)),8.)*exp(-9.*r);
+   gold+=vec3(1.,.88,.42)*(.60*sigil+(.55+.45*strike)*sun+.81*rays);
+   float base=smoothstep(-.04,.105,p.y+.05*cloud+.04*leaf);
+   float alpha=vTint.a*base*clamp(.56+.22*cloud+.61*rim+.34*sigil+.1*strike,0.,1.);
+   color=vec4(gold,alpha);
+   return;
+ }
  if((flags & 1)!=0 && sampleColor.a<.45)discard;
  if((flags&268435456)!=0){
    vec2 leaf=(vUV-vec2(.75,.241))*4.04;
@@ -319,10 +358,27 @@ uniform vec2 stepUV;
 uniform vec3 flash;
 uniform float hurt;
 uniform float focus;
+uniform vec4 pressure;
 in vec2 uv;
 out vec4 color;
 void main(){
- vec4 center=texture(screen,uv);
+ vec2 lens=uv;
+ float crest=0.;
+ if(pressure.w>0.){
+  // A compression followed by rarefaction bends the underlying scene
+  // in opposite directions on the two sides of the pressure front.
+  float aspect=stepUV.y/stepUV.x;
+  vec2 p=vec2(uv.x*aspect,1.-uv.y)-pressure.xy;
+  float d=length(p);
+  float width=.012+.075*pressure.z;
+  float phase=(d-pressure.z)/width;
+  float response=exp(-phase*phase*.64)*pressure.w;
+  float trailing=(d-pressure.z*.68)/width;
+  vec2 direction=p/max(d,.0001)*vec2(1./aspect,-1.);
+  lens+=direction*(.043*phase*response+.014*pressure.w*trailing*exp(-trailing*trailing));
+  crest=response;
+ }
+ vec4 center=texture(screen,lens);
  vec3 c=center.rgb;
  if(focus>0.){
   // Circle of confusion from the opaque pass distance. Near silhouettes
@@ -333,7 +389,7 @@ void main(){
    for(int i=0;i<18;i++){
     float a=float(i)*2.399963;
     vec2 dt=stepUV*vec2(cos(a),sin(a))*sqrt(float(i)+1.)*.315*blur;
-    vec4 t=texture(screen,uv+dt);
+    vec4 t=texture(screen,lens+dt);
     float v=smoothstep(focus+.23,focus+.84,t.a*16.);
     accum+=t.rgb*v;weight+=v;
    }
@@ -358,6 +414,7 @@ void main(){
   source+=vec3(.018,.042,.068)*(1.-smoothstep(.06,.58,c.r))*(.4+uv.y);
   source*=1.-.44*d;
  }
+ source+=vec3(.014,.157,.055)*crest;
  color=vec4((source+flash*(1.-d*2.))*vignette,1.);
 }`
 export function createGPU(){
@@ -468,7 +525,6 @@ export function createGPU(){
  // multiple cars can reuse a buffer across both views and every frame.
  const resident=new WeakMap()
  let frameId=0
- const focusData=new URLSearchParams(location.search).get('chapter')==='5'
  function geometry(o){
   const key=o.resident?o.geometryKey??o:o
   let cached=resident.get(key)
@@ -507,7 +563,7 @@ export function createGPU(){
   resident.set(key,cached)
   return layout
  }
- function begin(pass,w,h,f,fog,ride=null,m=null,avenue=false,lightMirror=false){
+ function begin(pass,w,h,f,fog,ride=null,m=null,avenue=false,lightMirror=false,focusData=false){
   if(gl.isContextLost())throw Error('GPU context lost')
   if(canvas.width!==w)canvas.width=w
   if(canvas.height!==h)canvas.height=h
@@ -520,7 +576,7 @@ export function createGPU(){
   gl.useProgram(world.program)
   gl.uniform3f(world.projection,2*f/w,2*f/h,pass===2?.012:.057)
   gl.uniform1f(world.fog,fog)
-  gl.uniform1i(world.focusData,focusData)
+  gl.uniform1i(world.focusData,focusData||pass===2)
   if(ride){
    gl.uniformMatrix3fv(world.basis,false,[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]])
    gl.uniform2f(world.aisle,ride.lateral||0,ride.depth||0)
@@ -578,7 +634,9 @@ export function createGPU(){
     gl.uniform1i(world.flags,flag)
     if(flag&12){
      gl.depthMask(false);gl.enable(gl.BLEND)
-     gl.blendFunc(gl.SRC_ALPHA,(flag&4)?gl.ONE:gl.ONE_MINUS_SRC_ALPHA)
+     // Keep the projection in focus without writing distance as coverage.
+     if(flag&1073741824)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
+     else gl.blendFunc(gl.SRC_ALPHA,(flag&4)?gl.ONE:gl.ONE_MINUS_SRC_ALPHA)
     }else{gl.depthMask(true);gl.disable(gl.BLEND)}
    }
    bind(0,textures[n])
@@ -596,7 +654,7 @@ export function createGPU(){
    }else gl.drawElements(gl.TRIANGLES,end-start,gl.UNSIGNED_INT,start*4)
   }
  }
- function post(ctx,w,h,amount,tint,hurt,focus){
+ function post(ctx,w,h,amount,tint,hurt,focus,wave){
   frameId++
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(null)
   bloom.activate(w/8,h/8)
@@ -610,6 +668,8 @@ export function createGPU(){
   gl.uniform3f(finish.flash,...tint.map(c=>c*amount/255))
   gl.uniform1f(finish.hurt,hurt)
   gl.uniform1f(finish.focus,focus)
+  if(wave)gl.uniform4f(finish.pressure,wave.x,wave.y,wave.radius,wave.power*wave.flight)
+  else gl.uniform4f(finish.pressure,0,0,0,0)
   gl.drawArrays(gl.TRIANGLES,0,3)
   ctx.drawImage(canvas,0,0)
  }

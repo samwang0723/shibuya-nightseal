@@ -22,9 +22,15 @@ export function equipment(key,t,i,spell,clock,elapsed=t,lost=false){
 
 // The two rigs never share a silhouette or draw translucently. Infection
 // recedes before the glint, then the civilian straightens and looks up.
-const changeAt=[3.02,3.89,2.24,1.48]
+// Each mark pairs a ward actor with one civilian, including their
+// shared ground position, light pool height and mouth in bind space.
+export const streetPeople=[
+ {name:'commuter',slot:0,changeAt:3.02,x:-.62,z:.18,yaw:.085,height:1.80,size:1,line:'hSaved',mouthY:1.588,mouthZ:.072},
+ {name:'student',slot:1,changeAt:3.89,x:.65,z:-.02,yaw:-.09,height:1.60,size:.975,line:'hHome',mouthY:1.407,mouthZ:.076},
+ {name:'staff',slot:3,changeAt:1.65,x:.055,z:-1.35,yaw:.02,height:1.65,size:1,line:'hTogether',mouthY:1.458,mouthZ:.088}
+]
 export function recovery(t,index){
- const dt=t-changeAt[index]
+ const dt=t-streetPeople[index].changeAt
  const calm=ease((dt+1.18)/1.09)
  const pulse=Math.exp(-((dt/.206)**2))
  return {human:dt>=0,rise:ease(dt/1.63),calm,pulse,dt}

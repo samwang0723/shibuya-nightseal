@@ -31,6 +31,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
 window.heapStats=()=>({capacity:memory.byteLength,static:api.heap(),scene:base-api.heap(),gpu:!!gpu})''',content_type='application/javascript'))
     p.route('**/hospital/film.js*',lambda r:r.fulfill(body=Path('hospital/film.js').read_text()+'''
 window.mobStats=()=>[throng.length,throng.filter(e=>e.p.visible).length]''',content_type='application/javascript'))
+    p.route('**/hospital/survivors.js*',lambda r:r.fulfill(body=Path('hospital/survivors.js').read_text()+'''
+window.civilianCount=()=>people.filter(({root})=>{
+ for(let q=root;q;q=q.parent)if(!q.visible)return false
+ return true
+}).length''',content_type='application/javascript'))
     p.route('**/hospital/app.js*',lambda r:r.fulfill(body=Path('hospital/app.js').read_text().replace('requestAnimationFrame(frame)','void 0')+'''
 window.drawSample=async ([k,n,t])=>{
  const draw=()=>film(k,t,18+t,0,{done:n,progress:.1})
@@ -38,7 +43,7 @@ window.drawSample=async ([k,n,t])=>{
  for(let j=0;j<600&&!materials.ready;j++)await new Promise(res=>setTimeout(res,100))
  if(!materials.ready)throw Error('texture timeout')
  draw()
- return {...heapStats(),mobs:mobStats(),canvas:[can.width,can.height]}
+ return {...heapStats(),mobs:mobStats(),civilians:civilianCount(),canvas:[can.width,can.height]}
 }''',content_type='application/javascript'))
     p.goto(f'http://127.0.0.1:{server.server_port}/?chapter=6',wait_until='domcontentloaded',timeout=180000)
     p.wait_for_function('!!window.drawSample',timeout=120000)
@@ -53,8 +58,13 @@ window.drawSample=async ([k,n,t])=>{
                 if path.exists():
                     rss+=int(path.read_text().split()[1])*os.sysconf('SC_PAGE_SIZE')
         mib=lambda n:round(n/1048576,2)
-        report={k:mib(v) if type(v)==int else v for k,v in scene.items()}
-        report.update(sceneName=key,done=n,js=mib(usage['usedSize']),external=mib(usage['backingStorageSize']),rendererRSS=mib(rss))
+        report={k:mib(v) if k in ('capacity','static','scene') else v for k,v in scene.items()}
+        report.update(sceneName=key,seconds=t,done=n,js=mib(usage['usedSize']),external=mib(usage['backingStorageSize']),rendererRSS=mib(rss))
+        if key in ('heal','hHome','hSaved','hTogether','end'):
+            count=sum(t>=change for change in (3.02,3.89,1.65)) if key=='heal' else 3
+            assert (scene['civilians'],scene['mobs'][1])==(count,3-count),report
+        else:
+            assert scene['civilians']==0,report
         if scene['mobs'][0]==10:
             if key=='lab':
                 assert scene['mobs'][1]==10-n%10, report
@@ -67,7 +77,11 @@ window.drawSample=async ([k,n,t])=>{
         if n==10:
             sample('rush',10,2.8)
         sample('lab',n)
-    for key in ('king','collect','mist','heal','end','title'):
+    for key in ('king','collect','mist'):
+        sample(key)
+    for t in (1,2.6,3.18,5.6):
+        sample('heal',t=t)
+    for key in ('hHome','hSaved','hTogether','end','title'):
         sample(key)
     browser.close()
     server.shutdown()

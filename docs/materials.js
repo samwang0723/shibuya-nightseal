@@ -56,13 +56,14 @@ export const uenoArt=[...localArt,'grove','hero','ronin','bluebird','airliner']
 const escort=['officer','rainbound','oda','lacquer','cast']
 uenoArt.push(...escort)
 const outsideGate=['karamon','bluebird','ronin','rainbound','cast','abbot']
-export const hospitalArt=['ward','patient','coldcase','hero','ronin','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna','evacuees','infected-suited',...variants,...escort,'oda-prop','paving','keyaki','cement','bars']
+const civilians=['commuter','student','staff']
+export const hospitalArt=['ward','patient','coldcase','hero','ronin','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna',...civilians,'infected-suited',...variants,...escort,'oda-prop','paving','keyaki','cement','bars']
 const zones={
  air:['ronin','rainbound','cast','airliner','bluebird','aerial'],
  roof:['ward','bluebird','officer','hero','aerial','airliner','cement'],
  stair:['lock','cast','officer','infected-suited','mudra',...variants,'thunder','oda-prop'],
  lab:['patient','coldcase','cast','officer','hero','infected-suited',...variants,'mudra','thunder','kotodama','prajna'],
- dawn:['evacuees','paving','keyaki','infected-suited','infected-female','aerial']
+ dawn:[...civilians,'paving','keyaki','bars','infected-suited','infected-female']
 }
 const mobileZones=Object.fromEntries(Object.entries(zones).map(([k,v])=>[k,v.slice(0,6)]))
 const insideGate=['hinoki','kotodama','prajna','abbot','ronin','ishi']
@@ -70,6 +71,7 @@ const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
+ if(civilians.includes(name))return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=41'
  if(name==='patient'||name==='coldcase')return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=35'
  if(name==='ward')return './art/'+(mobile?'mobile':'chapter06')+'/ward.webp?v=33'
  if(localArt.includes(name))return './art/'+(mobile?'mobile':'chapter05')+'/'+name+'.webp?v=27'

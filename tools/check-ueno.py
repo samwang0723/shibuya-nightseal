@@ -13,13 +13,14 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
-url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=37'
+url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=41'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page=browser.new_page(viewport=dict(width=844,height=390),is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)')
     page.add_init_script("localStorage.setItem('nightfall-1',JSON.stringify({music:.31,effects:.57,total:28}))")
     issues=[]
     music=[]
+    page.on("request",lambda r:issues.append(r.url) if "/ueno/ink.js" in r.url else None)
     page.on('request',lambda r:music.append(r.url.split('/')[-1].split('.')[0]) if '/music/' in r.url and '.mp3' in r.url else None)
     page.on('console',lambda m:print(m.type,m.text[:160]) if m.type in ('warning','error') else None)
     page.on('pageerror',lambda e:(print(e.stack),issues.append(str(e))))
@@ -36,22 +37,15 @@ window.advanceBy=(dt,render=true)=>{
 """,content_type='application/javascript')
     page.route('**/ueno/app.js*',local)
     def hands(route):
-        code=(root/'ueno/hands.js').read_text()
-        route.fulfill(body=code+"\nwindow.standby=()=>!view.visible?-1:[word,palm].findIndex(pair=>pair.root.visible&&pair.hands.length===2)",content_type='application/javascript')
+        code=(root/'ueno/hands.js').read_text().replace('else shockwave(t,wave)','else {window.waveFrame=wave;shockwave(t,wave)}')
+        route.fulfill(body=code+"""
+window.standby=()=>!view.visible?-1:[word,palm].findIndex(pair=>pair.root.visible&&pair.hands.length===2)
+window.goldenPalms=()=>apparition.visible?apparition.children.map(o=>view.visible&&o.visible&&o.count>0&&o.opacity>0):[]
+""",content_type='application/javascript')
     page.route('**/ueno/hands.js*',hands)
-    page.goto(url,wait_until='domcontentloaded')
+    page.goto(url,wait_until='domcontentloaded',timeout=180000)
     page.wait_for_function('!!window.probe',timeout=90000)
-    assert page.evaluate('''async()=>{
-      const {ink}=await import('./ueno/ink.js?v=27')
-      const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
-      ctx.canvas.width=ctx.canvas.height=128
-      ctx.setTransform(.108,0,0,.108,64,64)
-      return Object.values(ink).filter(d=>{
-        ctx.clearRect(-600,-600,1200,1200)
-        ctx.fill(new Path2D(d))
-        return ctx.getImageData(0,0,128,128).data.some(v=>v>0)
-      }).length
-    }''')==30
+    assert page.evaluate("async()=> (await import('./engine.js?v=33')).accelerated()")
     def snap(name):
         print(name,page.evaluate('probe()'),flush=True)
         page.screenshot(path=out/(name+'.png'))
@@ -89,6 +83,7 @@ window.advanceBy=(dt,render=true)=>{
         state=step(0)
         assert state[0]=='trial' and state[1]==i,state
         assert page.evaluate('standby()')==i//3
+        assert page.evaluate('goldenPalms()')==[]
         answer=state[2]
         if i in [0,3]:
             snap('question'+str(i))
@@ -104,8 +99,22 @@ window.advanceBy=(dt,render=true)=>{
         if i%2:page.keyboard.press('Numpad'+str(1+answer))
         else:tap('#choices button:nth-child('+str(answer+1)+')')
         assert page.evaluate('probe()[0]')=='cast'
-        step(.74 if i>=3 else 1.5)
-        if i in [0,3]:snap('cast'+str(i))
+        # Sample the actual lesson cast before, at and after contact, then
+        # check the apparition clears while the hands are still recovering.
+        previous=0
+        for t in (.57,.685,.79,1.16):
+            step(t-previous)
+            previous=t
+            visible=page.evaluate('goldenPalms()')
+            assert visible==([True] if i>=3 and t<1.13 else []),(i,t,visible)
+            if i==3 and t==.685:snap('cast3')
+        if i==0:
+            step(1.32-previous)
+            hit=page.evaluate('waveFrame')
+            assert hit['age']==0 and hit['flight']==1
+            step(.18);snap('cast0')
+            assert page.evaluate('waveFrame.radius')>hit['radius']
+            assert page.evaluate('goldenPalms()')==[]
         state=step(2,False)
         if i==2:
             assert state[0]=='uPulse'

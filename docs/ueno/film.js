@@ -1,7 +1,7 @@
 import {cam,dims,project,paint,ctx,present,materials,light,flat,glow,main,PI,smooth,rnd,clamp,lerp} from '../engine.js?v=27'
 import {monk} from './abbot.js?v=32'
 import {shrine,recoil} from './shrine.js?v=27'
-import {gesture,cast,impact} from './hands.js?v=37'
+import {gesture,cast,impact,summon} from './hands.js?v=37'
 import {airframe} from '../bluebird.js?v=27'
 import {passenger,visitShrine,boardHero} from '../prologue.js?v=31'
 import {doorTravel,heroMetres} from '../sequence.js?v=31'
@@ -191,11 +191,12 @@ export function film(key,t,time,q){
   break
  }
  }
+ const wave=doCast?summon(strong,t,point):null
  const flash=strike<0?0:exp(-strike*10)*(strong?.126:.049)
- paint(time,flash,strong?[255,205,74]:[68,255,128],0,false,false,null,false,focus)
+ paint(time,flash,strong?[255,205,74]:[68,255,128],0,false,false,null,false,focus,wave)
  rain(time,room?.31:quiz?.27:floating?.94:.57)
  if(floating)spray(time)
- if(doCast)cast(strong,t,point,q.glyph)
+ if(doCast)cast(strong,t,point,wave)
  if(key==='gate'||key==='bow')fade(smooth((t-3.34)/1.08))
  if(['arrive','uWord','uCall'].includes(key))fade(1-smooth(t/.51))
  if(key==='depart')fade(smooth((t-6.18)/1.4)*.76)

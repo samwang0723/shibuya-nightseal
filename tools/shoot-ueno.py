@@ -13,16 +13,16 @@ shots={
     'abbot':['uKnock',3.74,False],
     'hero':['uWhich',1.8,False],
     'court':['uWord',2.3,False],
-    'ink':['cast',.75,False],
-    'kotodama':['cast',1.48,False],
-    'ready':['cast',.41,True],
-    'prajna':['cast',.87,True],
+    'ink':['cast',1.07,False],
+    'kotodama':['cast',1.46,False],
+    'ready':['cast',.425,True],
+    'prajna':['cast',.685,True],
     'gesture':['hands',0,False],
     'palms':['hands',0,True],
 }
 script="""
-import {film} from './ueno/film.js?v=32'
-import {gesture} from './ueno/hands.js?v=27'
+import {film} from './ueno/film.js?v=37'
+import {gesture} from './ueno/hands.js?v=37'
 import {view,city,main,cam,xy,paint,present,materials,can,accelerated,setQuality} from './engine.js?v=27'
 const css=document.createElement('link')
 css.href='./ueno/style.css?v=27'
@@ -47,7 +47,7 @@ window.shot=(key,t,strong)=>{
   }
   paint(1,0,[255,255,255],0,true)
   present()
- }else film(key,t,10+t,{strong,glyph:'兔'})
+ }else film(key,t,10+t,{strong})
  if(can.width!==3840||can.height!==2160||!accelerated())throw Error('Missing UHD render')
  return can.toDataURL('image/jpeg',key==='hands'?.98:.96)
 }
@@ -61,7 +61,7 @@ with sync_playwright() as play:
     page=browser.new_page(viewport=dict(width=960,height=540))
     page.on('pageerror',lambda e:print(e.stack))
     page.route('**/boot.js*',lambda r:r.fulfill(body=script,content_type='application/javascript'))
-    page.goto('http://127.0.0.1:'+str(server.server_port)+'/?chapter=5')
+    page.goto('http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=41')
     page.wait_for_function('window.ready?.()',timeout=120000)
     for name,params in shots.items():
         if len(sys.argv)>1 and name not in sys.argv[1:]:continue

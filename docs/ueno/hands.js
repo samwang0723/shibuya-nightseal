@@ -1,5 +1,6 @@
-import {ink} from './ink.js?v=27'
-import {view,group,project,mesh,tex,art,Vector3,smooth,ctx,dims,PI,clamp,lerp} from '../engine.js?v=27'
+import {pressure,waveImpact} from './shockwave.js?v=41'
+import {palmFlight,palmImpact} from './palm-flight.js?v=41'
+import {view,cam,indexedVariant,group,project,mesh,tex,art,Vector3,smooth,ctx,dims,PI,clamp,lerp} from '../engine.js?v=27'
 import {polish,CLOTH} from '../finish.js?v=27'
 const {sin,cos,exp}=Math
 async function readPair(name){
@@ -27,8 +28,53 @@ async function readPair(name){
  return {hands,root}
 }
 const [word,palm]=await Promise.all(['kotodama','prajna'].map(readPair))
-export const impact=strong=>strong?.685:1.32
+export const impact=strong=>strong?palmImpact:waveImpact
+
+// Reuse the right-hand vertices, UVs and normals. A second set of indices
+// ends at the wrist so no sleeve or duplicate texture enters the projection.
+const apparition=group(view)
+function lightHand(source){
+ const {vertices,indices,normals}=source,faces=[]
+ for(let i=0;i<indices.length;i+=3){
+  const a=indices[i],b=indices[i+1],c=indices[i+2]
+  if(Math.min(vertices[a*6+1],vertices[b*6+1],vertices[c*6+1])>-.06)faces.push(a,b,c)
+ }
+ const o=indexedVariant(source,faces)
+ apparition.add(o)
+ o.position.set(-.465,-.301,.258)
+ o.resident=true;o.normals=normals
+ o.flags=1073741824|8|16
+ o.color=0xffb631
+ return o
+}
+const gold=lightHand(palm.hands[1].o)
+const sight=new Vector3()
+apparition.visible=false
+export function summon(strong,t,target){
+ // Use this frame's camera, including stair yaw, lens and impact shake.
+ // The view pass has focal length h. Convert the actual contact point
+ // once so its projection and the world-space impact always coincide.
+ cam.worldToLocal(sight.copy(target))
+ if(sight.z>=-.05)return
+ const d=-sight.z*dims.h/dims.f
+ if(!strong){
+  const {o,tip}=word.hands[0],[a,b]=screen(o,tip)
+  return pressure(t,a/dims.h,b/dims.h,dims.w/(2*dims.h)+sight.x/d,.5-sight.y/d)
+ }
+ const path=palmFlight(t,sight.x/d,sight.y/d,d)
+ if(!path)return
+ const {x,y,depth,size,alpha,yaw,pitch,roll}=path
+ apparition.visible=true
+ apparition.position.set(x*depth,y*depth,-depth)
+ apparition.scale.setScalar(size*depth)
+ apparition.rotation.set(pitch,yaw,roll,'ZXY')
+ gold.opacity=alpha
+ // The red channel is the material clock. On the software path this
+ // instance uses the source atlas with the same warm tint and geometry.
+ gold.gain=1.28+t
+}
 export function gesture(show,strong,t,clock,hurt=0){
+ apparition.visible=false
  view.visible=show;word.root.visible=show&&!strong;palm.root.visible=show&&strong
  if(!show)return
  const lift=smooth(t/.35)*(1-smooth((t-1.56)/.49))
@@ -89,114 +135,129 @@ function strand(points,width,light,alpha){
  }
  ctx.fill();ctx.restore()
 }
-const brushes=new Map()
-function script(letter,x,y,size,angle,progress,alpha){
- if(size<.001||alpha<.001)return
- if(!brushes.has(letter))brushes.set(letter,new Path2D(ink[letter]))
- const path=brushes.get(letter)
- ctx.save();ctx.translate(x,y);ctx.rotate(angle)
- ctx.scale(size/1000,size/1000)
- ctx.globalCompositeOperation='source-over'
- ctx.globalAlpha=alpha
- // Reveal on a ragged diagonal, from the crown down to the last hook.
- const edge=-650+progress*1300
- ctx.beginPath();ctx.moveTo(-600,-700);ctx.lineTo(600,-700)
- for(let i=0;i<=48;i++)ctx.lineTo(600-25*i,edge-97+4*i+30*rand(i))
- ctx.clip()
- ctx.save();ctx.translate(14,18)
- ctx.shadowColor='#001209';ctx.shadowBlur=size*dims.h*.073
- ctx.fillStyle='#012c20';ctx.fill(path);ctx.restore()
- const dye=ctx.createLinearGradient(-220,-435,175,480)
- dye.addColorStop(0,'#9affe1');dye.addColorStop(.34,'#ffffe7')
- dye.addColorStop(.73,'#e7ffac');dye.addColorStop(1,'#57ffac')
- ctx.shadowColor='#0cff91';ctx.shadowBlur=size*dims.h*.068
- ctx.fillStyle=dye;ctx.fill(path)
- ctx.shadowBlur=0;ctx.clip(path)
- // Hairline gaps of dry ink following the lay of the brush.
- ctx.strokeStyle='#073f29';ctx.globalAlpha*=.39
- for(let j=0;j<65;j++){
-  const a=rand(j)*980-490,b=rand(j+91)*980-490
-  ctx.lineWidth=1+4*rand(65+j)
-  ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(a-7,b+51,a-38,b+103);ctx.stroke()
+// The main pressure front also refracts the 3D scene. Draw its uneven
+// leading edge and delayed echoes in the same coordinates on both paths.
+function shockwave(t,wave){
+ if(!wave)return
+ const {x,y,u,v,radius,age,charge,flight,trail,power,ring}=wave
+ glow(u,v,.17,jade,.49*power*trail)
+ glow(x,y,.34*charge,jade,power*(.24+.18*(1-flight)))
+ const hit=age<0?0:exp(-age*9)
+ glow(x,y,.69,jade,hit*.79,.038)
+ glow(x,y,.37,jade,hit*.64)
+ for(let j=0;j<3;j++){
+  const echo=j/3,lag=trail*echo*.86
+  const cx=lerp(x,u,lag),cy=lerp(y,v,lag)
+  const r=radius*(1-.32*j+.08*ring*j)
+  const k=power*(j===0?1:(.73-.10*j)*smooth((t-.36-.112*j)/.32))
+  if(k<.002)continue
+  ctx.save()
+  ctx.translate(cx,cy)
+  ctx.rotate(-.34*(1-flight))
+  ctx.scale(1-(.24+.15*echo)*(1-flight),1)
+  const band=ctx.createRadialGradient(0,0,0,0,0,r*1.22)
+  band.addColorStop(0,'#003f2400');band.addColorStop(.51,'#028d4d09')
+  band.addColorStop(.75,'#05ed6761');band.addColorStop(.812,'#61ffaf8c')
+  band.addColorStop(.848,'#00d06738');band.addColorStop(1,'#00db5000')
+  ctx.globalAlpha=k*.65;ctx.fillStyle=band
+  ctx.fillRect(-1.22*r,-1.22*r,2.44*r,2.44*r)
+  ctx.globalAlpha=k
+  const at=a=>r*(1+.016*sin(7*a+t*7+j)+.007*cos(17*a-8*t)+.006*sin(25*a+t*14))
+  for(let i=0;i<7;i++){
+   const angle=i*PI*2/7+1.05*t+j*1.33
+   const pts=[]
+   for(let h=0;h<=32;h++){
+    const a=angle+(h/32-.5)*1.31,d=at(a)
+    pts.push([cos(a)*d,sin(a)*d])
+   }
+   strand(pts,.013,'#12ff73',.36)
+   strand(pts,.0041,'#5bff93',.67)
+   strand(pts,.0017,'#d9fff0',.95)
+  }
+  // Rippling filaments and short radial streaks break the surface tension.
+  for(let i=0;i<15;i++){
+   const pts=[],a0=i*2.4+(i%2?.91:-.56)*t+j
+   for(let h=0;h<=22;h++){
+    const a=a0+h*.021,d=at(a)*(1-.085*rand(i)+.067*sin(h*.15+i+t*6))
+    pts.push([cos(a)*d,sin(a)*d])
+   }
+   strand(pts,i%2?.0012:.0023,i%3?'#2fff83':'#dbff98',.62)
+  }
+  if(!j)for(let i=0;i<145;i++){
+   const a=i*2.399+t*.45,d=at(a)
+   const f=(rand(i+33)+t*.87)%1
+   const r0=d*(.84+.19*f),r1=r0+(.011+.086*rand(i+8))*(.5+.5*ring)*charge
+   ctx.strokeStyle=i%4?'#46ff88':'#e7ff9e'
+   ctx.globalAlpha=k*sin(f*PI)*(.12+.57*rand(i+9))
+   ctx.beginPath();ctx.moveTo(cos(a)*r0,sin(a)*r0);ctx.lineTo(cos(a)*r1,sin(a)*r1)
+   ctx.lineWidth=.0007+.0014*rand(i);ctx.stroke()
+  }
+  ctx.restore()
  }
- ctx.restore()
 }
-function wash(x,y,t){
- const r=.061+.303*(1-exp(-4.9*t)),k=1-smooth(t/.83)
- ctx.save();ctx.translate(x,y)
- // A spreading ink stain behind the bright core. Layers share the same
- // lobes but vary the capillary edge as pigment travels into the wood.
- ctx.globalCompositeOperation='source-over'
- for(let j=0;j<10;j++){
-  ctx.globalAlpha=k*.109
-  ctx.fillStyle=j<3?'#003529':'#02271d'
-  ctx.beginPath()
-  for(let i=0;i<=180;i++){
-   const a=PI*i/90,d=r*(1-j*.049)*(.83+.114*cos(5*a)+.082*sin(11*a+t*3)+.043*cos(19*a+j*.28)+.1*rand(i))
-   ctx.lineTo(d*cos(a),d*sin(a)*.91)
-  }
-  ctx.fill()
- }
- ctx.globalCompositeOperation='lighter'
- ctx.globalAlpha=k
- for(let i=0;i<36;i++){
-  const a=2.4*i,u=r*(.47+.52*rand(i)),X=u*cos(a),Y=u*sin(a)
-  glow(X,Y,r*(.13+.23*rand(i+12)),jade,.104)
-  const p=[]
-  for(let j=0;j<16;j++){
-   const v=j/15,theta=a+.122*sin(v*5+i+t)+v*.31
-   p.push([cos(theta)*u*v,sin(theta)*u*v])
-  }
-  strand(p,i%4?.0011:.004,i%3?'#4dfbbb':'#b1ff7b',.43)
- }
- glow(0,0,.221,jade,.37)
- glow(0,0,.44,jade,.31*exp(-6*t),.024)
- ctx.restore()
-}
-function writing(t,tx,ty,letter,age,opacity){
- const {o,tip}=word.hands[0],[X,Y]=screen(o,tip)
- const u=X/dims.h,v=Y/dims.h,phase=clamp((t-.64)/.68)
- const position=s=>{
-  const a=s*s
-  return [lerp(u,tx,a)-.06*sin(PI*s),lerp(v,ty,a)-.178*sin(PI*s)]
- }
- const [x,y]=position(phase),size=(.209-.083*phase**2)*smooth((t-.135)/.32)
- const trail=1-smooth(age/.31)
- glow(u,v,.086,jade,.51*opacity*trail)
- if(age>=0)wash(tx,ty,age)
- for(let j=0;j<10;j++){
+// The aura is tied to the moving wrist and finger bases rather than to
+// the screen centre. Leave the interior clear for the 3D palm creases.
+function corona(t,age){
+ if(!apparition.visible)return
+ const h=dims.h,k=gold.opacity
+ const [x,y]=screen(gold,new Vector3(.47,.29,-.26)).map(v=>v/h)
+ const [wx,wy]=screen(gold,new Vector3(.504,.039,-.25)).map(v=>v/h)
+ const size=apparition.scale.x/-apparition.position.z
+ const burst=1-Math.exp(-Math.max(0,age)*8)
+ const sweep=smooth((t-.31)/.375)
+ glow(x,y,.54*size,amber,k*.094,1.23)
+ glow(wx,wy,.246*size,amber,k*.31,.6)
+ // Rising tongues of light rake the lower palm. Each starts at a
+ // different depth on the wrist and shreds into a fine point.
+ for(let j=0;j<19;j++){
+  const sign=j%2?1:-1
+  const phase=(rand(j+27)+t*(1.05+.47*rand(j)))%1
+  const e=k*sin(phase*PI),length=.19+rand(99+j)*.29
   const pts=[]
-  for(let i=0;i<=29;i++){
-   const a=i/29,s=clamp(phase-.73*a+Math.max(0,age)),[px,py]=position(s)
-   const theta=j*2.399+s*9-t*5,r=(.017+.033*rand(j))*sin(PI*a)*sin(PI*s)
-   pts.push([px+cos(theta)*r,py+sin(theta)*r])
+  for(let i=0;i<24;i++){
+   const s=i/23,u=s*length+phase*.25
+   const theta=u*5.9+j*.43-t*.96
+   const radius=.09+.14*u+.13*rand(j+6)+burst*.12
+   pts.push([wx+size*(radius*sign*sin(theta)-.09*s),wy+size*(.17-u*.69+.045*cos(theta))])
   }
-  strand(pts,j%3?.0013:.009,j%2?'#62ffe1':'#3bff74',trail*(j%3?.74:.21))
+  strand(pts,size*.013,j%3?'#ff530c':'#ff9d16',e*.21)
+  strand(pts,size*.0018,j%3?'#ffbf31':'#ffffa4',e*.76)
  }
- const aura=opacity*(1-smooth(age/.65))
- glow(x,y,size*1.11,jade,.25*aura)
- // Individual wisps orbit off-axis so the stroke is still legible.
- for(let j=0;j<7;j++){
-  const pts=[]
-  for(let i=0;i<=29;i++){
-   const a=j*2.4+5*t+i*.085,r=size*(.61+.12*sin(a*3+t*4+j))
-   pts.push([x+r*cos(a),y+.77*r*sin(a)])
+ // Broken gold arcs race along the two sides of the hand and then
+ // flare out from the point of contact. Their path stays stable at 30 Hz.
+ for(let i=0;i<8;i++){
+  const phase=(rand(i+98)+t*.91)%1
+  const pts=[],side=i%2?1:-1
+  const radius=size*(.217+.126*rand(i+71)+.08*phase+burst*.32)
+  for(let j=0;j<=34;j++){
+   const s=j/34,a=(phase-.51)*2.5+(s-.5)*1.45
+   const r=radius*(1+.064*sin(22*a+11*t)+.085*(rand(i*36+j)-.5))
+   pts.push([x+side*r*cos(a),y+1.28*r*sin(a)])
   }
-  strand(pts,j%2?.00096:.0038,j%3?'#43efa8':'#fff9be',aura*(j%2?.68:.27))
+  const e=k*sin(phase*PI)*(.47+.48*sweep)
+  strand(pts,.009,'#ff5404',e*.15)
+  strand(pts,.0015,'#ffb016',e*.93)
+  strand(pts,.00058,'#fff8bb',e*.86)
  }
- for(let i=0;i<84;i++){
-  const a=2.4*i+t*(.6+rand(i)),r=size*(.44+.42*rand(i+9))
-  const p=x+r*cos(a),q=y+r*sin(a)
-  ctx.save();ctx.translate(p,q);ctx.rotate(a+1.16)
-  ctx.globalAlpha=aura*(.34+.66*rand(i+36))
-  ctx.fillStyle=i%5?'#61ffba':'#fffac9'
-  ctx.fillRect(0,0,.001+rand(i+18)*.012,.001+rand(i+20)*.0028);ctx.restore()
+ // Hot flecks accelerate past the rim with the thrust.
+ for(let i=0;i<96;i++){
+  const f=(rand(i)+t*(.62+.5*rand(i+17)))%1
+  const a=i*2.4+.38*f,r=size*(.21+.28*f+.21*burst)
+  const dx=cos(a)*r,dy=sin(a)*r*1.26
+  const px=x+dx,py=y+dy+.07-.138*f
+  const u=sin(PI*f)*k
+  if(i%4===0)glow(px,py,.023,amber,.64*u)
+  ctx.save();ctx.translate(px,py);ctx.rotate(a)
+  ctx.globalAlpha=u*(.42+.57*rand(i+66))
+  ctx.fillStyle=i%4?'#ffb422':'#ffffc1'
+  ctx.fillRect(0,0,.002+rand(i+36)*.018*sweep,.0012+rand(i+9)*.002)
+  ctx.restore()
  }
- script(letter,x,y,size,-.139+.16*phase,smooth((t-.18)/.386),opacity)
 }
 function palmFire(t,tx,ty,age,k){
+ corona(t,age)
  const push=smooth((t-.392)/.29),release=1-smooth((age+.01)/.39)
- const power=k*release
+ const power=k*release*(1-.56*push)
  for(const {o,sign} of palm.hands){
   const [X,Y]=screen(o,new Vector3(sign*.475,.165,-.164))
   const x=X/dims.h,y=Y/dims.h
@@ -235,8 +296,8 @@ function palmFire(t,tx,ty,age,k){
    ctx.restore()
   }
  }
- glow(0,0,.38,amber,.43*exp(-age*5))
- glow(0,0,.72,amber,.83*exp(-age*8),.018)
+ glow(0,0,.38,amber,.24*exp(-age*5))
+ glow(0,0,.72,amber,.56*exp(-age*8),.014)
  ctx.restore()
 }
 function debris(p,t,strong){
@@ -256,7 +317,7 @@ function debris(p,t,strong){
   ctx.lineWidth=Math.max(.65,b.k*(hot?.004:.009)*(.38+rand(i+28)));ctx.stroke()
  }
 }
-export function cast(strong,t,target,answer){
+export function cast(strong,t,target,wave){
  const {h}=dims,age=t-impact(strong),opacity=smooth(t/.28)*(1-smooth((t-1.55)/.48))
  ctx.save()
  if(age>0)debris(target,age,strong)
@@ -264,6 +325,6 @@ export function cast(strong,t,target,answer){
  const point=project(target.x,target.y,target.z)
  ctx.scale(h,h)
  if(strong)palmFire(t,point.x/h,point.y/h,age,opacity)
- else writing(t,point.x/h,point.y/h,answer,age,opacity)
+ else shockwave(t,wave)
  ctx.restore()
 }

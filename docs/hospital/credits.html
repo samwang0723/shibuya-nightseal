@@ -12,7 +12,7 @@ header{position:sticky;top:0;background:#0b1016ef;z-index:1}
 h2{border-top:1px solid var(--line);padding-top:20px}small,.eyebrow{color:#84e9db}
 nav a{padding:6px 12px}p a{color:var(--gold)}.materials{display:flex;flex-wrap:wrap;gap:16px}
 </style>
-<header><a href="../?v=40">夜行　／　澀谷封魔錄</a><nav><a href="../music/?v=33#signal">原聲帶</a><a class="cta" href="../?chapter=6&amp;v=40">進入第六章</a></nav></header>
+<header><a href="../?v=41">夜行　／　澀谷封魔錄</a><nav><a href="../music/?v=33#signal">原聲帶</a><a class="cta" href="../?chapter=6&amp;v=41">進入第六章</a></nav></header>
 <main>
 <div class="intro"><small>第六章　／　實機分鏡</small>
 <h1>東京綜合病院</h1>
@@ -29,9 +29,10 @@ nav a{padding:6px 12px}p a{color:var(--gold)}.materials{display:flex;flex-wrap:w
 <div class="materials"><a class="link" href="../film/C6-hGrab-1.jpg?v=36">疫苗箱特寫　3840 × 2160</a><a class="link" href="../art/hospital/roof.png?v=36">屋頂原圖</a><a class="link" href="../art/hospital/stair.png?v=36">樓梯原圖</a><a class="link" href="../art/hospital/lab.png?v=36">研究室原圖</a><a class="link" href="../art/hospital/ink.png?v=36">黑印原圖</a><a class="link" href="../art/chapter06/ward.webp">停機坪材質</a><a class="link" href="https://github.com/samwang0723/shibuya-nightseal/tree/main/production/concepts/06">建模設定圖</a></div>
 <h2>配樂與語音</h2>
 <p><a href="../music/?v=33#signal">紅燈下的脈搏</a>、<a href="../music/?v=33#onyx">黑印之王</a>、<a href="../music/?v=33#reprieve">黎明以前</a> 為本章原創配樂。繁中、簡中及英語配音由 Kokoro 合成。日文男主採用 VOICEVOX:玄野武宏，小田、院方與市民採用 <a href="https://voicevox.hiroshiba.jp/nemo/">VOICEVOX Nemo</a> 男声3、女声3、男声1。</p>
-<p>沿用第一章街道行人、第二章手機、第三章小田與感染者、第四章七號機及東京夜景、第五章手勢與筆跡。<a href="../flight/credits.html">夜景攝影與素材授權</a>　<a href="../ueno/credits.html">手勢、筆跡與字體</a></p>
+<p>街口的三名市民各有獨立的全身模型與 4096 × 4096 貼圖。穿灰西裝的女子先站穩，接著是繫紅領帶的上班族，最後是女學生。三人的近景按說話順序切換。</p>
+<p>沿用第二章手機、第三章小田與感染者、第四章七號機及東京夜景、第五章的<a href="../ueno/?v=41">言靈震波與金色巨掌</a>。<a href="../flight/credits.html">夜景攝影與素材授權</a>　<a href="../ueno/credits.html">手勢與字體</a></p>
 </main>
-<footer><a href="../?chapter=5&amp;v=40">第五章・上野東照宮</a><a href="../?chapter=6&amp;v=40">第六章・東京綜合病院</a></footer>
+<footer><a href="../?chapter=5&amp;v=41">第五章・上野東照宮</a><a href="../?chapter=6&amp;v=41">第六章・東京綜合病院</a></footer>
 <script>
 const acts=[
  ['一　七號機',['5-depart-1','從上野起飛'],['6-ring-1.2','電話響了'],['6-hCall-2','研究室的來電'],['6-hAsk-1.4','男主追問'],['6-mark-1.41','蔓延的黑印'],['6-mark-3.52','不能讓他發現']],
@@ -39,7 +40,7 @@ const acts=[
  ['三　停電',['6-torch-2.36','手機照明'],['6-stairs-2-0','收起手機，雙手待命'],['6-cover-0.85-3','小田支援'],['6-descend-1-4','折返往下'],['6-descend-2.12-4','轉過樓梯平台']],
  ['四　中央研究室',['6-breach-1.7','一人一邊，一起推'],['6-hSee-1','白色的箱子'],['6-lab-2','第一波十名感染者'],['6-rush-3.3','第二波從後室湧入'],['6-hKing-1','黑印之王'],['6-king-6.6','雙手蓄力'],['6-king-7.03','迎面重擊'],['6-king-14.02','單臂砸地'],['6-fall-2.1','黑印消散']],
  ['五　先救小田',['6-collect-4.6','冷藏箱'],['6-hGrab-1','取回疫苗'],['6-return-1.8','返回屋頂'],['6-board-3','一起登機'],['6-cure-2','黑印開始退去'],['6-hRain-1.5','飛向東京上空']],
- ['六　黎明以前',['6-mist-4','飛越東京'],['6-heal-1.1','街上的人影'],['6-heal-3.52','四人陸續清醒'],['6-heal-5.7','恢復人形'],['6-hHome-1','我聽得見你了'],['6-hSaved-1','終於得救了'],['6-hTogether-1','雨後的街道']]
+ ['六　黎明以前',['6-mist-4','飛越東京'],['6-heal-1.1','街上的人影'],['6-heal-3.52','三人陸續清醒'],['6-heal-5.7','恢復人形'],['6-hHome-1','我聽得見你了'],['6-hSaved-1','終於得救了'],['6-hTogether-1','雨中的回聲'],['6-hTogether-2.7','街口的三人']]
 ]
 for(const [act,...items] of acts){
  const title=document.createElement('h2'),grid=document.createElement('div')
@@ -47,7 +48,7 @@ for(const [act,...items] of acts){
  for(const [id,label] of items){
   const a=document.createElement('a'),pic=new Image(),span=document.createElement('span')
   pic.loading='lazy';pic.decoding='async';pic.alt=span.textContent=label
-  pic.src=a.href='../film/C'+id+'.jpg?v=40';a.append(pic,span);grid.append(a)
+  pic.src=a.href='../film/C'+id+'.jpg?v=41';a.append(pic,span);grid.append(a)
  }
  document.querySelector('#gallery').append(title,grid)
 }

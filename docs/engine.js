@@ -290,7 +290,7 @@ function updateVisible(node){
  }
  for(const child of node.children)updateVisible(child)
 }
-export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false,ride=null,avenue=false,focus=-1){
+export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stable=false,ride=null,avenue=false,focus=-1,wave=null){
  if(avenue){updateVisible(city);updateVisible(main)}
  else main.updateMatrixWorld()
  // Paired seals, wrist mounts and the magic circle share this camera space.
@@ -302,11 +302,11 @@ export function paint(time,flash=0,tint=[255,211,128],hurt=0,indoors=false,stabl
    if(!avenue)city.updateMatrixWorld()
    for(let i=indoors?1:0;i<2;i++){
     const camera=i?inverse:rv.multiplyMatrices(inverse,mirror)
-    gpu.begin(i,w,h,f,i?(indoors?.0003:.00063):.00077,ride,cam.matrixWorld.elements,avenue&&!view.visible,avenue&&quality==='auto'&&dims.scale<.95)
+    gpu.begin(i,w,h,f,i?(indoors?.0003:.00063):.00077,ride,cam.matrixWorld.elements,avenue&&!view.visible,avenue&&quality==='auto'&&dims.scale<.95,focus>0)
     render(city,camera,i,avenue);render(main,camera,i,avenue);gpu.draw()
    }
    if(view.visible){gpu.begin(2,w,h,h,0);render(view,rv.identity(),2);gpu.draw()}
-   gpu.post(ctx,w,h,flash,tint,hurt,focus)
+   gpu.post(ctx,w,h,flash,tint,hurt,focus,wave)
    return
   }catch(e){
    console.warn('Switching to software rendering',e)
