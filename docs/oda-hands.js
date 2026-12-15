@@ -1,5 +1,5 @@
 import {group,mesh,portrait,rod,PI,smooth} from './engine.js?v=27'
-import {polish,grid,SKIN,CLOTH,PAINT} from './finish.js?v=27'
+import {polish,grid,SKIN,CLOTH} from './finish.js?v=27'
 import {pairedPose} from './oda-pose.js?v=38'
 
 const response=await fetch('./oda-pair.bin?v=38')
@@ -65,22 +65,4 @@ export function joinedHands(chest,limbs,fabric){
  }
  show(false)
  return {root,show,pose}
-}
-
-// Round the edges of the original three lacquer inlays. These share
-// the city's wet reflections and the existing chapter-three atlas.
-export function lacquerTrim(root,texture,y,z,w,h,d,color){
- const outline=[[-.72,1],[-1,.62],[-1,-.65],[-.76,-1],[.76,-1],[1,-.65],[1,.62],[.72,1]]
- const rings=[[0,.72,.48],[.016,.98,1.6],[.051,1,1.06],[.94,1,1.06],[.984,.98,1.43],[1,.79,.82]]
- const verts=[],indices=[],n=outline.length
- for(const [v,scale,gain] of rings){
-  for(let i=0;i<n;i++){
-   const [x,t]=outline[i],j=verts.length/6,k=i===n-1?j-i:j+1
-   verts.push(x*scale*w/2,y+h*(.5-v),z+t*scale*d/2,v,.246-.227*t,gain)
-   if(j>=n)indices.push(j-n,k-n,j,k-n,k,j)
-  }
- }
- const last=verts.length/6-n
- for(let i=1;i<n-1;i++)indices.push(0,i+1,i,last,last+i,last+i+1)
- polish(mesh(root,verts,indices,texture,color,128),PAINT)
 }

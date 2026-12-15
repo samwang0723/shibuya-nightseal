@@ -49,10 +49,12 @@ try{
  assert.equal(hands.length,2)
  const pairFloats=readFileSync('docs/oda-pair.bin').readUInt32LE()*6
  function visibleHands(paired){
-  const list=[]
+  const list=[],attached=[]
   officerBody.traverseVisible(o=>{
+   if(o.indices?.length===12000*3)attached.push(o)
    if(o.vertices?.length===handFloats||o.vertices?.length===pairFloats)list.push(o)
   })
+  assert.equal(attached.length,+paired,'one replacement accessory only during paired poses')
   assert.deepEqual(list.map(o=>o.vertices.length),paired?[pairFloats]:[handFloats,handFloats])
   return list
  }
@@ -111,7 +113,7 @@ try{
  // Evaluate both sets of skin weights, including the switch from locomotion
  // to planted feet, the threshold and pivot, and the reverse dialogue shot.
  put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot}')
- const {boardHero,heroRoot}=await load('prologue')
+ const {boardHero,heroRoot,opening,visitShrine}=await load('prologue')
  const heroMeshes=heroRoot.children[0].children.filter(o=>o.vertices)
  assert(heroMeshes.length>=2)
  let boardEdge=0
@@ -155,6 +157,22 @@ try{
  }
  console.log('Seated crown heights including cap, metres',seatedTops)
  assert(Math.abs(seatedTops[0]-seatedTops[1])<.08)
+ function verifyCut(detail){
+  const shown=[]
+  heroRoot.traverseVisible(o=>{if(o.vertices&&o.indices.length>1000)shown.push(o)})
+  assert(shown.length>=2)
+  assert(shown.every(o=>heroMeshes.includes(o)!==detail))
+  if(detail){
+   assert.equal(shown.reduce((n,m)=>n+m.indices.length,0),60499*3)
+   assert(shown.every(o=>o.vertices.length/6<=65535))
+   assert(Number.isFinite(checkSkin(shown)))
+  }
+ }
+ for(const t of [3.38,3.39,4.1,5.9]){opening(true,t,new Vector3());verifyCut(t>=3.39)}
+ visitShrine(0,4.59,Math.PI,2,false,.32,1,0,true);verifyCut(true)
+ visitShrine(0,4.59,Math.PI,2,true);verifyCut(false)
+ boardHero(12,0,0,null,16.3);verifyCut(true)
+ boardHero(8.4,0,0);verifyCut(false)
  boardHero(null)
  assert.equal(heroRoot.visible,false)
  // Sample both sides of the swipe and the transition to the bite.

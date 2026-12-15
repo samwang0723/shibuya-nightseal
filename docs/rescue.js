@@ -25,7 +25,7 @@ export function extraction(seconds,player){
  lamp.opacity=.18+.21*door.position.z/2.34
  city.visible=seconds>=skyCut
  const interior=seconds>=cabin&&seconds<departure
- boardHero(seconds<departure?seconds:null,arena.x,arena.z)
+ boardHero(seconds<departure?seconds:null,arena.x,arena.z,null,interior?seconds:null)
  if(interior){
   const line=seconds-cabin
   const reverse=(line>=3.89&&line<6.57)||(line>=10.75&&line<13.53)||
@@ -34,7 +34,7 @@ export function extraction(seconds,player){
   const k=smooth((seconds-cabin)/10)
   const eye=cabinPoint(-.42+.132*k+(reverse?.123:0),reverse?-.21:.24)
   player.set(x+eye.x,2.407+(reverse?.105:0)+drift*.48,z+eye.z)
-  return [cabinYaw+(reverse?-2.375:-.91),(reverse?.005:.047)+.012*sin(5*seconds)]
+  return [cabinYaw+(reverse?-2.375:-.91),(reverse?-.066:.047)+.012*sin(5*seconds)]
  }
  if(city.visible){
   // The chase camera is above the aircraft. Keep the skyline clear of the HUD.

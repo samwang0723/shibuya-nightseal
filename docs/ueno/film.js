@@ -43,7 +43,7 @@ function flight(key,t,time){
  // The officer stays in the far seat while the hero visits the abbot.
  oda(0,time,false,{local:true,escape:12+time%2,guideTime:0,lift:0,fight:-1})
  contacts[0].opacity=contacts[1].opacity=1
- if(board||away)passenger(hull,Math.min(10.52,s))
+ if(board||away)passenger(hull,Math.min(10.52,s),null,away&&t<1.96?time:null)
  if(arrival){
   shot(-4.33+t*.32,1.62-.044*t,27.75-.205*t,-7.36,3.61+d*4.53,3,1.32*Math.min(1,dims.aspect/1.96))
  }else if(board){
@@ -51,7 +51,7 @@ function flight(key,t,time){
   if(t<5.8)shot(X-4.53+1.46*f,1.27+.51*f,Z+8.29-2.42*f,X,1.11+1.04*f,Z+4.1-3.18*f,1.13)
   else shot(X-1.04,2.35,Z+4.18,X+.12,2.04,Z,1.4)
  }else if(away){
-  if(t<1.96)shot(x-.87,lift+2.46,z+.01,x+.3,lift+2.39,z,.89)
+  if(t<1.96)shot(x-.87,lift+2.46,z+.01,x+.3,lift+2.438,z,1.31/Math.min(1,dims.aspect/1.62))
   else shot(-3.7+3*u,1.41,25.2,-7.58-11*u,3.18+13.61*u,5,1.17)
  }
 }
@@ -126,7 +126,7 @@ export function film(key,t,time,q){
  }
  const reverse=(z,nod=.036)=>{
   focus=1.02
-  visitShrine(0,z,PI,time,false,nod)
+  visitShrine(0,z,PI,time,false,nod,1,0,true)
   shot(.304+pan,1.612+pan,z-.89,-.063,1.542+pan*.4,z-.05,1.517+.09*u)
  }
  switch(key){
@@ -179,7 +179,7 @@ export function film(key,t,time,q){
   shot(3.84,1.33,5.76,0,1.17,4,1.61)
   break
  case 'uCall':case 'uReply':
-  visitShrine(X,Z+8.34,PI,time)
+  visitShrine(X,Z+8.34,PI,time,false,0,1,0,key==='uReply')
   if(key==='uCall')shot(X-.54,2.45,Z+.47,X+.34,2.415,Z-.42,1.34)
   else shot(X+.36,1.663,Z+7.32,X-.03,1.563,Z+8.26,1.37+.038*u)
   break

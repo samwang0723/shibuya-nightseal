@@ -4,16 +4,19 @@ import {jaw} from './sound.js?v=32'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
 import {locomotion} from './oda-motion.js?v=27'
-import {joinedHands,tailoredSleeves,lacquerTrim} from './oda-hands.js?v=38'
+import {joinedHands,tailoredSleeves} from './oda-hands.js?v=39'
 import {rig,wrist} from './cast-rig.js?v=38'
 import {group,xy,flat,glow,tex,art,box,rod,light,PI,lerp,smooth} from './engine.js?v=27'
 import {partnerFrame,shots,release,gait,bendLeg,ground} from './avenue-path.js?v=31'
-import {surfaceMesh} from './surface-mesh.js?v=27'
+import {PAINT} from './finish.js?v=27'
+import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
 const data=await surfaceMesh('officer',true)
 const fitted=tailoredSleeves(data)
+const accessory=await surfaceMesh('oda-prop',false,39)
+const accessoryAtlas=tex(art['oda-prop'])
 // Solve the two arms in torso space. One palm bears weight on the paving,
 // the other moves with the raised knee while the shoulders rise and fall.
 const down=new Vector3(0,-1,0)
@@ -94,12 +97,8 @@ export function officer(parent){
  const pair=joinedHands(chest,limbs,albedo)
  const prop=group(pair.root,0,.049,.064)
  prop.rotation.x=-PI/2
- // Wet lacquer and soft highlights, then the three additive effects from
- // the lower strip. Keep translucent sprites out of the platform scene.
- const inlay=(...shape)=>lacquerTrim(prop,lacquer,...shape)
- inlay(-.073,0,.04,.205,.056,0xabbacc)
- inlay(-.128,.029,.037,.085,.014,0xd4dfee)
- inlay(-.08,.022,.041,.188,.003,0xf2f6ff)
+ // The supplied visual asset shares the existing paired animation.
+ buildSurface(pair.root,accessory,accessoryAtlas,[128|PAINT])
  function sprite(w,h,start,end){
   const o=xy(prop,0,-.211,.012,w,h,lacquer,0xffffff,0,[start,.501,end,.999],4)
   o.billboard=true

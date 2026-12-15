@@ -1,7 +1,6 @@
 import {boardingPose,cabin,heroMetres} from './sequence.js?v=31'
 import {bendLeg} from './avenue-path.js?v=31'
-// The two cameras share the same walking clip and skinned character. The
-// cut is made during the last step. The second shot tracks the real head.
+// Both cameras follow the same walking skeleton. Swap surfaces at the cut.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
 import {main,group,flat,glow,art,tex,smooth,PI} from './engine.js?v=27'
 import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
@@ -23,18 +22,46 @@ for(const {o} of draws){
  o.gain=.79
  o.flags|=524288
 }
+// The close-up scan carries its own UVs. Keep its rigid facial features
+// together while the collar blends smoothly between the chest and head.
+const close=group(actor),scan=await surfaceMesh('ronin',false,39)
+const bust=buildSurface(close,scan,tex(art.ronin),[128|SKIN|32768|524288])
+for(const {o} of bust.draws)o.gain=.835
+const headWeight=Float32Array.from({length:scan.count},(_,i)=>smooth((scan.rest[i*3+1]-1.445)/.084))
+function portraitPose(seconds,seated){
+ const chest=bones[3].deform.elements,neck=bones[head].deform.elements
+ const v=bust.vertices,r=scan.rest
+ const turn=seated?.054*sin(seconds*1.51):0
+ const ct=cos(turn),st=sin(turn)
+ for(let i=0,k=0,j=0;i<scan.count;i++,k+=6,j+=3){
+  const w=headWeight[i],b=(1-w)*.01,h=w*.01
+  const x=r[j],y=r[j+1],z=r[j+2]
+  const u=(x+.008)*ct+(z+.024)*st-.008,d=(z+.024)*ct-(x+.008)*st-.024
+  for(let a=0;a<3;a++){
+   v[k+a]=b*(chest[a]*x+chest[a+4]*y+chest[a+8]*z+chest[a+12])
+        +h*(neck[a]*u+neck[a+4]*y+neck[a+8]*d+neck[a+12])
+  }
+ }
+ bust.update()
+}
 const bones=Array.from({length:n},(_,i)=>({
  inverse:new Matrix4().fromArray(inv,16*i),world:new Matrix4(),deform:new Matrix4()
 }))
 const pos=new Vector3(),next=new Vector3(),q=new Quaternion(),end=new Quaternion(),look=new Euler(),rot=new Quaternion()
 const one=new Vector3(1,1,1),eye=new Vector3(),offset=new Vector3()
 const {rest,skin}=data
+// Preserve the same ground correction without animating an entire hidden
+// character. Seated close-ups are already fixed to the cabin floor.
+const feet=Uint16Array.from(Array.from({length:data.count},(_,i)=>i).filter(i=>rest[4*i+1]<.19*16000))
 root.visible=false
 export const entranceEnd=6.8
-export function opening(show,time,player,pose=null,visit=null){
+export function opening(show,time,player,pose=null,visit=null,closeTime=null){
  shade.visible=true;root.visible=show
  root.scale.setScalar(pose?heroMetres:1)
  if(!show)return
+ const detail=closeTime!==null||(!pose&&!visit&&time>=3.39)
+ close.visible=detail
+ for(const {o} of draws)o.visible=!detail
  const stop=3.55,dt=max(0,min(.64,time-stop))
  const path=pose?time:min(time,stop)+dt*(1-dt/1.28)
  const phase=((path*28.6+4)%(frames-1)),a=phase%1
@@ -71,7 +98,10 @@ export function opening(show,time,player,pose=null,visit=null){
   climb(pose)
  }
  const blink=visit?Math.exp(-(((visit.t%3.85-2.43)/.073)**2)):pose?pose.sit*Math.exp(-(((pose.s-9.48)/.069)**2)):Math.exp(-(((time-4.88)/.069)**2))
- for(let i=0,k=0,b=0,h=0;i<data.count;i++,k+=6,b+=8,h+=4){
+ const count=detail?(pose?0:feet.length):data.count
+ if(!count)lowest=.009
+ for(let index=0;index<count;index++){
+  const i=detail?feet[index]:index,k=i*6,b=i*8,h=i*4
   const x=rest[h]/16000,y=rest[h+1]/16000,z=rest[h+2]/16000
   let X=0,Y=0,Z=0,total=0
   for(let j=0;j<4;j++){
@@ -90,7 +120,8 @@ export function opening(show,time,player,pose=null,visit=null){
   vertices[k]=X/(total*100);vertices[k+1]=Y/(total*100);vertices[k+2]=Z/(total*100)
   lowest=min(lowest,cs*vertices[k+1]-sn*vertices[k+2])
  }
- update()
+ if(detail)portraitPose(closeTime??time,!!pose)
+ else update()
  actor.position.y=(.009-lowest)*(1-(pose?.blend??0))
  if(visit)return
  if(pose){
@@ -175,24 +206,24 @@ function climb({s,blend,sit,hipHeight,turn,duck,lean,feet}){
  }
 }
 for(const bone of bones)bone.original=new Matrix4()
-export function boardHero(t,x,z,exit){
+export function boardHero(t,x,z,exit,closeTime=null){
  if(t==null){root.visible=false;return}
  const pose=exit||boardingPose(t,true)
  const {s,run,blend,heading}=pose
  pose.incline=.125*smooth(run*6)*(1-blend)
- opening(true,exit?t*1.43:(4*(frames-1)+1-4)/28.6*run,offset,pose)
+ opening(true,exit?t*1.43:(4*(frames-1)+1-4)/28.6*run,offset,pose,null,closeTime)
  root.position.set(x+8.4+pose.x,pose.y,z-.2+pose.z)
  root.rotation.set(pose.incline,PI/2+heading-.12*smooth((t-cabin)/.93),0,'YXZ')
  shade.visible=s<.02
 }
 
-export function passenger(parent,t,exit){
+export function passenger(parent,t,exit,closeTime=null){
  if(root.parent!==parent)parent.add(root)
- boardHero(t,-8.4,.2,exit)
+ boardHero(t,-8.4,.2,exit,closeTime)
 }
-export function visitShrine(x,z,angle,t,walk=false,nod=0,metres=1,push=0){
+export function visitShrine(x,z,angle,t,walk=false,nod=0,metres=1,push=0,portrait=false){
  if(root.parent!==main)main.add(root)
- opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{t,nod,push})
+ opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{t,nod,push},portrait?t:null)
  root.scale.setScalar(metres)
  root.position.set(x,0,z)
  root.rotation.set(0,angle,0)

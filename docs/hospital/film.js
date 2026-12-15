@@ -46,11 +46,11 @@ function sky(time){
  city.quaternion.copy(cam.quaternion)
  city.scale.set(span,span*9/16,1)
 }
-function pilot(t,time,call=0,exit=null){
+function pilot(t,time,call=0,exit=null,close=false){
  if(seat.parent!==hull)hull.add(seat)
  seat.visible=true
  oda(0,time,false,{local:true,escape:t,guideTime:time,lift:0,fight:-1,call,exit:exit===null?null:leave(exit,false)})
- passenger(hull,exit??t,exit===null?null:leave(exit,true))
+ passenger(hull,exit??t,exit===null?null:leave(exit,true),close?time:null)
  contacts.forEach((o,i)=>o.opacity=smooth((t-(i<2?6.64:8.14))/.61))
 }
 function standing(time,x,z,yaw=PI,options={}){
@@ -74,16 +74,16 @@ function flight(key,t,time,onRoof){
  door.position.z=doorTravel(s);lamp.opacity=.21+.22*door.position.z/2.34
  if(!walk){
   const call=key==='ring'?smooth((t-.16)/1.28):key==='hHide'?1-smooth(t/1.14):['hPick','hCall','hRoute','mark','hAsk'].includes(key)?1:0
-  pilot(s,time,call,out?t:null)
+  pilot(s,time,call,out?t:null,!onRoof&&!high)
  }
  if(!onRoof){
   const hero=['hAsk','hShow','hFirst'].includes(key),both=key==='ring'||key==='hRain'
   if(high)shot(-11+1.3*t,16.75-.87*t,-15.84-.28*t,0,6.71-.125*t,0,1.03,-.038*sin(t))
   else if(key==='mark'||key==='cure'){seat.visible=false;shot(.44,2.48,.26,.48,1.5,-.34,.99)}
-  else if(both)shot(0,2.46,-.88,0,2.38,.31,.89)
+  else if(both)shot(0,2.46,-.88,0,2.438,.31,1.31/Math.min(1,dims.aspect/1.62))
   else {
    const sign=hero?-1:1
-   shot(-.19*sign,2.47+.009*sin(time*1.26),-.65+.018*t,.38*sign,2.438,.34,1.24,.012*sin(time))
+   shot(-.19*sign,2.47+.009*sin(time*1.26),-.65+.018*t,.38*sign,hero?2.395:2.438,.34,hero?1.46:1.24,.012*sin(time))
   }
   return
  }

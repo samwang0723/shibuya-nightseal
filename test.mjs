@@ -227,7 +227,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading switches between street, train and avenue textures, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','lacquer','hall','thunder','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
+ const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','ronin','lacquer','oda-prop','hall','thunder','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -254,7 +254,7 @@ test('staged loading switches between street, train and avenue textures, does no
   assert(s.ready)
   assert.equal(levels.size,total)
  }
- s.area(0);await ready(9)
+ s.area(0);await ready(10)
  assert(levels.has('sky')&&levels.has('evacuees'))
  s.fight();await ready(9);assert(levels.has('thunder'))
  assert(levels.has('claw')&&levels.has('cast'))
@@ -267,14 +267,14 @@ test('staged loading switches between street, train and avenue textures, does no
  s.onTrain();await ready(9)
  assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','lock','thunder']))
  s.arrive();await ready(8);assert(levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
- s.avenue();await ready(14);assert(levels.has('hall')&&levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
- s.road(false);await ready(15);assert(levels.has('sedan')&&levels.has('mudra'))
- s.road(true);await ready(18)
+ s.avenue();await ready(15);assert(levels.has('oda-prop'));assert(levels.has('hall')&&levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
+ s.road(false);await ready(16);assert(levels.has('sedan')&&levels.has('mudra'))
+ s.road(true);await ready(19)
  assert(!levels.has('sedan')&&names.slice(-4).every(name=>levels.has(name)))
- s.road(false);await ready(15)
+ s.road(false);await ready(16)
  assert(levels.has('sedan')&&names.slice(-4).every(name=>!levels.has(name)))
- s.area(5,true);s.area(0);await ready(9)
- assert.deepEqual(levels,new Set([...names.slice(0,8),'hero']))
+ s.area(5,true);s.area(0);await ready(10)
+ assert.deepEqual(levels,new Set([...names.slice(0,8),'hero','ronin']))
 })
 
 test('all six player poses use the dedicated first-person mesh, independent of the prologue skeleton',()=>{
@@ -1131,6 +1131,13 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.fourth(true,true);await ready(5)
  assert(levels.has("bluebird")&&levels.has("aerial"))
  assert(levels.has("hero"))
+ s.fourth(true,true,false,true);await ready(5)
+ assert(levels.has('ronin')&&!levels.has('hero'))
+ s.ueno(false);await ready(6);assert(levels.has('ronin'))
+ s.ueno(true);await ready(6);assert(levels.has('ronin'))
+ s.hospital('air');await ready(6);assert(levels.has('ronin')&&!levels.has('hero'))
+ s.hospital('roof');await ready(6);assert(levels.has('hero')&&!levels.has('ronin'))
+ s.hospital('stair');await ready(6);assert(!levels.has('ronin'))
  assert(requests.every(url=>url.startsWith('./art/mobile/')))
  assert(published.every(([w,h])=>w===2048&&h===2048))
  const n=published.length

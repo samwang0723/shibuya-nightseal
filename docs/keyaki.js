@@ -1,3 +1,4 @@
+import {cabin} from './sequence.js?v=31'
 import {lacquer} from './oda.js?v=32'
 import {waveSize,enemyType} from './wave.js?v=27'
 import {prepareActions} from './infected-motion.js?v=27'
@@ -518,7 +519,7 @@ export function onAvenue(path,time,mobs,yaw,mode,age,clock){
    roppongi=district(bend,tree)
    performMaster=masterActor(city)
   }
-  materials.fourth(!!path.master,path.escape!=null,!!path.wave)
+  materials.fourth(!!path.master,path.escape!=null,!!path.wave,path.escape>=cabin)
  }
  performMaster?.(path,mode,age,clock)
  if(roppongi)roppongi.visible=!!path.fourth
