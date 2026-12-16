@@ -68,7 +68,7 @@ function shoe(s,track){
   // The second swing on each foot also passes the intervening tread.
   const climb=py>y,delay=climb?(py-y>.6?.25:track?.16:.26):0
   // Raise the trailing toe early enough to clear the cabin threshold.
-  const liftRate=track?1.27:i===2?1.53:1.245
+  const liftRate=track?1.27:i===2?1.68:1.245
   x+=(px-x)*ease((k-delay)/(1-delay))
   y+=(py-y)*ease(k*(climb?liftRate:1))+(climb?.073:.105)*arc*arc
   toe-=(climb?.13:.14)*arc*arc*Math.cos(k*Math.PI)

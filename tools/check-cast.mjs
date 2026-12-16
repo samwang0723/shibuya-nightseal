@@ -211,8 +211,9 @@ try{
  assert(Math.abs(seatedTops[0]-seatedTops[1])<.08)
  // Test the deformed shoe vertices against real tread footprints. Include
  // frames between planted poses and the entire handoff to the walking rig.
- const platforms=steps.map(([x,y])=>[x-treadDepth/2,x+treadDepth/2,y])
- platforms.push([-1.21,1.21,deck])
+ // Include the stair nosings, anti-slip ribs and the outer lip of the sill.
+ const platforms=steps.map(([x,y])=>[x-treadDepth/2-.01,x+treadDepth/2,y+.003])
+ platforms.push([-1.24,1.21,deck+.001])
  const world=heroRoot.matrix.clone()
  for(const scene of ['board','exit','shrine']){
   const board=scene==='board',fps=60
