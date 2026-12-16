@@ -1,12 +1,16 @@
-"""Verify all four tracks in real Web Audio, including a paused language change."""
+"""Verify all subtitle choices and shared Mandarin playback in real Web Audio."""
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-import os, threading, json
+import os, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 here=Path(__file__).resolve().parent
 docs=here.parents[1]/'docs'
 takes={row.split()[0]:float(row.split()[2]) for row in (here/'takes.txt').read_text().splitlines() if row and not row.startswith('#')}
+for row in (docs.parent/'production/06/lines.txt').read_text().splitlines():
+    key,actor,cut,*_=row.split('|')
+    takes[key]=float(cut)
+assert len(takes)==84
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) as server,sync_playwright() as pw:
@@ -16,14 +20,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) a
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     base='http://127.0.0.1:'+str(server.server_port)
-    p.goto(base+'/ueno/credits.html?v=32#voices')
+    p.goto(base+'/ueno/credits.html?v=48#voices')
+    p.wait_for_function("document.querySelectorAll('#tower audio').length===9")
     for lang in ['ja','en','zh-Hans','zh-Hant']:
         p.locator('#voiceLanguage').select_option(lang)
-        p.wait_for_function("document.querySelectorAll('#tower audio').length===9")
-        assert p.evaluate("document.querySelector('#tower audio').src").endswith('/voice/'+('' if lang=='ja' else lang+'/')+'callBack.mp3?v=31')
-        for key in ('protect','brother','me','departed'):
-            clip=p.locator('#train audio[src*="/'+key+'.mp3"]')
-            assert clip.get_attribute('src').endswith('/'+key+'.mp3?v='+('32' if lang=='zh-Hant' else '31'))
+        track='zh-Hans' if lang=='zh-Hant' else lang
+        folder='' if track=='ja' else track+'/'
+        version='48' if track=='zh-Hans' else '31'
+        for key in ('callBack','protect','brother','me','departed','hAsk'):
+            clip=p.locator('audio[src*="/'+key+'.mp3"]')
+            assert clip.get_attribute('src').endswith('/voice/'+folder+key+'.mp3?v='+version)
+        if lang=='zh-Hans':
+            p.evaluate("""async ()=>{
+              window.sample=document.querySelector('#hospital audio')
+              window.caption=document.querySelector('#hospital span').textContent
+              await sample.play()
+            }""")
+        if lang=='zh-Hant':
+            assert p.evaluate("""sample===document.querySelector('#hospital audio')&&!sample.paused&&
+             caption!==document.querySelector('#hospital span').textContent""")
     p.route('**/boot.js*',lambda r:r.fulfill(body='',content_type='text/javascript'))
     p.route('**/sound.js*',lambda r:r.fulfill(body=(docs/'sound.js').read_text()+"""
 export async function check(takes){
@@ -31,18 +46,25 @@ export async function check(takes){
  unlock()
  const failures=[],langs=['zh-Hant','ja','en','zh-Hans','zh-Hant']
  say('brother')
- await loadVoice('brother')
+ const pending=loadVoice('brother')
+ localize('zh-Hans');syncSpeech()
+ if(loadVoice('brother')!==pending)throw Error('script switch discarded pending decode')
+ await pending
  await new Promise(r=>setTimeout(r,130))
+ const source=line.source,started=line.at
+ localize('zh-Hant');syncSpeech()
+ if(!source||line.source!==source||line.at!==started)throw Error('script switch restarted audio')
  for(const lang of langs){
   audioState(true,0)
   const old=line.buffer
+  const oldTrack=speechLanguage
   const frac=line.offset/old.duration
   localize(lang);syncSpeech()
   await loadVoice('brother')
   if(line.source||Math.abs(line.offset/line.buffer.duration-frac)>.001)throw Error('pause '+lang)
   audioState(false,0)
-  if(!line.source||lang!==speechLanguage)throw Error('resume '+lang)
-  if(lang!==langs[0]&&line.buffer===old)throw Error('stale voice')
+  if(!line.source||(lang==='zh-Hant'?'zh-Hans':lang)!==speechLanguage)throw Error('resume '+lang)
+  if((oldTrack===speechLanguage)!==(line.buffer===old))throw Error('unexpected buffer change '+lang)
  }
  say(null)
  for(const lang of langs.slice(1)){
@@ -55,6 +77,24 @@ export async function check(takes){
    if(!pcm.some(x=>Math.abs(x)>.07))failures.push([lang,id,'quiet'])
    say(id);await Promise.resolve()
    if(!line?.source||line.source.buffer!==buf)throw Error(id)
+   const speaking=['heroReply','uenoNow','seekAbbot','uWhich','uMine','uFind','uPulse','uName','uReply','hAsk','hKnock','hShow','hFirst'].includes(id)
+   if(speaking||['bell','radioEcho','hTruth','odaAsk','uVoice'].includes(id)){
+    let peak=0,gap=0,quiet=0
+    for(let t=0;t<buf.duration;t+=1/30){
+     line.at=ac.currentTime-t
+     const pose=heroSpeech()
+     if(pose&&(!Number.isFinite(pose.open+pose.round)||Math.abs(pose.round)>1||pose.open>1))throw Error('pose '+id)
+     peak=Math.max(peak,pose?.open||0)
+     quiet=pose?0:quiet+1
+     gap=Math.max(gap,quiet)
+    }
+    if(speaking?peak<.25:peak!==0)failures.push([lang,id,'jaw',peak])
+    if(lang==='zh-Hant'&&id==='hShow'&&gap<5)failures.push([lang,id,'missing pause',gap])
+    line.at=ac.currentTime
+    audioState(true,0)
+    if(heroSpeech())throw Error('mouth during pause')
+    audioState(false,0)
+   }
    if(lang==='zh-Hant'&&['protect','brother','me','departed'].includes(id)){
     // Sample the mouth driver at 30 fps through speech and the intervening breath.
     let peak=0,gap=0,quiet=0
@@ -69,14 +109,15 @@ export async function check(takes){
     if(peak<.25||(id==='brother'&&gap<6))failures.push([id,peak,gap])
    }
    say(null)
+   if(heroSpeech())throw Error('mouth after skip')
   }
  }
  await ac.close()
  return failures
 }""",content_type='text/javascript'))
-    p.goto(base+'/?v=32')
+    p.goto(base+'/?v=48')
     result=p.evaluate("async takes=>(await import('./sound.js?v=32')).check(takes)",takes)
-    print(len(takes)*4,'takes',result,errors)
+    print(len(takes)*4,'localized cues',result,errors)
     assert not result and not errors
     b.close()
     server.shutdown()

@@ -1614,17 +1614,21 @@ test('the score ignores stale responses, resumes on the beat and waits while pau
 })
 
 import {voiceFile} from './docs/locale.js'
-test('four complete voice sets follow the same cue sheet including Oda’s recovery and the diversion',()=>{
+function checkVoiceTracks(id){
+ const [traditional,simplified,japanese,english]=languages.map(lang=>voiceFile(id,lang))
+ assert.equal(traditional,simplified)
+ assert(simplified.endsWith('/voice/zh-Hans/'+id+'.mp3?v=48'))
+ assert(japanese.endsWith('/voice/'+id+'.mp3?v=31'))
+ assert(english.endsWith('/voice/en/'+id+'.mp3?v=31'))
+ for(const url of [simplified,japanese,english])assert(readFileSync(new URL(url)).length>4000,url)
+}
+test('four subtitle languages share three voice tracks including Oda’s recovery and the diversion',()=>{
  const spoken=new Set(readFileSync('tools/dub/takes.txt','utf8').split('\n')
   .filter(row=>row&&!row.startsWith('#')).map(row=>row.split(' ')[0]))
  assert.equal(spoken.size,64)
  for(const key of ['surrounded','breather','overrun',...[...flight,...summons].map(row=>row[1])])assert(spoken.has(key),key)
  assert(flight.findIndex(row=>row[1]==='divert')>flight.findIndex(row=>row[1]==='seekAbbot'))
- for(const id of spoken){
-  const files=languages.map(lang=>voiceFile(id,lang))
-  assert.equal(new Set(files).size,4)
-  for(const f of files)assert(readFileSync(new URL(f)).length>4000,f)
- }
+ for(const id of spoken)checkVoiceTracks(id)
  assert.throws(()=>voiceFile('../not-a-take','en'))
  assert.throws(()=>voiceFile('callBack','unknown'))
 })
@@ -1691,16 +1695,14 @@ test('hospital king telegraphs alternating attacks, counts one hit per contact a
  assert.equal(strike(w,6.98,7),undefined)
  assert.equal(w.life,4)
 })
-test('hospital: all 20 dialogue cues have four tracks, and treatment precedes the city flyover',()=>{
+test('hospital: all 20 cues have four subtitle languages and three tracks, and treatment precedes the city flyover',()=>{
  const keys=hospital.route.map(a=>a.key)
  const plot=['ring','hCall','mark','landing','hDown','torch','stairs','hPush','breach','hSee','lab','rise','king','fall','collect','return','board','hTruth','cure','hClear','lift','mist','heal','hSaved','hTogether','end']
  for(let i=1;i<plot.length;i++)assert(keys.indexOf(plot[i])>keys.indexOf(plot[i-1]))
  assert.equal(Object.keys(wardLines).length,20)
  for(const [key,line] of Object.entries(wardLines)){
   assert(keys.includes(key));assert.equal(line.text.filter(Boolean).length,4)
-  for(const sub of ['','zh-Hant/','zh-Hans/','en/']){
-   assert(readFileSync('docs/voice/'+sub+key+'.mp3').length>3500)
-  }
+  checkVoiceTracks(key)
  }
  assert.equal(wardLines.hSaved.text[0],'終於得救了！')
 })

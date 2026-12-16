@@ -1,4 +1,4 @@
-import {language,voiceFile} from './locale.js?v=32'
+import {language,voiceFile,voiceTrack} from './locale.js?v=32'
 import {cabin,departure,finishAt} from './sequence.js?v=31'
 import {createScore} from './score.js?v=31'
 let music=null,track=null
@@ -238,7 +238,7 @@ const speechTrimDb={
 // Keep the active chapter's preload list across language changes. An old
 // in-flight fetch cannot repopulate the selected language or play over it.
 const voices=new Map()
-let line=null,voiceBus,speechLanguage=language,preload=[]
+let line=null,voiceBus,speechLanguage=voiceTrack(language),preload=[]
 function loadVoice(key){
  if(!voices.has(key)){
   const ctx=ac
@@ -262,12 +262,13 @@ export function prepareSpeech(keys){
  if(ac)for(const key of keys)loadVoice(key)
 }
 export function syncSpeech(){
- if(speechLanguage===language)return
+ const next=voiceTrack(language)
+ if(speechLanguage===next)return
  holdVoice()
  const old=line
  const fraction=old?.buffer?old.offset/old.buffer.duration:0
  line=null
- speechLanguage=language
+ speechLanguage=next
  for(const {controller} of voices.values())controller.abort()
  voices.clear()
  if(old)say(old.key,fraction)
@@ -314,4 +315,35 @@ export function jaw(...names){
  let sum=0
  for(let i=start;i<Math.min(samples.length,start+2500);i+=8)sum+=samples[i]*samples[i]
  return Math.min(1,Math.sqrt(sum/8))
+}
+
+// Only the hero's own on-camera cues. The answering radio uses his
+// voice too, but it must leave the person listening perfectly still.
+const heroCues=new Set(['heroReply','uenoNow','seekAbbot','uWhich','uMine',
+ 'uFind','uPulse','uName','uReply','hAsk','hKnock','hShow','hFirst'])
+const lips={open:0,round:0}
+export function heroSpeech(){
+ if(!line?.source||!heroCues.has(line.key)||paused||hidden()||!running())return null
+ const {buffer,offset,at}=line
+ const t=offset+ac.currentTime-at
+ if(t<0||t>=buffer.duration)return null
+ // A short symmetric window follows the voice 20 ms ahead of playback.
+ // Weight voiced energy over sibilants. Estimate lip rounding from the
+ // balance of lower and upper bands, independent of chapter and locale.
+ const pcm=buffer.getChannelData(0),hz=buffer.sampleRate
+ const mid=Math.round((t+.020)*hz),r=Math.round(.058*hz)
+ const low=1-Math.exp(-2*Math.PI*740/hz),midband=1-Math.exp(-2*Math.PI*2300/hz)
+ let a=0,b=0,bass=0,vowel=0
+ for(let i=Math.max(0,mid-r),end=Math.min(pcm.length,mid+r);i<end;i++){
+  const w=1-((i-mid)/r)**2
+  a+=low*(pcm[i]-a)
+  b+=midband*(pcm[i]-b)
+  bass+=w*w*a*a
+  vowel+=w*w*b*b
+ }
+ const rms=Math.sqrt(vowel/(r*16/15))
+ if(rms<=.010)return null
+ lips.open=Math.min(1,1.13*(1-Math.exp(-7.6*(rms-.010))))
+ lips.round=Math.max(-1,Math.min(1,4.6*(bass/vowel-.687)))
+ return lips
 }

@@ -4,6 +4,8 @@ import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
 import {main,group,flat,glow,art,tex,smooth,PI} from './engine.js?v=27'
 import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
 import {SKIN,CLOTH} from './finish.js?v=27'
+import {heroSpeech} from './sound.js?v=32'
+import {heroMouth} from './hero-mouth.js?v=48'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)
@@ -16,6 +18,7 @@ const data=await surfaceMesh('hero',read=>{
 const {n,frames,head,parents,inv,motion,digits,markers}=data.clip
 const root=group(),actor=group(root),shade=flat(root,0,.019,0,1.12,1.03,glow,0x02050a,8)
 shade.noReflect=true
+const wideMouth=heroMouth(actor,data)
 const {vertices,draws,update}=buildSurface(actor,data,tex(art.hero),[128|CLOTH,128|SKIN|32768])
 for(const {o} of draws){
  o.radius=2.15
@@ -26,6 +29,7 @@ for(const {o} of draws){
 // Use the supplied high-detail bust only across a camera cut. Its shoulders
 // stay with the chest, while the neck blends to the same head pivot.
 const close=group(actor),scan=await surfaceMesh('ronin',false,47)
+const portraitMouth=heroMouth(close,scan)
 const bust=buildSurface(close,scan,tex(art.ronin),[128|SKIN|32768|524288])
 for(const {o} of bust.draws){o.gain=.784;o.radius=2.15}
 const neckWeight=new Float32Array(scan.count),lidTravel=new Float32Array(scan.count)
@@ -67,6 +71,7 @@ function portraitPose(seconds,blink,seated){
         +h*(neck[a]*u+neck[a+4]*y+neck[a+8]*d+neck[a+12])
   }
  }
+ portraitMouth.finish(v,neck,turn)
  bust.update()
 }
 const bones=Array.from({length:n},(_,i)=>({
@@ -144,6 +149,9 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
  }
  const clock=closeTime??visit?.t??time
  if(visit&&visit.walkFrame==null)stand(visit)
+ const speech=heroSpeech()
+ wideMouth.pose(detail?null:speech,shaped)
+ portraitMouth.pose(detail?speech:null)
  if(!detail)gesture(clock,phase,pose,visit)
  let lowest=Infinity
  if(pose&&pose.blend){
@@ -175,7 +183,7 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
   lowest=min(lowest,vertices[k+1])
  }
  if(detail)portraitPose(clock,blink,!!pose)
- else update()
+ else {wideMouth.finish(vertices,bones[head].deform.elements);update()}
  actor.position.y=(.009-lowest)*(1-(pose?.blend??0))
  if(visit)return
  if(pose){

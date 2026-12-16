@@ -188,10 +188,13 @@ export const strings={
  'A multiplication problem appears on your palm. Your teacher’s words come back to you. “Stay silent. Get it right and your hands will form the seal.” Defeat the last zombie to open the door.'
  ]
 }
+// Both Chinese scripts share the same Mandarin recording and playhead.
+export const voiceTrack=lang=>lang==='zh-Hant'?'zh-Hans':lang
 export function voiceFile(key,lang){
  if(!languages.includes(lang)||!/^[a-zA-Z]+$/.test(key))throw Error('Unknown dialogue')
- const version=lang==='zh-Hant'&&['protect','brother','me','departed'].includes(key)?32:31
- return new URL('./voice/'+(lang==='ja'?'':lang+'/')+key+'.mp3?v='+version,import.meta.url).href
+ const track=voiceTrack(lang)
+ const version=track==='zh-Hans'?48:31
+ return new URL('./voice/'+(track==='ja'?'':track+'/')+key+'.mp3?v='+version,import.meta.url).href
 }
 export const initialLanguage=()=>{
  try{

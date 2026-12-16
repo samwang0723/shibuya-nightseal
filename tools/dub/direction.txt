@@ -1,0 +1,85 @@
+# cue   delivery (one per phrase, separated by /)   pause in ms   stress in spoken order
+bell warn/hush 330 se4gu3 bie2
+run shout/urgent 240 kuai4 hou4mian4
+shop urgent/order 170 lü4se4 xia4lou2 kuai4
+master hush/teach 366 bie2 suan4 dui4 jie2yin4
+close relief 0 hai2 hu1xi1
+last announce 0 mo4ban1che1 shi3li2
+strange doubt/question 360 che1 shei2
+ghost distant/question 480 ge1ge5 duo1shao5
+stop urgent 0 jin3ji2
+light watch 0 qian2mian4
+son distant/soft 410 you1tai4 ma1ma5
+protect shout 0 you1tai4 bie2
+reply question 0 ma1
+sister doubt 0 jie3
+brother plea/plea 320 bai4tuo1 jiu4jiu5 di4di5
+me shaken/grief 256 hui2da2 zi4ji3
+departed doubt/grief 222 ming2ming2 san1 nian2
+knuckles hush 0 you1tai4 liang3 xia4
+arrive announce 0 biao3can1dao4
+rescue urgent 0 xiao3tian2 dou1 hai2
+rest soft 0 mei2 shi4 xiu1xi5
+check question 0 ni3 ne5 shou4shang1
+follow order 0 zhan4wu4yuan2 zhe4bian1
+hide shout/urgent 166 tui4hou4 hai2
+keepup tired 0 zou3
+masterWhisper hush 0 bie2
+airlift order 0 jiang4luo4 gen1 jin2
+odaAsk question 0 gang1cai2 hui2
+heroReply watch/question 300 mei2you3 ni3
+odaRadio doubt 0 ming2ming2 guan1
+radioEcho distant 0 ting1
+uPilot calm 0 shang4ye3 deng2
+uKnock warn/teach 420 man4 ting1
+uWhich doubt/shaken 235 mu4yu2 hai2 xiong1kou3
+uVoice question 0 di4san1 shei2
+uMine shaken/warn 300 wo3 ti4 wo3
+uScar grave 0 shi2er4 zui4hou4 zhang3xin1
+uFind doubt/question 340 bie2 da2 hai2
+uGate calm/teach 370 lai2 zi4ji2
+uWord teach/order 295 tou1zou3 kan4 qing1 que1
+uBind teach/warn 265 you4shou3 zuo3shou2 yan2ling2 feng1
+uPulse watch/question 320 ting2 hai2
+uSound teach 0 ji4 de5 zhao3 zheng4que4
+uPalm teach/order 210 bing4long3 qi2 chu1 bo1re2 zhen4
+uName doubt/hush 470 zi4 hui2
+uReturn grave/soft 380 hui2 lai2 shi2er4 hui2 jia1
+uCall question 0 zhe4 ci4 ben3ren2
+uReply resolve 0 kai1 men2 zi4ji3
+breather shaken/tired 365 deng3 chuan2 kou3
+surrounded shaken/urgent 260 jiang1shi1 tu1ran2 si4mian4ba1fang1
+overrun shaken/tired 233 hui2tou2 gen1ben3 lai2 bu5 ji2
+callBack question 0 shi1fu5 ni2 se4gu3
+caller threat 0 zen3me5 wo3
+heardBell resolve 0 ling2sheng1 hai2 sheng1yin1
+trainMother threat 0 you1tai4 zhen1
+lostMother warn/grief 395 bu4 san1 nian2
+oldBell grave/warn 325 shi2er4 zhi3 liang3
+whoNow watch/question 290 xian4zai4 shei2
+borrowed threat/threat 360 jie4 xia4 yi2 ni3
+odaWhere shaken/question 265 sheng1yin1 na2 li3
+uenoNow resolve 0 shang4ye3 hai2 mei2 kai1kou3
+odaWho question 0 shei2
+seekAbbot resolve 0 zhu4chi2 jia3sheng1 ta1
+divert order 0 gai3 fei1 shang4ye3
+hPick watch 0 xiao3tian2 man4
+hCall urgent 0 yan2jiu4shi4 yi4miao2
+hRoute urgent/warn 234 si4 ceng2 qian1wan4 bie2
+hAsk shaken/question 180 xiao3tian2 shou3
+hHide evasive/order 165 mei2shi4 xian1 jiu4ren2
+hDown order 0 ting2dian4 deng1 gen1jin3
+hKnock doubt/hush 365 liang3 you1tai4 hai2
+hPush order 0 bie2 yi4bian1 tui1
+hSee urgent 0 kan4dao4 hou4mian4 bai2se4
+hLock tired/urgent 285 shou3 bu4 ni3 qu4
+hKing shout 0 jiang1shi1 yan2ling2 jin1gang1 da3sui4
+hGrab shout 0 na2dao4 xiao3tian2 wu1ding3
+hShow order/demand 265 juan3 hai2 man2 duo1 jiu3
+hTruth shaken/grief 425 shi2hou4 pa4 liu2
+hFirst resolve/soft 185 yi4qi3 ni3 xian1
+hClear relief/resolve 325 dong4 huan4 wo3
+hRain order 0 shi4qu1 yi4miao2 luo4
+hHome shaken/relief 295 wo3 ting1 de5 jian4
+hSaved relief 0 zhong1yu2 de2jiu4
+hTogether soft 0 zhong1yu2 de2jiu4

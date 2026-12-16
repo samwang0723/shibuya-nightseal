@@ -18,7 +18,13 @@ try{
  'export const quality="auto",art={},tex=()=>1,portrait=2,glow=0,satsuki=3;\n'+slice('export function group','// Immutable')+
  'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,tex,color,flags,tex})}\n'+
  'const elements=ia=>new Uint32Array(ia);\n'+slice('export function indexedVariant','const mat=new Matrix4'))
- for(const f of ['sequence','score','locale','sound','infected','infected-motion','officer-fit','oda-stride','oda-ascent','oda','oda-portrait','oda-motion','oda-hands','oda-pose','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ for(const f of ['sequence','score','locale','hero-mouth','infected','infected-motion','officer-fit','oda-stride','oda-ascent','oda','oda-portrait','oda-motion','oda-hands','oda-pose','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ put('sound.js',src('sound.js')+`
+ export function setCue(key,t=0){
+  const pcm=Float32Array.from({length:48000},(_,i)=>i<12000?.23*Math.cos(i*.05):0)
+  ac={state:'running',currentTime:t}
+  line=key?{key,source:{},buffer:{duration:1,sampleRate:48000,getChannelData:()=>pcm},at:0,offset:0}:null
+ }`)
  globalThis.fetch=async path=>new Response(readFileSync('docs/'+path.split('?')[0]))
  const load=name=>import(pathToFileURL(tmp+'/'+name+'.js'))
  put('arrival.js',"import {group} from './engine.js';export const seats=group()")
@@ -162,8 +168,8 @@ try{
  }
  // Evaluate both sets of skin weights, including the switch from locomotion
  // to planted feet, the threshold and pivot, and the reverse dialogue shot.
- put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot,actor as heroActor,vertices as bodyVertices,feet as boots,bones as heroBones,joints as heroBind,draws as heroDraws,rest as heroRest}')
- const {boardHero,heroRoot,heroActor,bodyVertices,boots,heroBones,heroBind,opening,visitShrine,heroDraws,heroRest}=await load('prologue')
+ put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot,actor as heroActor,vertices as bodyVertices,feet as boots,bones as heroBones,joints as heroBind,draws as heroDraws,rest as heroRest,bust}')
+ const {boardHero,heroRoot,heroActor,bodyVertices,boots,heroBones,heroBind,opening,visitShrine,heroDraws,heroRest,bust}=await load('prologue')
  const heroMeshes=heroRoot.children[0].children.filter(o=>o.vertices)
  assert(heroMeshes.length>=2)
  let boardEdge=0
@@ -328,11 +334,15 @@ try{
  console.log('Hospital door, handle and palm contact passed')
  function verifyCut(detail){
   const shown=[]
-  heroRoot.traverseVisible(o=>{if(o.vertices&&o.indices.length>1000)shown.push(o)})
+  // Only count the two base scans here. The moving lip lining is a
+  // separate draw beneath each scan, visible only when the lips part.
+  heroRoot.traverseVisible(o=>{
+   if(heroMeshes.includes(o)||bust.draws.some(d=>d.o===o))shown.push(o)
+  })
   assert(shown.length>=2)
   assert(shown.every(o=>heroMeshes.includes(o)!==detail))
   if(detail){
-   assert.equal(shown.reduce((n,m)=>n+m.indices.length,0),115000*3)
+   assert.equal(shown.reduce((n,m)=>n+m.indices.length,0),115078*3)
    assert(shown.every(o=>o.vertices.length/6<=65535))
    assert(Number.isFinite(checkSkin(shown)))
   }
@@ -342,6 +352,25 @@ try{
  visitShrine(0,4.59,Math.PI,2,true);verifyCut(false)
  boardHero(12,0,0,null,16.3);verifyCut(true)
  boardHero(8.4,0,0);verifyCut(false)
+ const {setCue}=await load('sound')
+ for(const detail of [true,false]){
+  const points=detail?bust.vertices:bodyVertices
+  const show=(key,t)=>{
+   setCue(key,t)
+   visitShrine(0,4.59,Math.PI,2,false,.32,1,0,detail)
+   verifyCut(detail)
+   return points
+  }
+  const rest=show(null).slice()
+  for(const [other,t] of [['hShow',.60],['hTruth',0],['radioEcho',0],[null,0]]){
+   show('hShow',.11)
+   let delta=0
+   for(let i=0;i<points.length;i+=6)delta=Math.max(delta,Math.abs(points[i+1]-rest[i+1]))
+   assert(delta>.003&&delta<.016,'jaw travel '+delta)
+   assert(show(other,t).every((v,i)=>v===rest[i]),'neutral mouth after '+other)
+  }
+ }
+ console.log('Hero speech, silence, speaker changes and skips passed on both scans')
  boardHero(null)
  assert.equal(heroRoot.visible,false)
  // Sample both sides of the swipe and the transition to the bite.
