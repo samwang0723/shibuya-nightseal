@@ -193,7 +193,7 @@ export const voiceTrack=lang=>lang==='zh-Hant'?'zh-Hans':lang
 export function voiceFile(key,lang){
  if(!languages.includes(lang)||!/^[a-zA-Z]+$/.test(key))throw Error('Unknown dialogue')
  const track=voiceTrack(lang)
- const version=track==='zh-Hans'?48:31
+ const version=track==='zh-Hans'?49:31
  return new URL('./voice/'+(track==='ja'?'':track+'/')+key+'.mp3?v='+version,import.meta.url).href
 }
 export const initialLanguage=()=>{

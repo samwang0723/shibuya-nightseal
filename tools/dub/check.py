@@ -20,16 +20,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) a
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     base='http://127.0.0.1:'+str(server.server_port)
-    p.goto(base+'/ueno/credits.html?v=48#voices')
+    p.goto(base+'/ueno/credits.html?v=49#voices')
     p.wait_for_function("document.querySelectorAll('#tower audio').length===9")
+    for section in ('shibuya','train','street','tower','cabin','gate','hospital'):
+        p.locator('#voiceScene').select_option(section)
+        assert p.evaluate("id=>document.activeElement.nextElementSibling.id===id",section)
+    assert p.evaluate("performance.getEntriesByType('resource').every(e=>!e.name.includes('.mp3'))")
     for lang in ['ja','en','zh-Hans','zh-Hant']:
         p.locator('#voiceLanguage').select_option(lang)
         track='zh-Hans' if lang=='zh-Hant' else lang
         folder='' if track=='ja' else track+'/'
-        version='48' if track=='zh-Hans' else '31'
-        for key in ('callBack','protect','brother','me','departed','hAsk'):
-            clip=p.locator('audio[src*="/'+key+'.mp3"]')
-            assert clip.get_attribute('src').endswith('/voice/'+folder+key+'.mp3?v='+version)
+        version='49' if track=='zh-Hans' else '31'
+        clips=p.locator('div.samples[id] audio').evaluate_all('els=>els.map(el=>el.src)')
+        assert len(clips)==len(takes)
+        assert sorted(clips)==sorted(base+'/voice/'+folder+k+'.mp3?v='+version for k in takes)
+        assert p.locator('div.samples[id] span:empty').count()==0
         if lang=='zh-Hans':
             p.evaluate("""async ()=>{
               window.sample=document.querySelector('#hospital audio')
@@ -115,7 +120,7 @@ export async function check(takes){
  await ac.close()
  return failures
 }""",content_type='text/javascript'))
-    p.goto(base+'/?v=48')
+    p.goto(base+'/?v=49')
     result=p.evaluate("async takes=>(await import('./sound.js?v=32')).check(takes)",takes)
     print(len(takes)*4,'localized cues',result,errors)
     assert not result and not errors

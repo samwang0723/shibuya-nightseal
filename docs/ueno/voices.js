@@ -1,20 +1,39 @@
 // Audition another dub without changing the player's saved language.
-import {language,languages,strings,voiceFile} from '../locale.js?v=48'
+import {language,languages,strings,voiceFile} from '../locale.js?v=49'
 import {lines} from './lines.js?v=31'
 import {lines as ward} from '../hospital/lines.js?v=33'
 import {summons,flight} from '../sequence.js?v=31'
 const menu=document.getElementById('voiceLanguage')
 menu.value=language
+const scene=document.getElementById('voiceScene')
+scene.onchange=()=>{
+ if(!scene.value)return
+ const title=document.getElementById(scene.value).previousElementSibling
+ title.tabIndex=-1
+ title.focus({preventScroll:true})
+ title.scrollIntoView()
+ scene.value=''
+}
+const speakers={oda:'小田',hero:'男主',abbot:'住持覺光'}
 const sections=[
- ['train',[
-  ['protect','sisterWarn','紗月'],['reply','sonReply','優太'],['sister','bigSis','優太'],
-  ['brother','saveHim','紗月'],['me','myFault','紗月'],['departed','threeYears','紗月'],['knuckles','tapTwice','男主']
+ ['shibuya',[
+  ['bell','story-1'],['run','story0'],['shop','story1'],['master','story2'],
+  ['close','breath','男主'],['last','departed','廣播'],['strange',null,'男主'],['ghost','seven']
  ]],
- ['street',[['breather','breather','小田'],['surrounded','surrounded','小田'],['overrun','overrun','小田'],['keepup','carryOn','小田']]],
+ ['train',[
+  ['stop','stopping','廣播'],['light','ahead','男主'],['son','motherCall'],
+  ['protect','sisterWarn','紗月'],['reply','sonReply','優太'],['sister','bigSis','優太'],
+  ['brother','saveHim','紗月'],['me','myFault','紗月'],['departed','threeYears','紗月'],['knuckles','tapTwice','男主'],
+  ['arrive','nextStation','廣播'],['rescue','saveBoth','小田'],['rest','sitHere','小田'],['check','yourTurn','小田']
+ ]],
+ ['street',[
+  ['follow','entrust','小田'],['hide','standBack','小田'],
+  ['breather','breather','小田'],['surrounded','surrounded','小田'],['overrun','overrun','小田'],['keepup','carryOn','小田']
+ ]],
  ['tower',summons.map(([,id])=>[id])],
- ['cabin',flight.slice(1).map(([,id])=>[id])],
- ['gate',[['uPilot',null,'小田'],['uKnock',null,'住持'],['uWhich',null,'男主'],['uMine',null,'男主'],['uPalm',null,'住持'],['uReply',null,'男主']]],
- ['hospital',[['hAsk',null,'男主'],['hHide',null,'小田'],['hPush',null,'小田'],['hShow',null,'男主'],['hTruth',null,'小田'],['hFirst',null,'男主'],['hSaved',null,'市民']]]
+ ['cabin',flight.map(([,id])=>[id])],
+ ['gate',Object.entries(lines).map(([id,line])=>[id,null,speakers[line.actor]])],
+ ['hospital',Object.entries(ward).map(([id,line])=>[id,null,speakers[line.actor]??(['hCall','hRoute'].includes(id)?'院方':'市民')])]
 ]
 let playing
 const samples=[]
@@ -36,7 +55,11 @@ function populate(){
  const lang=menu.value,i=languages.indexOf(lang)
  for(const {id,speaker,label,player,captions} of samples){
   label.lang=lang
-  label.textContent=captions[i]
+  // The four prologue cards also contain unspoken narration.
+  const caption=captions[i]
+  label.textContent=['bell','run','shop','master'].includes(id)
+   ?caption.match(/[「“][^」”]+[」”]/u)?.[0]??caption
+   :caption
   player.setAttribute('aria-label',(speaker||'')+' '+captions[i])
   const src=voiceFile(id,lang)
   if(player.src!==src){

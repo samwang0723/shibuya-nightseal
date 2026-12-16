@@ -28,7 +28,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="hospital" class="red"></button><button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('[data-msg=photoCredits]').href='./ueno/credits.html?v=48'
+$('settings').querySelector('[data-msg=photoCredits]').href='./ueno/credits.html?v=49'
 $('reset').hidden=false
 $('quality').value=quality
 const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
@@ -144,9 +144,9 @@ function start(){
  round=0;questions=lessons();clock=0
  enter(1)
 }
-$('hospital').onclick=()=>location.assign('./?chapter=6&v=48')
+$('hospital').onclick=()=>location.assign('./?chapter=6&v=49')
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=48')
+$('home').onclick=()=>location.assign('./?v=49')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
 $('fast').onclick=()=>{
  if(paused()||$('fast').hidden)return

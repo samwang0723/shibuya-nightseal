@@ -236,8 +236,17 @@ if __name__=='__main__':
     parser.add_argument('cues',nargs='*')
     parser.add_argument('--out',default=ROOT/'docs/voice'/'zh-Hans',type=Path)
     args=parser.parse_args()
-    args.out.mkdir(exist_ok=True,parents=True)
     data=script()
+    keys=args.cues or list(data)
+    if args.out.resolve()==(ROOT/'docs/voice/zh-Hans').resolve():
+        # These performances are the directed Qwen takes in the shipped game.
+        # Keep the legacy synthesizer available for isolated comparisons.
+        protected={'hero','oda','master','abbot','satsuki'}
+        keys=[key for key in keys if data[key][0] not in protected]
+        if not keys:
+            parser.error('Use --out with a preview directory for the principal cast.')
+        print('Keeping the five principal Mandarin performances. Rendering',len(keys),'supporting cues.')
+    args.out.mkdir(exist_ok=True,parents=True)
     nets=engine(args.models)
-    for key in args.cues or data:
+    for key in keys:
         take(nets,args.models,args.out,key,data[key])

@@ -1617,7 +1617,7 @@ import {voiceFile} from './docs/locale.js'
 function checkVoiceTracks(id){
  const [traditional,simplified,japanese,english]=languages.map(lang=>voiceFile(id,lang))
  assert.equal(traditional,simplified)
- assert(simplified.endsWith('/voice/zh-Hans/'+id+'.mp3?v=48'))
+ assert(simplified.endsWith('/voice/zh-Hans/'+id+'.mp3?v=49'))
  assert(japanese.endsWith('/voice/'+id+'.mp3?v=31'))
  assert(english.endsWith('/voice/en/'+id+'.mp3?v=31'))
  for(const url of [simplified,japanese,english])assert(readFileSync(new URL(url)).length>4000,url)
