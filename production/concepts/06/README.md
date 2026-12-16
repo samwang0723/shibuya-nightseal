@@ -1,5 +1,17 @@
 # 第六章・東京綜合病院試模
 
+## 技能列圖示
+
+第六章的[言靈](kotodama.png)與[金剛掌](vajra.png)各自以圖像生成工具繪製，原始尺寸皆為 1254 × 1254。這組圖只用於技能按鈕。綠色震波和金色手掌在圓框內保留黑邊，沿用前三招的按鈕大小、金框與選取效果。從專案根目錄執行以下指令可重建兩格 WebP 圖集。
+
+```sh
+magick production/concepts/06/kotodama.png production/concepts/06/vajra.png \
+  -resize 304x304 -gravity center -background black -extent 336x336 +append \
+  -strip -define webp:method=6 -quality 94 docs/art/learned-spells.webp
+```
+
+## 場景與角色
+
 [觀看約 23 秒的試模片](study/chapter06-model-test.mp4) · 960 × 536 · 每秒 18 格 · 無聲
 
 這組檔案供模型與鏡頭校對。v36 依指定將這四張原圖套用至遊戲場景與小田手背。四張原圖由圖像生成工具分別製作，檔案保留原始尺寸，尚未取得原生 4K 母版。

@@ -15,7 +15,7 @@ import {art,resize,quality,setQuality,can,dims,materials} from '../engine.js?v=3
 for(const key of Object.keys(art)){art[key].close?.();delete art[key]}
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
-css.rel='stylesheet';css.href='./hospital/style.css?v=37'
+css.rel='stylesheet';css.href='./hospital/style.css?v=46'
 await new Promise((ok,no)=>{css.onload=ok;css.onerror=no;document.head.append(css)})
 document.body.dataset.mode='ueno'
 document.body.insertAdjacentHTML('beforeend',`
@@ -29,7 +29,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=45'
+$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=46'
 $('reset').hidden=false
 $('quality').value=quality
 const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
@@ -72,8 +72,6 @@ const slots=spells.map((_,i)=>{
  b.querySelector('kbd').textContent=i+1
  b.setAttribute('aria-keyshortcuts',String(i+1))
  if(i<classic.length)icon.style.backgroundPosition=classic[i].icon+' center'
- else if(i===3)icon.textContent='靈'
- else icon.innerHTML='<svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M19 42Q14 34 8 25C6 21 10 19 13 22L18 27V11C18 7 23 7 23 11V22 7C23 3 28 3 28 7V22 9C28 5 33 5 33 9V23 14C33 10 38 10 38 14V29Q38 36 33 42Z"/><path d="M19 27Q27 29 26 36M30 25L28 28"/></svg>'
  b.onclick=()=>chooseSpell(i)
  return b
 })

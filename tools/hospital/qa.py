@@ -68,7 +68,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
   assert visible==[2 if spell<3 else 0,2 if spell==3 else 0,2 if spell==4 else 0,False],visible
   assert p.evaluate('goldenPalms()')==[]
  p.route('**/hospital/app.js*',lambda r:r.fulfill(body=Path('hospital/app.js').read_text().replace('requestAnimationFrame(frame)','void 0')+'\n'+patch,content_type='application/javascript'))
- p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter=6&v=43',wait_until='domcontentloaded',timeout=180000)
+ p.goto('http://127.0.0.1:'+str(serv.server_port)+'/?chapter=6&v=46',wait_until='domcontentloaded',timeout=180000)
  p.wait_for_function('!!window.probe',timeout=140000)
  def snap(k):
   p.evaluate("Promise.all(document.getAnimations().filter(a=>a.effect.target.id==='quiz').map(a=>a.finished))")
@@ -92,6 +92,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
    assert p.is_visible('#quiz') and p.is_visible('#spells') and p.is_visible('#crest')
    assert p.locator('#spells .disc').count()==5
    if k=='stairs' and n==0:
+    # All five slots must show distinct painted frames, including the two
+    # learned spells. A missing rule can silently repeat the first talisman.
+    icons=p.locator('#spells .disc i').evaluate_all('''items=>items.map(icon=>{
+     const style=getComputedStyle(icon)
+     return [icon.hasChildNodes(),style.backgroundImage,style.backgroundPosition]
+    })''')
+    assert all(not children and src.startswith('url(') for children,src,_ in icons),icons
+    assert len({(src,pos) for _,src,pos in icons})==5,icons
     p.keyboard.press('Digit5')
     assert p.evaluate('probe.status()[3]')==4
     p.evaluate('probe.run()');pair(4);snap('zhuyin')

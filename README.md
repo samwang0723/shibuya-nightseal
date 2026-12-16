@@ -1,6 +1,6 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=45)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=46)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
@@ -14,7 +14,7 @@
 
 ## 第六章・東京綜合病院
 
-[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=45)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=45)　[製作紀錄](production/06/README.md)
+[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=46)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=46)　[製作紀錄](production/06/README.md)
 
 從上野起飛後，小田接到醫院來電。跟在小田身後下四層逃生梯。手機往上推左方搖桿，電腦按住 W 或 ↑ 前進，按住 Shift 加速。放開就停步。遇敵時自動收起手機，雙手依所選術式待命。脫離戰鬥再拿出手機照明。七次遭遇中，小田會支援三次。
 
