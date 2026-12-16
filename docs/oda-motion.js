@@ -1,6 +1,8 @@
 // Both original Meshy tracks, in metres. All 34 joints (including the
 // spine, clavicles and toes) deform the same welded surface as the cutscene.
 import {Matrix4,Quaternion,Vector3} from './lib/three.core.min.js'
+import {fitStride} from './oda-stride.js?v=43'
+import {fitCollar} from './officer-fit.js?v=43'
 import {readMesh} from './grasp.js?v=27'
 const bytes=await readMesh('officer-motion')
 const [count,n,running,walking]=new Uint32Array(bytes,0,4)
@@ -14,6 +16,9 @@ const parent=take(Int32Array,n),inverse=take(Float32Array,16*n)
 const clips=[running,walking].map(frames=>({frames,values:take(Float32Array,7*n*frames)}))
 const position=take(Int16Array,3*count),weights=take(Uint8Array,8*count)
 if(nextByte!==bytes.byteLength)throw Error('Invalid Oda animation')
+const hipBind=new Matrix4().fromArray(inverse).invert()
+const rest=new Vector3().setFromMatrixPosition(hipBind)
+fitCollar(position,3,16000,rest)
 export function locomotion(data,hip,limbs){
  if(count!==data.count)throw Error('Oda skin does not match motion')
  const bones=Array.from({length:n},(_,i)=>({
@@ -21,16 +26,15 @@ export function locomotion(data,hip,limbs){
  }))
  const a=new Vector3(),b=new Vector3(),q=new Quaternion(),r=new Quaternion(),unit=new Vector3(1,1,1)
  const origin=new Matrix4(),cuff=new Matrix4(),local=new Matrix4()
- const bindHip=bones[0].inverse.clone().invert()
- const rest=new Vector3().setFromMatrixPosition(bindHip)
  const anchor=new Matrix4().makeTranslation(rest.x,rest.y,rest.z)
  const wrists=limbs.map(({elbow},i)=>({
   elbow,joint:i===0?18:8,arm:i===0?3:9,
   bind:new Matrix4().multiplyMatrices(anchor,new Matrix4().fromArray(data.bind,(i===0?4:10)*16).invert())
  }))
- let amount=0,slope=0,level=0
- function sample(track,seconds,weight,incline=0,floor=0){
-  amount=weight;slope=incline;level=floor
+ const fit=fitStride()
+ let amount=0,level=0
+ function sample(track,seconds,weight,scale=1,floor=0){
+  amount=weight;level=floor
   for(const w of wrists)w.elbow.matrixAutoUpdate=true
   if(weight<=0)return
   const {frames,values}=clips[track]
@@ -42,8 +46,12 @@ export function locomotion(data,hip,limbs){
    const node=bones[i]
    node.world.compose(a,q,unit)
    if(parent[i]>=0)node.world.premultiply(bones[parent[i]].world)
-   node.skin.multiplyMatrices(node.world,node.inverse)
   }
+  if(scale!==1){
+   fit(bones,26,scale)
+   fit(bones,30,scale)
+  }
+  for(const node of bones)node.skin.multiplyMatrices(node.world,node.inverse)
  }
  function apply(out,transforms){
   if(amount<=0)return
@@ -73,14 +81,19 @@ export function locomotion(data,hip,limbs){
     Z+=weight*(m[2]*x+m[6]*y+m[10]*z+m[14])
     sum+=weight
    }
-   // The clip is flat-ground. Raise the leading shoe on the two flights
-   // without scaling the torso or changing the arm swing.
-   const advance=Z/sum
-   const lift=Math.max(0,advance+.14)*slope*Math.max(0,1-y/.89)
    out[k]+=amount*(X/sum-out[k])
-   out[k+1]+=amount*(Y/sum+lift-out[k+1])
-   out[k+2]+=amount*(advance-out[k+2])
+   out[k+1]+=amount*(Y/sum-out[k+1])
+   out[k+2]+=amount*(Z/sum-out[k+2])
   }
  }
- return {sample,apply,get full(){return amount===1}}
+ // Match the coat's exact blend, including turns and transitions out of a run.
+ function attachment(dst,scripted,joint){
+  dst.copy(scripted)
+  if(amount>0){
+   local.multiplyMatrices(bones[joint].skin,anchor)
+   for(let k=0;k<16;k++)dst.elements[k]+=(local.elements[k]-dst.elements[k])*amount
+  }
+  return dst.elements
+ }
+ return {sample,apply,attachment,get full(){return amount===1}}
 }

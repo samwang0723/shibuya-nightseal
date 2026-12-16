@@ -34,7 +34,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
    o.vertices[2*i+5]=officer?1.09-front*(.32*brow+.34*jaw):type===1?1.05-.69*fringe:1.04
   }
  }
- const faceMesh=draws[1].o
+ const faceMesh=officer?null:draws[1].o
  const finish=officer||passenger?null:facialNormals(draws[1],rest)
  const bones=[hip,chest,head,...limbs.flatMap(l=>[l.arm,l.elbow,l.hand,l.thigh,l.shin,l.foot])]
  const transforms=bones.map((bone,i)=>({
@@ -47,7 +47,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
   speech=jaw;concern=brow;blink=lids
  }
  function suit(hair=0,tail=0,power=0,motion=null,rest=data.rest){
-  faceMesh.possession=power*(1-blink)
+  if(faceMesh)faceMesh.possession=power*(1-blink)
   for(let i=1;i<transforms.length;i++){
    const t=transforms[i]
    t.bone.updateMatrix()
@@ -81,7 +81,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
   update()
   finish?.(matrices[2])
  }
- return {perform,suit,face:faceMesh,draws}
+ return {perform,suit,face:faceMesh,draws,transforms}
 }
 // Long bangs lie across a low-poly forehead. The original scan has narrow
 // folded triangles where hair meets both cheeks. Fit continuous normals

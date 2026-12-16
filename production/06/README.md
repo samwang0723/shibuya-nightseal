@@ -1,6 +1,12 @@
 # 東京綜合病院
 
-[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=42)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=42)
+[第六章](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=43)　[分鏡與美術來源](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=43)
+
+## v43　屋頂與逃生梯
+
+上下機的腳步依兩層踏板與艙門門檻定位。小田跑向逃生門時按實際距離調整步幅，全身和近景共用 Rainbound 立體頭部。樓梯每段十階、轉角九步。玩家停下時，鏡頭留在原地，小田收完當前這一步。研究室手機版優先載入小田的臉，保留六張高解析材質的上限。
+
+分鏡以 `HD=1 python3 tools/hospital/shots.py` 在 3840 × 2160 的遊戲畫布拍攝。可指定 `5 exit,1.67 board,3.52` 或 `6 exit,1.55 descend,3.72,4 hLock,1`。
 
 第五章結尾的小田使用機艙座標，男主登機時他已在遠側座位。第六章開場接續同一排座位。兩次手部特寫使用小田的手部骨架，第一次把黑印藏進袖下，第二次讓黑印隨光退去。
 

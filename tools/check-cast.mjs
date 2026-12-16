@@ -18,7 +18,7 @@ try{
  'export const quality="auto",art={},tex=()=>1,portrait=2,glow=0,satsuki=3;\n'+slice('export function group','// Immutable')+
  'export function mesh(root,va,ia,tex=0,color=0xffffff,flags=0){return Object.assign(group(root),{vertices:new Float32Array(va),indices:ia,tex,color,flags,tex})}\n'+
  'const elements=ia=>new Uint32Array(ia);\n'+slice('export function indexedVariant','const mat=new Matrix4'))
- for(const f of ['sequence','score','locale','sound','infected','infected-motion','oda','oda-portrait','oda-motion','oda-hands','oda-pose','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
+ for(const f of ['sequence','score','locale','sound','infected','infected-motion','officer-fit','oda-stride','oda-ascent','oda','oda-portrait','oda-motion','oda-hands','oda-pose','grasp','cast-rig','patrol','witness','pendulum','encounter','path','crossing','yuta','garment','finish','surface-mesh','avenue-path'])put(f+'.js',src(f+'.js'))
  globalThis.fetch=async path=>new Response(readFileSync('docs/'+path.split('?')[0]))
  const load=name=>import(pathToFileURL(tmp+'/'+name+'.js'))
  put('arrival.js',"import {group} from './engine.js';export const seats=group()")
@@ -27,7 +27,14 @@ try{
  const mount=group(),pose=officer(mount)
  const hip=mount.children[0].children[0]
  const meshes=hip.children.filter(o=>o.vertices&&o.visible)
- assert.equal(meshes.length,4)
+ // The flat portrait batch is gone. Include the fitted Rainbound skull
+ // when measuring crown height and check it swaps with the full bust.
+ const headGroup=hip.getObjectByName('RainboundHead')
+ assert.equal(meshes.length,3)
+ assert(meshes.every(m=>m.tex!==2))
+ const fittedHead=headGroup.children.filter(o=>o.vertices)
+ assert(fittedHead.length>0&&fittedHead.every(m=>m.tex!==2))
+ const fullBody=[...meshes,...fittedHead]
  function checkSkin(surfaces,minY=-Infinity){
   let longest=0
   for(const o of surfaces){
@@ -115,6 +122,7 @@ try{
   officerBody.traverseVisible(o=>{if(o.indices?.length===30250*3)panels.push(o)})
   assert.equal(panels.length,near?2:0)
   assert(meshes.every(m=>m.visible!==near))
+  assert.equal(headGroup.visible,!near)
   const sleeve=hip.children.find(m=>m.vertices===meshes[0].vertices&&m!==meshes[0])
   assert(sleeve.indices.length>1000&&sleeve.normals===meshes[0].normals)
   assert.equal(sleeve.visible,call)
@@ -148,14 +156,14 @@ try{
  for(const [t,inside,s=0] of [[22.74,true],[25,true],[28.23,true],[33.5,true],[34.2,true],[-1,false,6],[-1,false,21],[-1,false,30],[1.41,false],[5.35,false],[7.88,false],[11.8,false]]){
   pose(t,Math.abs(t),t>26,inside?null:{s:s||32.75,guide:s+3.08,guideTime:s/3.6,age:10,pace:t<0?1:0,safe:false,fight:t})
   if(!meshes[0].visible){checkPortrait(true);continue}
-  const longest=checkSkin(meshes)
+  const longest=checkSkin(fullBody)
   console.log('Pose',t,s,Math.sqrt(longest).toFixed(3),'m')
   maxEdge=Math.max(maxEdge,Math.sqrt(longest))
  }
  // Evaluate both sets of skin weights, including the switch from locomotion
  // to planted feet, the threshold and pivot, and the reverse dialogue shot.
- put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot}')
- const {boardHero,heroRoot,opening,visitShrine}=await load('prologue')
+ put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot,actor as heroActor,vertices as bodyVertices,feet as boots}')
+ const {boardHero,heroRoot,heroActor,bodyVertices,boots,opening,visitShrine}=await load('prologue')
  const heroMeshes=heroRoot.children[0].children.filter(o=>o.vertices)
  assert(heroMeshes.length>=2)
  let boardEdge=0
@@ -172,7 +180,7 @@ try{
  // Check actual skinned boots against both treads and the cabin floor,
  // in each passenger's coordinate frame. Include a frame after each landing.
  const seatedTops=[]
- const {boardingPose,boardingBeats}=await load('sequence')
+ const {boardingPose,boardingBeats,steps,treadDepth,deck,leave}=await load('sequence')
  const point=new Vector3()
  for(const hero of [false,true]){
   const root=hero?heroRoot:hip.parent
@@ -184,7 +192,7 @@ try{
    root.updateMatrixWorld(true)
    let high=0
    const inverse=root.matrixWorld.clone().invert(),low=[Infinity,Infinity]
-   for(const o of hero?heroMeshes:meshes){
+   for(const o of hero?heroMeshes:fullBody){
     const local=inverse.clone().multiply(o.matrixWorld)
     for(let k=0;k<o.vertices.length;k+=6){
      point.fromArray(o.vertices,k).applyMatrix4(local)
@@ -201,6 +209,29 @@ try{
  }
  console.log('Seated crown heights including cap, metres',seatedTops)
  assert(Math.abs(seatedTops[0]-seatedTops[1])<.08)
+ // Test the deformed shoe vertices against real tread footprints. Include
+ // frames between planted poses and the entire handoff to the walking rig.
+ const platforms=steps.map(([x,y])=>[x-treadDepth/2,x+treadDepth/2,y])
+ platforms.push([-1.21,1.21,deck])
+ const world=heroRoot.matrix.clone()
+ for(const scene of ['board','exit','shrine']){
+  const board=scene==='board',fps=60
+  for(let frame=board?-27:0;frame<=(board?213:186);frame++){
+   const t=frame/fps,exit=board?null:leave(t,true,scene==='shrine')
+   boardHero(board?boardingBeats[1]+t:t,-8.4,.2,exit)
+   heroRoot.updateMatrix();heroActor.updateMatrix()
+   world.multiplyMatrices(heroRoot.matrix,heroActor.matrix)
+   for(const id of boots){
+    point.fromArray(bodyVertices,id*6).applyMatrix4(world)
+    if(Math.abs(point.z)>1)continue
+    for(const [x0,x1,height] of platforms){
+     if(point.x>=x0&&point.x<=x1&&point.y<height-.0001)
+      assert.fail(scene+' shoe clips at '+t+'s on level '+height)
+    }
+   }
+  }
+ }
+ console.log('Hero boot clearance passed on both treads and the cabin floor')
  function verifyCut(detail){
   const shown=[]
   heroRoot.traverseVisible(o=>{if(o.vertices&&o.indices.length>1000)shown.push(o)})

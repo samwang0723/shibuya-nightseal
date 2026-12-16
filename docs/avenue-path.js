@@ -68,14 +68,20 @@ export function partnerFrame(p,time){
  const rest=active||p.wave||p.master?0:ease((stop-along)/1.46)
  const run=rest*ease((along-base)/.86)
  const s=along-leadStart
- const x=1.97+.57*sin(s*.35+.2)*(1-ease((s-8)/5))+.57*ease((s-16)/5)-.61*ease((s-27)/3)
+ // Keep each planted foot on a straight line up the flight. Steer on the
+ // flats only, allowing half a metre before and after the outer risers.
+ const straight=start=>ease((along-start+1.7)/1.2)*ease((start+stairs*tread+1.7-along)/1.2)
+ const firstFlight=straight(flights[0]),secondFlight=straight(flights[1])
+ const steer=1-firstFlight-secondFlight
+ const free=1.97+.57*sin(s*.35+.2)*(1-ease((s-8)/5))+.57*ease((s-16)/5)-.61*ease((s-27)/3)
+ const x=free*steer+2.42*firstFlight+2.54*secondFlight
  const road=ease((along-finish)/12)
  const flank=p.fourth&&(wave||p.master)?1:ease((along-bendEnd)/9)*(1-ease((along-barricade-2.3)/7))
  const offset=(-.13+.24*sin(s*.53))*(1-flank)-1.78*flank
  const lane=x-1.11*turn+.32*fall-(p.safe&&!active?1.11*(1-ease((s-ambush-.43)/6)):0)
  const point=avenuePoint(along,(lane-2.01)*(1-road)+offset*road)
  const y=elevation(along),incline=elevation(along+.44)-elevation(along-.44)
- const angle=PI*.5+heading(along)-(wave?.244:0)+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-release+1.39)/1.37)):p.safe?0:.09*cos(s*.35)*run)
+ const angle=PI*.5+heading(along)-(wave?.244:0)+(active?(1.01*ease(t/.87)+2.32*turn)*(1-ease((t-release+1.39)/1.37)):p.safe?0:.09*cos(s*.35)*run*steer)
  const drive=run
  const lean=.046+(.236+.18*incline)*drive+.073*raise+.022*breath+.29*tired-.57*fall+.31*slump+.43*sin(PI*fall)
  return {...a,active,t,run,drive,breath,lean,along,localX:-point.z,lane:point.x,y,incline,angle}
@@ -114,7 +120,7 @@ export function flightClock(s){
  if(s<top)return 25+(s-flights[1])/(2*tread)
  return 34+(s-top)/1.075
 }
-function flightAnchor(i){
+export function flightAnchor(i){
  if(i<7)return i*first
  if(i<16)return flights[0]+(2*(i-7)+.5)*tread
  if(i<25)return landing+(i-16)*middle

@@ -1140,6 +1140,7 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.hospital('air');await ready(6);assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
  s.hospital('roof');await ready(6);assert(levels.has('hero')&&levels.has('officer')&&!levels.has('ronin')&&!levels.has('rainbound'))
  s.hospital('stair');await ready(6);assert(!levels.has('ronin'))
+ s.hospital('lab');await ready(6);assert(levels.has('officer')&&levels.has('rainbound'))
  s.hospital('dawn');await ready(6)
  assert.deepEqual(levels,new Set(['commuter','student','staff','paving','keyaki','bars']))
  for(const name of ['commuter','student','staff'])assert(requests.includes('./art/mobile/'+name+'.webp?v=41'))
@@ -1770,6 +1771,8 @@ test('hospital: both Meshy impact frames coincide with one damage event per swin
  }
 })
 
+import './tools/oda-ascent.test.mjs'
+import './tools/hospital/stair-gait.test.mjs'
 import {leave,flightSeconds,stairFrame,leadTime} from './docs/hospital/path.js'
 import {groupSize,formation,arrivalSeconds} from './docs/hospital/ward.js'
 
@@ -1779,6 +1782,24 @@ test('hospital: the four published repaints match the reviewed sources byte for 
   const file=readFileSync('docs/art/hospital/'+key+'.png')
   assert(file.equals(raw),key)
   assert.deepEqual([file.readUInt32BE(16),file.readUInt32BE(20)],key==='ink'?[1254,1254]:[1672,941])
+ }
+})
+test('hero transfers weight continuously through boarding and both helicopter exits',()=>{
+ for(const mode of ['board','hospital','ueno']){
+  const sample=t=>mode==='board'?boardingPose(boardingBeats[1]+t,true):leave(t,true,mode==='ueno')
+  let previous=sample(0)
+  for(let i=1;i<=360;i++){
+   const p=sample(i/120)
+   const height=p.y+p.hipHeight
+   assert(Math.abs(height-previous.y-previous.hipHeight)<.018,mode+' pelvis snap at '+i)
+   for(const f of p.feet)assert(Number.isFinite(f.ankle+f.up+f.toe))
+   previous=p
+  }
+  if(mode==='ueno'){
+   assert.equal(sample(0).sit,1)
+   assert.equal(sample(5.43).y,0)
+   assert(Math.abs(sample(5.43).x+5.02)<1e-6)
+  }
  }
 })
 test('hospital: both passengers face their direction of travel and reach each tread on exit',()=>{

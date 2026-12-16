@@ -1,10 +1,10 @@
 import {cam,dims,project,paint,ctx,present,materials,light,flat,glow,main,PI,smooth,rnd,clamp,lerp} from '../engine.js?v=27'
-import {monk} from './abbot.js?v=32'
+import {monk,approachMonk} from './abbot.js?v=43'
 import {shrine,recoil} from './shrine.js?v=27'
 import {gesture,cast,impact,summon} from './hands.js?v=37'
 import {airframe} from '../bluebird.js?v=27'
 import {passenger,visitShrine,boardHero} from '../prologue.js?v=31'
-import {doorTravel,heroMetres} from '../sequence.js?v=31'
+import {doorTravel,heroMetres,boardCut,leave} from '../sequence.js?v=31'
 import {lines} from './lines.js?v=31'
 const {sin,cos,atan2,hypot,exp}=Math
 import {officer} from '../oda.js?v=33'
@@ -30,7 +30,7 @@ function flight(key,t,time){
  const x=X-d*2.6-u*6,z=Z+2.18*d-4*u
  hull.position.set(x,lift,z)
  hull.rotation.set(.053*u,PI/2+(arrival?.53*smooth((6.48-t)/2.25):0)-.59*u,.06*d-.12*u,'YXZ')
- const s=arrival?t-3.71:board?t+2.83:away?12:4
+ const s=arrival?t-3.71:board?t+boardCut:away?12:4
  door.position.z=doorTravel(s)
  lamp.opacity=.21+.18*door.position.z/2.34
  search.opacity=.86+.076*sin(time*17)
@@ -41,8 +41,14 @@ function flight(key,t,time){
  pool.scale.setScalar(1+lift*.135)
  contacts.forEach((o,j)=>o.opacity=board||away?smooth((s-(j<2?6.64:8.14))/.61):0)
  // The officer stays in the far seat while the hero visits the abbot.
- oda(0,time,false,{local:true,portrait:away&&t<1.96,escape:12+time%2,guideTime:0,lift:0,fight:-1})
+ oda(0,time,false,{local:true,portrait:away&&t<1.96,escape:12+.5*sin(time*1.64),guideTime:0,lift:0,fight:-1})
  contacts[0].opacity=contacts[1].opacity=1
+ if(arrival||key==='exit'){
+  // Stay in the aircraft coordinate system until both boots are on the path.
+  const exit=leave(key==='exit'?t:0,true,true)
+  passenger(hull,key==='exit'?t:0,exit)
+  contacts[2].opacity=contacts[3].opacity=1-smooth(t/.57)*Number(key==='exit')
+ }
  if(board||away)passenger(hull,Math.min(10.52,s),null,away&&t<1.96?time:null)
  if(arrival){
   shot(-4.33+t*.32,1.62-.044*t,27.75-.205*t,-7.36,3.61+d*4.53,3,1.32*Math.min(1,dims.aspect/1.96))
@@ -132,16 +138,15 @@ export function film(key,t,time,q){
  switch(key){
  case 'end':shot(-1.54,1.51,15,0,3.88,0,1.27);break
  case 'exit':{
-  // Cut on the door slide to the passenger leaving the rotor wash.
-  const k=t/3.55
-  visitShrine(X+3.66*k,Z+2.86+2.16*k,PI*.33,t*.91,true,0,heroMetres)
-  shot(X+4.65+1.34*k,1.52+pan,Z+9.33+1.01*k,X+.88+2.22*k,1.76-.58*k,Z+3.25+1.7*k,1.18+.19*k)
+  const k=smooth(t/5.43),down=smooth((t-.72)/1.91)
+  shot(X+3.12+3.64*k,1.65+pan-.31*down,Z+5.81+3.45*k,
+   X+.12+3.18*k,2.09-1.12*down,Z+1.01+2.54*down+1.18*k,1.22)
   break
  }
  case 'walk':{
-  const k=smooth(t/4.72)
-  visitShrine(-3.54*(1-k),9.24-4.65*k,PI-.56,t,true,0,heroMetres)
-  monk(0,t%1.033,0,1.77+.75*k,0,key)
+  const k=smooth(t/4.71)
+  visitShrine(-3.54*(1-k),9.24-4.65*k,PI-atan2(3.54,4.65),t,{distance:hypot(3.54,4.65)*k},0,heroMetres)
+  approachMonk(t,key)
   shot(-4.37+1.1*k,1.22+pan,13.6-k*3.87,-.52+.22*k,3.83-1.92*k,1.07,1.09)
   break
  }

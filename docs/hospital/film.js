@@ -3,7 +3,7 @@ import {flat,light,glow,main,view,group,Vector3,cam,dims,paint,ctx,present,mater
 import {officer} from '../oda.js?v=36'
 import {airframe} from '../bluebird.js?v=36'
 import {passenger,boardHero,visitShrine} from '../prologue.js?v=36'
-import {heroMetres,doorTravel} from '../sequence.js?v=31'
+import {heroMetres,boardCut,doorTravel} from '../sequence.js?v=31'
 import {survivors} from './survivors.js?v=41'
 import {phone} from '../phone.js?v=27'
 import {incident} from '../incident.js?v=27'
@@ -16,6 +16,7 @@ import {detail} from './sleeve.js?v=36'
 import {roof,lab,stair,town,cargo,restY,signal,hatch,push,reds} from './scenery.js?v=36'
 import {spray} from './rain.js?v=36'
 import {leave,stairFrame,stairsPoint,flightSeconds,leadTime} from './path.js?v=36'
+import {stairPose} from './stair-gait.js?v=43'
 import {formation,groupSize,arrivalSeconds} from './ward.js?v=36'
 import {zone} from './chapter.js?v=36'
 import {patient as king} from './patient.js?v=35'
@@ -51,7 +52,9 @@ function pilot(t,time,call=0,exit=null,close=false){
  seat.visible=true
  oda(0,time,false,{local:true,portrait:close,escape:t,guideTime:time,lift:0,fight:-1,call,exit:exit===null?null:leave(exit,false)})
  passenger(hull,exit??t,exit===null?null:leave(exit,true),close?time:null)
- contacts.forEach((o,i)=>o.opacity=smooth((t-(i<2?6.64:8.14))/.61))
+ contacts.forEach((o,i)=>{
+  o.opacity=exit==null?smooth((t-(i<2?6.64:8.14))/.61):1-smooth((exit-(i<2?1.02:0))/.57)
+ })
 }
 function standing(time,x,z,yaw=PI,options={}){
  if(seat.parent!==main)main.add(seat)
@@ -70,7 +73,7 @@ function flight(key,t,time,onRoof){
  shadow.position.y=.019-y;shadow.opacity=onRoof?.94/(1+y*.35):0
  beacon.opacity=.18+max(0,sin(7.4*time))**16
  const board=key==='board',out=key==='exit',walk=['sprint','return'].includes(key)
- const s=out?9.34:board?2.64+t:walk?4:key==='landing'?12-2.58*smooth((t-4.53)/1.22):12
+ const s=out?9.34:board?boardCut+t:walk?4:key==='landing'?12-2.58*smooth((t-4.53)/1.22):12
  door.position.z=doorTravel(s);lamp.opacity=.21+.22*door.position.z/2.34
  if(!walk){
   const call=key==='ring'?smooth((t-.16)/1.28):key==='hHide'?1-smooth(t/1.14):['hPick','hCall','hRoute','mark','hAsk'].includes(key)?1:0
@@ -94,17 +97,25 @@ function flight(key,t,time,onRoof){
  }else if(key==='landing'){
   shot(10.62-.71*t,2.38-.17*t,-7.12,-2,2.44+y*.88,3,1.12)
  }else if(out){
-  shot(4.94+.18*t,1.75-.046*t,-2.36-1.28*t,-1.84,1.79-.204*t,2.51-1.17*t,1.32)
+  shot(3.18+.37*t,1.75-.046*t,-.54-1.27*t,-1.88,1.97-.95*smooth((t-.67)/1.99),2.54-1.14*t,1.44)
  }else if(board){
-  shot(6.28-.38*t,1.38+.07*t,-4.12-.26*t,-1.97,1.49,1.25-(4-f*4)*.63,1.17)
+  shot(4.45-.34*t,1.37+.09*t,-3.64-.49*t,-1.52,1.08+1.03*smooth((t-2.8)/1.76),-4.82+6.82*smooth(t/4.79),1.38)
  }else if(walk){
   const back=key==='return',p=clamp(t/4.56),v=back?1-p:p
   hatch(back?1-smooth(p*3):smooth((p-.77)/.18))
-  const ax=lerp(-2.12,2.79,v),az=lerp(-4.14,-12.18,v),bx=lerp(-.58,3.88,v),bz=lerp(-2.96,-12.61,v)
-  const yaw=(back?0:PI)-.49
+  // Match the foot of the stairs on the outbound cut, and the actors'
+  // separate approach lanes on the return. Ease into the door direction.
+  const route=(x,z,endX,endZ)=>{
+   const dx=endX-x,dz=endZ-z
+   if(!back)return [lerp(x,endX,p),lerp(z,endZ,p),PI-atan2(dx,-dz),hypot(dx,dz)*p]
+   const bend=p*p*(1-p)
+   return [endX-dx*(p+bend),endZ-dz*p,atan2(-dx*(1+2*p-3*p*p),-dz),hypot(dx*(p+bend),dz*p)]
+  }
+  const [ax,az,facing,heroDistance]=route(back?-2.2:-2.12,back?-5.4:-4.14,2.79,-12.18)
+  const [bx,bz,yaw,runDistance]=route(back?-.42:-.58,back?-3.06:-2.96,3.88,-12.61)
   contact(ax,.028,az);contact(bx,.028,bz)
-  visitShrine(ax,az,yaw,t*1.44,true,0,heroMetres)
-  standing(time,bx,bz,yaw,{stride:1})
+  visitShrine(ax,az,facing,t,{distance:heroDistance},0,heroMetres)
+  standing(time,bx,bz,yaw,{stride:1,runDistance})
   if(back)shot(ax-1.65,1.32+.03*sin(t*11),az+4.44,ax+.66,1.55,az,1.06)
   else shot(1.72+1.81*v,1.52+.035*sin(t*11),.88-8.22*v,.34+2.95*v,1.84,-11.94,1.14)
  }else shot(-13.5,1.24+.25*t,-8.72,-1,2+y,3,1.08)
@@ -115,10 +126,9 @@ function actor(e,x,y,z,yaw,time,walk,dead=0,hurt=0){
 }
 function descent(key,t,time,i,c){
  const leadIn=key==='lead',moving=leadIn||key==='descend',assist=key==='cover',entry=key==='hDown'
- const {camera:F,lead,heading:r,phase}=stairFrame(i,leadIn?t-leadTime:moving?t:entry||key==='torch'?-leadTime:0)
- const jitter=moving?(c.gait??1)*sin(phase*PI/.42):0
+ const {camera:F,lead,heading:r,pitch,phase,guide}=stairFrame(i,leadIn?t-leadTime:moving?t:entry||key==='torch'?-leadTime:0,c.stepAhead)
+ const jitter=moving?(c.gait??1)*sin(phase*PI):0
  const X=F.x+.021*jitter,Y=F.y+1.59+.021*Math.abs(jitter),Z=F.z
- const pitch=.25+.58*(F.y-lead.y)
  shot(X,Y,Z,X-sin(r),Y-pitch,Z-cos(r),1.02,.008*jitter)
  const ride=incident(entry?8.32:key==='torch'?8.32+t:12+time)
  Object.assign(ride,{red: .58+.07*sin(time*3),light:.57,aimX:0,aimY:-.033,travelLight:0,stride:jitter})
@@ -126,8 +136,9 @@ function descent(key,t,time,i,c){
  ride.beam=(key==='torch'?ride.beam:.75)*ride.raise
  // Only the red emergency lighting and a soft ambient fill remain in combat.
  ride.light+=.10*(1-ride.raise)
- standing(time,lead.x,lead.z,lead.angle+PI-.27,{y:lead.y-.061,guard:true,watch:1,
-  stride:moving?(c.gait??1)*clamp(min(t,(leadIn?leadTime:flightSeconds(i))-t)*5):0,phase,slope:lead.slope,
+ const stride=moving?(c.gait??1)*clamp(min(t,(leadIn?leadTime:flightSeconds(i))-t)*5):0
+ standing(time,lead.x,lead.z,lead.angle+PI,{y:lead.y,guard:true,watch:1,
+  stride,stairPose:stairPose(guide,stride),
   assist:assist?exp(-((t-.84)**2)*92):0})
  if(assist||key==='stairs'){
   const u=stairsPoint(i,3.83-1.39*(assist?clamp(t*.53):c.progress||0),.32)

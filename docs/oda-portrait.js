@@ -1,3 +1,5 @@
+import {Matrix4} from './lib/three.core.min.js'
+import {officerHead} from './officer-fit.js?v=43'
 import {Vector3,group,tex,art,smooth,indexedVariant} from './engine.js?v=27'
 import {SKIN} from './finish.js?v=27'
 import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
@@ -44,7 +46,36 @@ function phoneSleeve({o,map},data){
  return sleeve
 }
 
-export function uniform(chest,head,phoneArm,draws,data){
+const skull=officerHead(scan)
+function fittedHead(hip,actor,clip){
+ const root=group(hip)
+ root.name="RainboundHead"
+ const {vertices,draws,update}=buildSurface(root,skull,atlas,[128|SKIN|32768])
+ for(const {o} of draws){o.radius=1.08;o.gain=.89}
+ const neck=new Matrix4(),face=new Matrix4()
+ return (show,speech,blink,concern)=>{
+  root.visible=show
+  if(!show)return
+  // Sample the actual GLB neck and head, even when the running clip
+  // bypasses the dialogue rig entirely. Both transforms are hip-local.
+  const a=clip.attachment(neck,actor.transforms[1].pose,4)
+  const b=clip.attachment(face,actor.transforms[2].pose,5)
+  for(let i=0,j=0,k=0;i<skull.count;i++,j+=3,k+=6){
+   const h=skull.source[i]*5,w=weights[h],jaw=weights[h+1]*speech
+   const x=skull.rest[j],y=skull.rest[j+1]-jaw-weights[h+2]*blink+weights[h+3]*concern
+   const z=skull.rest[j+2]-.24*jaw
+   for(let d=0;d<3;d++){
+    const n=a[d]*x+a[d+4]*y+a[d+8]*z+a[d+12]
+    const f=b[d]*x+b[d+4]*y+b[d+8]*z+b[d+12]
+    vertices[k+d]=n+w*(f-n)
+   }
+  }
+  update()
+ }
+}
+export function uniform(chest,head,phoneArm,actor,data,clip){
+ const {draws}=actor
+ const wear=fittedHead(chest.parent,actor,clip)
  const portrait=group(chest)
  const {vertices,draws:panels,update}=buildSurface(portrait,scan,atlas,[128|SKIN|32768])
  for(const {o} of panels){o.gain=.89;o.radius=1.08}
@@ -52,11 +83,12 @@ export function uniform(chest,head,phoneArm,draws,data){
  const sleeve=phoneSleeve(draws[0],data)
  const elbow=new Vector3()
  return (active,calling,speech,blink,concern)=>{
+  anchor=head
+  wear(!active,speech,blink,concern)
   portrait.visible=active
   sleeve.visible=active&&calling
   for(const {o} of draws)o.visible=!active
   if(!active)return
-  anchor=head
   head.updateMatrix()
   const m=head.matrix.elements,r=scan.rest
   if(calling)elbow.copy(phoneArm.elbow.position).applyQuaternion(phoneArm.arm.quaternion).add(phoneArm.arm.position)

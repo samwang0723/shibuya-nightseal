@@ -13,7 +13,7 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
-url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=42'
+url='http://127.0.0.1:'+str(server.server_port)+'/?chapter=5&v=43'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage'])
     page=browser.new_page(viewport=dict(width=844,height=390),is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)')
@@ -59,7 +59,7 @@ window.goldenPalms=()=>apparition.visible?apparition.children.map(o=>view.visibl
     tap('#land')
     step(3.58);snap('approach')
     step(4.28)
-    for t in [4,5]:
+    for t in [5.5,5]:
         step(t,False)
     step(3.44);snap('listen')
     tap('#pause')

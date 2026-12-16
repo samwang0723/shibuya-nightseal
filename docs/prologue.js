@@ -64,9 +64,9 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
  for(const {o} of draws)o.visible=!detail
  const stop=3.55,dt=max(0,min(.64,time-stop))
  const path=pose?time:min(time,stop)+dt*(1-dt/1.28)
- const phase=((path*28.6+4)%(frames-1)),a=phase%1
- const turn=smooth((time-3.31)/1.33)
- const listen=smooth((time-5.1)/.72)
+ const phase=(pose?boardingFrame(pose):visit?.walkFrame??(path*28.6+4))%(frames-1),a=phase%1
+ const turn=pose?0:smooth((time-3.31)/1.33)
+ const listen=pose?0:smooth((time-5.1)/.72)
  for(let i=0;i<n;i++){
   const p=(n*(1+Math.floor(phase))+i)*7,r=p+n*7
   const b=bones[i]
@@ -91,7 +91,6 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
   }
   for(const bone of bones)bone.deform.multiplyMatrices(bone.world,bone.inverse)
  }
- const incline=pose?.incline??0,cs=cos(incline),sn=sin(incline)
  let lowest=Infinity
  if(pose&&pose.blend){
   if(pose.blend<1)for(const bone of bones)bone.original.copy(bone.deform)
@@ -118,14 +117,15 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
    Y-=100*total*blink*delta*.87*smooth((.019-Math.abs(Math.abs(x+.009)-.029))/.008)*smooth((.012-Math.abs(delta))/.005)
   }
   vertices[k]=X/(total*100);vertices[k+1]=Y/(total*100);vertices[k+2]=Z/(total*100)
-  lowest=min(lowest,cs*vertices[k+1]-sn*vertices[k+2])
+  lowest=min(lowest,vertices[k+1])
  }
  if(detail)portraitPose(closeTime??time,!!pose)
  else update()
  actor.position.y=(.009-lowest)*(1-(pose?.blend??0))
  if(visit)return
  if(pose){
-  if(pose.s<0)actor.position.y=max(actor.position.y,.003-lowest)/cs
+  // A boot remains grounded during both handoffs to the walking clip.
+  if(pose.blend<1)actor.position.y=(.004-lowest-pose.y/heroMetres)*smooth((1-pose.blend)/.08)
   return
  }
  root.position.set(.46-.113*path,0,5.16-path*1.31)
@@ -160,48 +160,91 @@ function turnBone(i,axis,amount){
   if(k===i)bones[j].world.premultiply(pivot)
  }
 }
-function climb({s,blend,sit,hipHeight,turn,duck,lean,feet}){
- if(!blend)return
- const twist=sin(PI*turn),breath=.011*sin(5.7*s)*sit
+// The walk advances 1.574 m per loop. At these mid-stance frames the
+// planted shoe is directly beneath the hip. Match that point to each path.
+const walkStride=1.574
+function boardingFrame(pose){
+ const cycle=frames-1
+ const phase=pose.exiting?15.5+cycle*(pose.groundDistance+.05)/(walkStride*heroMetres):
+  30.4+cycle*(pose.x+2.97)/(walkStride*heroMetres)
+ return (phase%cycle+cycle)%cycle
+}
+const hipPoint=new Vector3(),kneePoint=new Vector3(),footPoint=new Vector3()
+function placeJoint(i,point,orientation){
+ const bind=joints[i],mat=bones[i].deform
+ mat.compose(a.copy(point).multiplyScalar(100),orientation,one)
+ mat.multiply(move.makeTranslation(-100*bind.x,-100*bind.y,-100*bind.z))
+ mat.scale(scale.setScalar(100))
+}
+function placeLink(i,source,target){
+ const rest=a.subVectors(joints[i+1],joints[i]).normalize()
+ const direction=b.subVectors(target,source).normalize()
+ placeJoint(i,source,from.setFromUnitVectors(rest,direction))
+}
+function plantLeg(i,h,foot){
+ const thigh=joints[i],knee=joints[i+1],ankle=joints[i+2]
+ const l=thigh.distanceTo(knee),m=knee.distanceTo(ankle)
+ const x=ankle.x+(foot.lateral??0)/heroMetres
+ // Offset from ankle to the lowest toe vertices of each exported shoe.
+ // Rotating about the ankle changes the required height even on a flat tread.
+ const sole=i===16?.187:.189,toe=i===16?.132:.107
+ const y=foot.up/heroMetres+.004+sole*cos(foot.toe)+toe*sin(foot.toe),z=foot.ankle/heroMetres
+ // Tilt the knee plane toward the planted ankle as the pelvis pivots.
+ const dx=x-thigh.x,dy=h-y,drop=Math.hypot(dx,dy)||1e-6
+ const [angle]=bendLeg(z,drop,foot.toe,l,m)
+ const along=l*cos(angle)/drop
+ hipPoint.set(thigh.x,h,0)
+ kneePoint.set(thigh.x+along*dx,h-along*dy,-l*sin(angle))
+ footPoint.set(x,y,z)
+ placeLink(i,hipPoint,kneePoint)
+ placeLink(i+1,kneePoint,footPoint)
+ placeJoint(i+2,footPoint,from.setFromEuler(look.set(foot.toe,foot.yaw??0,0,'YXZ')))
+ bones[i+3].deform.copy(bones[i+2].deform)
+}
+function climb({s,blend,sit,hipHeight,turn,duck,lean,feet,exiting}){
+ // Use a relaxed passing pose for the torso. Do not keep cycling the
+ // walking arms while the legs are planted on a tread or inside the cabin.
+ for(let i=0;i<16;i++){
+  const k=(14*n+i)*7,bone=bones[i]
+  bone.world.compose(pos.fromArray(motion,k),q.fromArray(motion,k+3),one)
+  if(parents[i]>=0)bone.world.premultiply(bones[parents[i]].world)
+ }
+ const twist=sin(PI*turn),breath=.008*sin(5.7*s)*sit
  const drop=.748-hipHeight/heroMetres
  const base=a.setFromMatrixPosition(bones[0].world)
- move.makeTranslation(-base.x,(105-drop*100+breath*100)-base.y, -base.z)
- for(const bone of bones)bone.world.premultiply(move)
+ move.makeTranslation(-base.x,(105-drop*100+breath*100)-base.y,-base.z)
+ for(let i=0;i<16;i++)bones[i].world.premultiply(move)
+ const swing=.53*Math.tanh((feet[1].ahead-feet[0].ahead)*1.72)*(1-sit)
  turnBone(1,'x',lean-.045+breath*1.8)
- turnBone(3,'y',.28*twist-.27*sit)
+ turnBone(3,'y',.28*twist-.27*sit+.2*swing)
  turnBone(head,'x',-.42*lean+.06*duck)
- turnBone(head,'y',.44*twist-.46*sit)
+ turnBone(head,'y',.44*twist-.46*sit-.2*swing)
  for(const side of [-1,1]){
   const arm=side>0?9:13
   const reach=side>0?duck:0
-  turnBone(arm,'x',-.36*reach-(side<0?.22:.43)*sit+.29*side*sin(s*6.3)*duck)
-  turnBone(arm+1,'x',-.54*reach-(side<0?.72:1.05)*sit)
+  turnBone(arm,'x',side*swing*(1-.52*reach)-.36*reach-(side<0?.22:.43)*sit)
+  turnBone(arm+1,'x',-.54*reach-.22*Math.abs(swing)-(side<0?.72:1.05)*sit)
   turnBone(arm,'y',-side*(side<0?.56:.4)*sit)
-  const i=side>0?16:20,foot=feet[+(side>0)]
-  const thigh=joints[i],knee=joints[i+1],ankle=joints[i+2]
-  const l=Math.hypot(knee.y-thigh.y,knee.z-thigh.z),m=Math.hypot(ankle.y-knee.y,ankle.z-knee.z)
-  const h=thigh.y-drop+breath
-  const [u,v]=bendLeg(foot.ankle/heroMetres,h-.194-foot.up/heroMetres,foot.toe,l,m)
-  // Correct the GLB's slightly flexed bind angles before solving the chain.
-  let y=h,z=0
-  for(let j=0;j<3;j++){
-   const point=joints[i+j],next=joints[i+j+1]
-   const angle=j===2?foot.toe:(j?u+v:u)+Math.atan2(next.z-point.z,point.y-next.y)
-   const mat=bones[i+j].deform
-   mat.makeTranslation(100*point.x,100*y,100*z).multiply(pitch.makeRotationX(angle))
-   mat.multiply(move.makeTranslation(-100*point.x,-100*point.y,-100*point.z))
-   mat.scale(scale.setScalar(100))
-   if(j===2)bones[i+3].deform.copy(mat)
-   else {y-=cos(j?u+v:u)*(j?m:l);z-=sin(j?u+v:u)*(j?m:l)}
-  }
+  const i=side>0?16:20
+  plantLeg(i,joints[i].y-drop+breath,feet[+(side>0)])
  }
+ // The last short approach step lands before the torso finishes its
+ // transition. Lock that ankle first, then complete the weight transfer.
+ const plant=exiting?blend:smooth((s+.43)/.23)
  for(let i=0;i<n;i++){
   const bone=bones[i]
   if(i<16)bone.deform.multiplyMatrices(bone.world,bone.inverse)
   if(blend<1){
+   // Interpolate anatomical pivot positions. Matrix translations alone
+   // would rotate the boots about the model origin during the handoff.
    bone.deform.decompose(b,to,scale)
    bone.original.decompose(a,from,scale)
-   bone.deform.compose(a.lerp(b,blend),from.slerp(to,blend),scale)
+   const p=joints[i]
+   a.copy(p).applyMatrix4(bone.original)
+   b.copy(p).applyMatrix4(bone.deform)
+   const weight=i===17?(blend+plant)/2:i===18||i===19?plant:blend
+   bone.deform.compose(a.lerp(b,weight),from.slerp(to,weight),scale)
+   bone.deform.multiply(move.makeTranslation(-p.x,-p.y,-p.z))
   }
  }
 }
@@ -209,12 +252,11 @@ for(const bone of bones)bone.original=new Matrix4()
 export function boardHero(t,x,z,exit,closeTime=null){
  if(t==null){root.visible=false;return}
  const pose=exit||boardingPose(t,true)
- const {s,run,blend,heading}=pose
- pose.incline=.125*smooth(run*6)*(1-blend)
- opening(true,exit?t*1.43:(4*(frames-1)+1-4)/28.6*run,offset,pose,null,closeTime)
+ const {s,heading}=pose
+ opening(true,t,offset,pose,null,closeTime)
  root.position.set(x+8.4+pose.x,pose.y,z-.2+pose.z)
- root.rotation.set(pose.incline,PI/2+heading-.12*smooth((t-cabin)/.93),0,'YXZ')
- shade.visible=s<.02
+ root.rotation.set(0,PI/2+heading-.12*smooth((t-cabin)/.93),0,'YXZ')
+ shade.visible=pose.exiting?s>1.38:s<.02
 }
 
 export function passenger(parent,t,exit,closeTime=null){
@@ -223,7 +265,11 @@ export function passenger(parent,t,exit,closeTime=null){
 }
 export function visitShrine(x,z,angle,t,walk=false,nod=0,metres=1,push=0,portrait=false){
  if(root.parent!==main)main.add(root)
- opening(true,walk?t%3.5:5.6+.26*Math.sin(t*1.5),null,null,{t,nod,push},portrait?t:null)
+ // The hero's exported walk covers 1.574 m per cycle before scene scaling.
+ // Frame 8 is double support. Only the actual loop may wrap, even when
+ // a tracking shot lasts longer than the original prologue entrance.
+ const walkFrame=walk?(walk.distance==null?t*28.6+4:8+(frames-1)*walk.distance/(walkStride*metres)):undefined
+ opening(true,walk?0:5.6+.26*Math.sin(t*1.5),null,null,{t,nod,push,walkFrame},portrait?t:null)
  root.scale.setScalar(metres)
  root.position.set(x,0,z)
  root.rotation.set(0,angle,0)

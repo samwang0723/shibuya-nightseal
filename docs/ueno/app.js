@@ -1,3 +1,4 @@
+import {cabinSteps} from '../sequence.js?v=31'
 import {shrineMusic} from '../score.js?v=31'
 import {film,interior} from './film.js?v=37'
 import {impact} from './hands.js?v=37'
@@ -47,7 +48,7 @@ soundIcon()
 $('music').value=100*levels.music
 $('effects').value=100*levels.effects
 const sequence=['title','arrive','exit','walk','uKnock','uWhich','uVoice','uMine','uScar','uFind','uGate','gate','uWord','uBind','trial','uPulse','uSound','uPalm','trial','uName','uReturn','bow','uCall','uReply','board','depart','end']
-const timings={title:Infinity,arrive:7.74,exit:3.55,walk:4.71,gate:4.49,trial:Infinity,cast:2.15,bow:4.52,board:7.94,depart:7.73,end:Infinity}
+const timings={title:Infinity,arrive:7.74,exit:5.43,walk:4.71,gate:4.49,trial:Infinity,cast:2.15,bow:4.52,board:7.94,depart:7.73,end:Infinity}
 let index=0,key='title',elapsed=0,clock=0,prev=0,lastDraw=0,lastRevision=-1
 let round=0,questions=lessons(),wrong=new Set(),dirty=true
 const question=()=>questions[round]
@@ -142,7 +143,7 @@ function start(){
  round=0;questions=lessons();clock=0
  enter(1)
 }
-$('hospital').onclick=()=>location.assign('./?chapter=6&v=42')
+$('hospital').onclick=()=>location.assign('./?chapter=6&v=43')
 $('land').onclick=$('replay').onclick=start
 $('home').onclick=()=>location.assign('./?v=32')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
@@ -213,7 +214,7 @@ function tick(dt){
  }
  if(['arrive','board','exit','depart'].includes(key)&&beat(.14))cue('rotor',key==='depart'?4+elapsed*4:4)
  if(key==='board'&&crossing(6.51))cue('slide')
- if(['walk','board','exit'].includes(key)&&beat(.472)&&(key!=='board'||elapsed<4.43))cue('step')
+ if((key==='walk'&&beat(.472))||cabinSteps(key,old,elapsed,true))cue('step')
  if(key==='uKnock'&&crossing(lines.uKnock.duration-.43))cue('knock')
  if(key==='uWhich'&&crossing(1.46))cue('pulse')
  if(key==='uPulse'&&crossing(1.64))cue('knock')

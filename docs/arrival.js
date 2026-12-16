@@ -1,7 +1,7 @@
 // Omotesando is in the same moving track frame as the cab. X follows the
 // line. Z measures distance from the platform edge, toward the tiled wall.
 import {PI,group,mesh,xy,box,flat,rod,light,glow} from './engine.js?v=27'
-import {stairs,tread,flights,top,riser} from './avenue-path.js?v=31'
+import {stairs,tread,flights,top} from './avenue-path.js?v=31'
 import {officer,atlas} from './oda.js?v=32'
 import {spacing} from './crossing.js?v=27'
 import {grid,CLOTH} from './finish.js?v=27'
@@ -125,12 +125,9 @@ export function omote(parent,tile){
   if(!visible)return
   pos.y-=walkway.position.y
   shade.position.copy(pos)
-  const start=flights.find(d=>pos.x>d&&pos.x<d+stairs*tread)
-  if(start!==undefined){
-   shade.position.y+=riser*(Math.ceil((pos.x-start)/tread)-(pos.x-start)/tread)
-  }
+  // The ascent animator attaches separate shadows to the supporting boots.
+  if(flights.some(d=>pos.x>d&&pos.x<d+stairs*tread)){shade.visible=false;return}
   shade.position.y+=pos.x>top?.061:.021
-  shade.scale.x=start===undefined?1:.28
  }
  return ride=>{
   hall.visible=!!ride?.platform

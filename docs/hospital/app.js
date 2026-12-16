@@ -1,9 +1,11 @@
+import {cabinSteps} from '../sequence.js?v=31'
 import {hospitalMusic} from '../score.js?v=33'
 import {film} from './film.js?v=37'
 import {lines} from './lines.js?v=33'
 import {tr} from './copy.js?v=36'
 import {route,zone,wave,targetCount,isBattle,needs,valid,puzzle,confirm,attackPose,strike,swings} from './chapter.js?v=36'
 import {groupSize} from './ward.js?v=36'
+import {stepSeconds,settleStep} from './path.js?v=36'
 import {spells as classic} from '../combat.js?v=27'
 import {impact} from '../ueno/hands.js?v=37'
 import {t,languages,localize,language} from '../locale.js?v=32'
@@ -27,7 +29,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=42'
+$('settings').querySelector('[data-msg=photoCredits]').href='./hospital/credits.html?v=43'
 $('reset').hidden=false
 $('quality').value=quality
 const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
@@ -172,6 +174,7 @@ function enter(n){
  if(key==='hDown'||(key==='stairs'&&!act().i&&(!round||!round.life))){round=wave('stairs');spell=0}
  if(key==='lab'&&!act().i||key==='king')round=wave(key)
  if(key==='king')spell=needs(round)
+ stepAhead=0
  if(!walking())gait=0
  if(!inStairs())release()
  const track=hospitalMusic(key==='rush'?'lab':key)
@@ -250,7 +253,7 @@ $('closeLang').onclick=()=>$('languages').close()
 addEventListener('resize',()=>{resize();pauseChange()})
 document.addEventListener('visibilitychange',pauseChange)
 const keys=new Set(),stick=$('stick'),knob=stick.firstElementChild
-let pointer=null,axis=0,gait=0
+let pointer=null,axis=0,gait=0,stepAhead=0
 function release(){
  keys.clear();pointer=null;axis=0
  knob.style.transform=''
@@ -315,6 +318,7 @@ function tick(dt){
  const old=elapsed
  if(walking()){
   const speed=pace()
+  stepAhead=settleStep(elapsed,stepAhead,dt,speed)
   gait+=(Math.min(1,speed*2)-gait)*Math.min(1,dt*11)
   $('walkHint').hidden=speed>0
   if(!speed)return
@@ -342,13 +346,14 @@ function tick(dt){
   return
  }
  if((zone(key)==='roof'||key==='mist')&&beat(.156))cue('rotor',key==='mist'?12:6)
- if(['sprint','return','board','exit','lead','descend','collect'].includes(key)&&beat(walking()?.234:.32))cue('step')
+ if((walking()&&beat(stepSeconds))||(['sprint','return','collect'].includes(key)&&beat(.38))||
+    cabinSteps(key,old,elapsed))cue('step')
  if(key==='mark'&&crossing(1.72))cue('cloth')
  if(key==='torch'&&crossing(1.6))cue('torch')
  if(key==='landing'&&crossing(4.76))cue('thud')
  if(key==='cover'&&crossing(.84))cue('hit',1)
  if(key==='cover'&&crossing(1.22))cue('thud')
- if((key==='breach'&&crossing(.48))||(key==='sprint'&&crossing(3.67))||(key==='board'&&crossing(6.72)))cue('slide')
+ if((key==='breach'&&crossing(.48))||(key==='sprint'&&crossing(3.67))||(key==='board'&&crossing(6.51)))cue('slide')
  if(key==='collect'&&crossing(4.03))cue('gate')
  if(key==='cure'&&crossing(1.6))cue('chill')
  if(elapsed>=act().seconds){
@@ -372,7 +377,7 @@ function frame(now){
    }
   }
   dirty=false;lastRevision=materials.revision
-  film(key,elapsed,clock,act().i,casting||{recovering,gait,spell,sinceEntry,lost,done:isBattle(key)?round.done:0,hurt,progress:isBattle(key)?progress():0})
+  film(key,elapsed,clock,act().i,casting||{recovering,gait,stepAhead,spell,sinceEntry,lost,done:isBattle(key)?round.done:0,hurt,progress:isBattle(key)?progress():0})
  }
  requestAnimationFrame(frame)
 }

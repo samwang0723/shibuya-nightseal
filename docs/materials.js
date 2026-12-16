@@ -62,7 +62,7 @@ const zones={
  air:['ronin','rainbound','cast','airliner','bluebird','aerial'],
  roof:['ward','bluebird','officer','hero','aerial','airliner','cement'],
  stair:['lock','cast','officer','infected-suited','mudra',...variants,'thunder','oda-prop'],
- lab:['patient','coldcase','cast','officer','hero','infected-suited',...variants,'mudra','thunder','kotodama','prajna'],
+ lab:['patient','coldcase','cast','officer','rainbound','infected-suited','hero',...variants,'mudra','thunder','kotodama','prajna'],
  dawn:[...civilians,'paving','keyaki','bars','infected-suited','infected-female']
 }
 const mobileZones=Object.fromEntries(Object.entries(zones).map(([k,v])=>[k,v.slice(0,6)]))

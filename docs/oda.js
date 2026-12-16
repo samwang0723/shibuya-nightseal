@@ -4,7 +4,10 @@ import {cabin,departure} from './sequence.js?v=31'
 import {jaw} from './sound.js?v=32'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
-import {locomotion} from './oda-motion.js?v=27'
+import {ascend} from './oda-ascent.js?v=43'
+import {running,avenueRun} from './oda-stride.js?v=43'
+import {locomotion} from './oda-motion.js?v=43'
+import {uniformBody} from './officer-fit.js?v=43'
 import {joinedHands,tailoredSleeves} from './oda-hands.js?v=39'
 import {rig,wrist} from './cast-rig.js?v=38'
 import {group,xy,flat,glow,tex,art,box,rod,light,PI,lerp,smooth} from './engine.js?v=27'
@@ -14,7 +17,7 @@ import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
 const {sin,cos,abs,max,exp}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
-const data=await surfaceMesh('officer',true)
+const data=uniformBody(await surfaceMesh('officer',true))
 const fitted=tailoredSleeves(data)
 const accessory=await surfaceMesh('oda-prop',false,39)
 const accessoryAtlas=tex(art['oda-prop'])
@@ -87,7 +90,8 @@ export function officer(parent){
   limbs.push(limb)
  }
  const actor=rig(data,albedo,hip,chest,head,limbs,true)
- const portrait=uniform(chest,head,limbs[1],actor.draws,data)
+ const clip=locomotion(data,hip,limbs)
+ const portrait=uniform(chest,head,limbs[1],actor,data,clip)
  let speech=0,lids=0,concern=0
  function perform(jaw,brow,blink){
   speech=jaw;concern=brow;lids=blink
@@ -98,7 +102,6 @@ export function officer(parent){
   for(const {arm,side} of limbs)arm.visible=!close||(side>0&&receiver.visible)
   portrait(close,receiver.visible,speech,lids,concern)
  }
- const clip=locomotion(data,hip,limbs)
  const receiver=group(limbs[1].hand,-.004,-.098,-.027)
  box(receiver,0,0,0,.086,.176,.014,0x54606a)
  box(receiver,0,0,.002,.083,.173,.014,0x0b1723)
@@ -127,21 +130,22 @@ export function officer(parent){
   const [a,b,c]=bendLeg(z-.0223,height-.0594-ankle-.035,lerp(target.toe,toe,mix),.4351,.367)
   const h=contact.visible?contact.position.y:ground(body.position.x+z)-body.position.y+.01
   leg.shade.position.set(.102*side+hip.position.x+z*sin(side*spread),h,z*cos(spread)+hip.position.z+.049)
-  leg.shade.scale.z=contact.visible?1:.41
+  leg.shade.visible=true
+  leg.shade.scale.set(1,1,contact.visible?1:.41)
   leg.shade.opacity=.98*(1-smooth((ankle-h-.079)/.185))
   leg.thigh.rotation.set(a,side*spread,0,'YXZ')
   leg.shin.rotation.x=b
-  leg.foot.rotation.x=c
+  leg.foot.rotation.set(c,0,0,'XYZ')
  }
  function follow(path,time){
   const {board,t,raise,fall,slump,kick,tired,turn,run,drive:effort,breath,lean,along,localX,lane,y,incline,angle,flash}=partnerFrame(path,time)
-  // Use a continuous sole offset along a flight. Snapping the hip to
-  // each riser would add an abrupt 16.6 cm jump on top of the clip.
-  const floor=incline>.001?.5*incline*.326/.88:ground(along)-y
-  clip.sample(0,path.guideTime??0,run,incline/.88,floor)
-  const stride=gait(along,0,false,true)
+  const {seconds,scale,climb}=board?
+   {...running(Math.hypot(board.x+6.06,board.z+1.58),1.95),climb:0}:avenueRun(along)
+  const floor=ground(along)-y
+  clip.sample(0,seconds,run*(1-climb),scale,board?0:floor)
+  const stride=gait(along,run*climb,false,true)
   const {beat,sway}=stride,brace=smooth((fall-.37)/.59),sink=sin(PI*fall)
-  const height=lerp(.955+ground(along)-y,.196,fall)
+  const height=lerp(.955+floor,.196,fall)
   body.position.set(localX,y,lane);body.rotation.y=angle
   contact.visible=incline<.001
   contact.position.y=ground(along)-y+.011
@@ -178,7 +182,7 @@ export function officer(parent){
    target.toe+=.25*lift
    // Heels slide forward during collapse. One knee stays bent, then
    // the feet draw under the pelvis before the extension back to stance.
-   placeFoot(leg,stride,side,height,l?.795:.394,l?.14:.116,l?-1.04:-.08,fall,.057+.211*fall)
+   if(!climb)placeFoot(leg,stride,side,height,l?.795:.394,l?.14:.116,l?-1.04:-.08,fall,.057+.211*fall)
    const reach=l?.61:-.77
    const swing=-.118-lean+(.56+.24*effort)*drive*(1-raise)+.52*effort-raise*1.47-.07*kick
    arm.rotation.set(lerp(swing,reach,brace)-.35*sink,side*(.08-.52*raise-.12*brace),side*(.134+.089*run+.27*brace+.315*sink-.292*raise))
@@ -191,6 +195,7 @@ export function officer(parent){
    }
    if(!prop.visible)fingers(lerp(.41+.08*breath+.26*run+.52*raise,l?.067:.38,seated))
   }
+  if(climb)ascend(along,hip,limbs,contact)
   if(board)return board
   if(raise>0){
    pair.show(prop.visible)
@@ -207,10 +212,11 @@ export function officer(parent){
   pair.show(false)
   if(path?.blocking){
    const {x,z,y=0,yaw=PI,stride=0,push=0,watch=0,assist=0,crouch=0}=path
-   const {guard=false,phase=0,slope=0}=path
-   const beat=guard?sin(phase*PI/.42):sin(11*time),breath=sin(time*2.46)
+   const {guard=false,runDistance=0}=path
+   const beat=guard?0:sin(11*time),breath=sin(time*2.46)
    body.position.set(x,y,z);body.rotation.y=yaw
-   clip.sample(0,time,guard||assist>0?0:stride,0,0)
+   const jog=running(runDistance,1.76)
+   clip.sample(0,jog.seconds,guard||assist>0?0:stride,jog.scale)
    hip.position.set(.012*stride*beat,.951+.024*stride*Math.abs(beat)-.16*crouch,0)
    hip.rotation.set(0,0,0);chest.rotation.set(.08+.174*stride+.19*push+.31*crouch,.11*beat*stride,.018*breath)
    chest.scale.set(1,1+.007*breath,1)
@@ -221,21 +227,15 @@ export function officer(parent){
    for(const leg of limbs){
     const {side,arm,elbow,hand,thigh,shin,foot,fingers}=leg,k=beat*side*stride
     const press=side<0?push:0
-    thigh.rotation.set(-.62*k-.52*crouch,0,.072*side)
-    shin.rotation.x=.98*crouch+.83*max(-k,0);foot.rotation.x=-.45*crouch
+    thigh.rotation.set(-.62*k-.52*crouch,0,.072*side,'XYZ')
+    shin.rotation.x=.98*crouch+.83*max(-k,0);foot.rotation.set(-.45*crouch,0,0,'XYZ')
     arm.rotation.set(-.15+.68*k-1.36*press-1.1*assist,-side*.09,side*(.114+.12*watch))
     elbow.rotation.set(-.28-.85*stride-.86*watch,-.18*side,0)
     hand.rotation.set(1.31*press,.11*side,0)
-    if(guard){
-     // Lower body follows the treads. Do not let the running clip override
-     // the held upper-body pose while the player moves or waits.
-     const ahead=.203*k,high=.105*max(0,side*cos(phase*PI/.42))*stride
-     const [a,b,c]=bendLeg(ahead,.751+slope*ahead-high,.06*high,.4351,.367)
-     thigh.rotation.set(a,0,.082*side);shin.rotation.x=b;foot.rotation.x=c
-    }
     leg.shade.visible=false
     if(!prop.visible)fingers(press?.075:.36+.29*stride)
    }
+   path.stairPose?.(hip,chest,head,limbs,contact)
    if(prop.visible){
     pair.show(true)
     pair.pose(1,assist,breath,true)
@@ -247,7 +247,10 @@ export function officer(parent){
    const base=follow(path,time),board=path.exit||base
    if(path.escape!=null){
     const t=path.escape,{s,y,turn,sit,lean,duck,feet,blend}=board
-    if(path.exit)clip.sample(0,time,1-blend,0,0)
+    if(path.exit){
+     const jog=running(Math.hypot(board.x+2.72,board.z+.43),2.26)
+     clip.sample(0,jog.seconds,1-blend,jog.scale)
+    }
     if(path.local){
      body.position.set(board.x,0,board.z)
      body.rotation.y=PI/2+board.heading
@@ -267,7 +270,8 @@ export function officer(parent){
     perform(.72*jaw('odaAsk','odaRadio','odaWhere','odaWho','divert','uPilot','uCall','hPick','hHide','hTruth','hClear','hRain'),.62,exp(-(((t-cabin-2.86)/.074)**2)))
     for(const leg of limbs){
      const {side}=leg,foot=feet[+(side>0)]
-     const [a,b,c]=bendLeg(foot.ahead-.022,h-.0594-.115-foot.up,foot.toe,.4351,.367)
+     const sole=.115+.112*sin(foot.toe)
+     const [a,b,c]=bendLeg(foot.ahead-.022,h-.0594-sole-foot.up,foot.toe,.4351,.367)
      leg.thigh.rotation.set(lerp(leg.thigh.rotation.x,a,blend),side*.096*sit,0)
      leg.shin.rotation.x=lerp(leg.shin.rotation.x,b,blend)
      leg.foot.rotation.x=lerp(leg.foot.rotation.x,c,blend)
@@ -296,7 +300,7 @@ export function officer(parent){
   chest.scale.set(1+.007*sin(time*2.57),1+.009*sin(time*2.57),1+.019*sin(time*2.57))
   const walk=smooth((t-21.84)/2.36),pulse=sin(time*2.57)
   const moving=resting?0:smooth(walk*6)*smooth((1-walk)*6)
-  clip.sample(1,walk*2.0667,moving)
+  clip.sample(1,walk*Math.hypot(.81,2.86)/1.556,moving)
   const stride=gait(2.973*walk,0,true),step=stride.beat
   const lower=smooth((t-25.96)/1.98)*(1-smooth((t-30.86)/1.61))
   const turn=smooth((t-30.13)/2.21),reach=resting?smooth((t-25.99)/1.37)*(1-turn):0

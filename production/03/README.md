@@ -2,9 +2,13 @@
 
 [小田與巡邏車的 Meshy 網格、材質及實拍](../03/meshy.md)
 
-[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=16&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
+[從月台開始](https://samwang0723.github.io/shibuya-nightseal/?v=43&chapter=3)　｜　[第二章](../02/README.md)　｜　[設定集](../nightseal-design.pdf)
 
 第二章結束後選「第三章」，跟著小田離開車站。第一人稱視角保持在男主身上。用方向鍵、WASD 或左側搖桿走動，拖曳轉頭。按住 Shift 或把搖桿推到底會加速。按 E 或「自動前往」會跟著小田跑，移動或轉向就能接手。
+
+## v43　小田的頭部與腳步
+
+全身動畫和近景共用 Rainbound 頭部與原始 UV。跑步時用原始骨架的頸部、頭部兩個關節帶動頭模。到樓梯前改用階面高度和鞋底接觸點計算膝蓋彎曲。每步跨兩階，平臺上才改變行進方向。
 
 ## 從車門到櫸樹下
 

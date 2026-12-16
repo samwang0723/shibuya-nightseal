@@ -12,21 +12,44 @@ const root=group(),body=group(root)
 const {vertices,update}=buildSurface(body,model,tex(art.abbot),[CLOTH|32768|524288])
 flat(root,0,.016,0,1.46,1.22,glow,0x010309,8).noReflect=true
 const face=new Vector3()
-export function monk(action,t,x,z,angle,key){
+// The walk covers 1.42 m per loop. Take one pace, then bring the trailing
+// foot alongside the lead foot in the opening pose of the listening shot.
+export function approachMonk(t,key){
+ const u=Math.max(0,Math.min(1,(t-2.75)/1.24))
+ const weight=smooth(u/.34)*smooth((1-u)/.34)
+ const travel=u<.5?u*weight:1-(1-u)*weight
+ return monk(0,(3.2+14.8*u)/30,0,2.52-.70*(1-travel),0,key,weight)
+}
+export function monk(action,t,x,z,angle,key,weight=1){
  root.visible=action!=null
  if(!root.visible)return
  root.position.set(x,0,z);root.rotation.y=angle
- frame(action,t,jaw(key))
+ frame(action,t,jaw(key),weight)
  return root.localToWorld(face)
 }
  const pose=new Float32Array(n*12)
- function frame(action,t,mouth=0){
+ function frame(action,t,mouth,weight){
   const {length,frames}=actions[action]
   const u=Math.max(0,Math.min(length-1,t*30)),a=Math.min(length-2,Math.floor(u))
   const start=a*pose.length
   for(let i=0;i<pose.length;i++){
    const v=frames[start+i]
    pose[i]=v+(frames[start+i+pose.length]-v)*(u-a)
+  }
+  if(weight<1){
+   const standing=actions[2].frames
+   for(let i=0;i<pose.length;i++)pose[i]=standing[i]+(pose[i]-standing[i])*weight
+  }
+  // The listening pose has a wider stance. Keep each shoe's bind-space
+  // centre aligned laterally, tapering the correction to zero at the hip.
+  if(action===0&&weight>0)for(const leg of [44,48]){
+   const ankle=(leg+2)*12,x=leg===44?.18:-.18
+   const shoeX=m=>x*m[ankle]+.042*m[ankle+1]+.012*m[ankle+2]+m[ankle+3]
+   const dx=shoeX(actions[2].frames)-shoeX(pose)
+   for(let i=leg*12;i<(leg+4)*12;i+=12){
+    pose[i+1]-=dx
+    pose[i+3]+=1.042*dx
+   }
   }
   let sole=Infinity
   for(let i=0;i<count;i++){
