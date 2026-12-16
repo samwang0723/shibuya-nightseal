@@ -26,7 +26,19 @@ def extract(name):
                        input=source.packed_file.data,check=True)
     dec=obj.modifiers.new('Portrait','DECIMATE')
     dec.decimate_type='COLLAPSE'
-    dec.ratio=(60500 if name!='oda-prop' else 12000)/len(obj.data.polygons)
+    # Preserve small silhouettes and the eyes in the supplied Silent Wanderer.
+    if name=='ronin':
+        group=obj.vertex_groups.new(name='Portrait priority')
+        for strength,select in [
+            (.24,lambda p:p.z>.30),
+            (.74,lambda p:p.z>.40 and p.y<-.04),
+            (1.,lambda p:.58<p.z<.69 and p.y<-.13 and abs(p.x)<.113)
+        ]:
+            group.add([p.index for p in obj.data.vertices if select(p.co)],strength,'REPLACE')
+        dec.vertex_group=group.name
+        dec.vertex_group_factor=.003
+        dec.invert_vertex_group=True
+    dec.ratio={'ronin':115000,'rainbound':60500,'oda-prop':12000}[name]/len(obj.data.polygons)
     dec.use_collapse_triangulate=True
     dep=bpy.context.evaluated_depsgraph_get()
     m=obj.evaluated_get(dep).data
@@ -46,7 +58,7 @@ def pack(name,model):
         points=np.stack((.423*x,.482+.46*z,.012-.445*y),axis=1)
     elif name=='ronin':
         # Change Z-up to Y-up. Align to the existing head and clavicles.
-        points=np.stack((.367*x-.008,1.395+.365*z,-.365*y+.009),axis=1)
+        points=np.stack((.462*x-.005,1.302+.462*z,-.462*y-.011),axis=1)
     else:
         # Local coordinates of the original paired animation, independent of uniform scale.
         points=np.stack((-.115*y,.011+.115*z,.143-.115*x),axis=1)

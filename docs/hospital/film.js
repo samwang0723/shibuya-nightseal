@@ -15,7 +15,7 @@ import {labScale} from './binding.js?v=35'
 import {detail} from './sleeve.js?v=36'
 import {roof,lab,stair,town,cargo,restY,signal,hatch,push,reds} from './scenery.js?v=36'
 import {spray} from './rain.js?v=36'
-import {leave,stairFrame,stairsPoint,flightSeconds,leadTime} from './path.js?v=36'
+import {leave,doorway,stairFrame,stairsPoint,flightSeconds,leadTime} from './path.js?v=36'
 import {stairPose} from './stair-gait.js?v=43'
 import {formation,groupSize,arrivalSeconds} from './ward.js?v=36'
 import {zone} from './chapter.js?v=36'
@@ -114,7 +114,7 @@ function flight(key,t,time,onRoof){
   const [ax,az,facing,heroDistance]=route(back?-2.2:-2.12,back?-5.4:-4.14,2.79,-12.18)
   const [bx,bz,yaw,runDistance]=route(back?-.42:-.58,back?-3.06:-2.96,3.88,-12.61)
   contact(ax,.028,az);contact(bx,.028,bz)
-  visitShrine(ax,az,facing,t,{distance:heroDistance},0,heroMetres)
+  visitShrine(ax,az,facing,t,{distance:heroDistance,running:true},0,heroMetres)
   standing(time,bx,bz,yaw,{stride:1,runDistance})
   if(back)shot(ax-1.65,1.32+.03*sin(t*11),az+4.44,ax+.66,1.55,az,1.06)
   else shot(1.72+1.81*v,1.52+.035*sin(t*11),.88-8.22*v,.34+2.95*v,1.84,-11.94,1.14)
@@ -152,17 +152,18 @@ function descent(key,t,time,i,c){
 
 function ward(key,t,time,c){
  const before=key==='hKnock'||key==='hPush',open=key==='breach',intro=key==='hSee'||key==='hLock'
+ materials.hospital('lab',before||open)
  const rush=key==='rush',fight=key==='lab'||rush,boss=['rise','king','hKing','fall'].includes(key)
- const move=open?smooth((t-.49)/2.14):before?0:1
+ const door=before||open?doorway(key,t):null
+ const move=door?.move??1
  push(move)
  signal.opacity=.19+.06*sin(time*3)
  caseShadow.opacity=.94
  const dy=restY-1.136
  cargo.position.set(0,restY,labScale.tableZ);cargo.rotation.set(0,0,0)
  if(before||open){
-  const reach=open?smooth(t/.62):key==='hPush'?smooth((t-2.3)/1.06)*.6:0
-  const z=11.21-.14*reach-1.05*move,x=.64+.39*move
-  visitShrine(-x,z,PI,t,false,.03,heroMetres,reach)
+  const {reach,palm,x,z,heroX,heroZ}=door
+  visitShrine(heroX,heroZ,PI,t,{doorTravel:11.21-heroZ},.03,heroMetres,palm)
   standing(time,x,z,PI,{push:reach})
   if(before)shot(key==='hKnock'?-1.62:1.42,1.56,13.45,0,1.43,10.57,1.16)
   else shot(0,1.24+.32*move,15.12-5.36*smooth(t/3.57),0,1.54,8.66,1.12)
@@ -272,7 +273,7 @@ export function film(key,t,time,i=0,combat={}){
  used=0
  for(const pad of shade)pad.visible=false
  const area=zone(key),outside=area==='roof',air=area==='air'
- materials.hospital(area)
+ if(area!=='lab')materials.hospital(area)
  roof.visible=outside;lab.visible=area==='lab';stair.visible=area==='stair';town.visible=area==='dawn'
  hull.visible=city.visible=air||outside
  boardHero(null);seat.visible=false;survivors(time,null)

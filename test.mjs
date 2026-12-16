@@ -229,10 +229,13 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 test('staged loading switches between street, train and avenue textures, does no work at the gates, and recovers after a restart',async t=>{
  const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','ronin','rainbound','lacquer','oda-prop','hall','thunder','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
  const entries=new Map(names.map((name,id)=>[name,{id}]))
- const levels=new Set(),transfers=[]
+ const levels=new Set(),transfers=[],urls=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
  t.after(()=>{for(const [key,val] of original)if(val===undefined)delete globalThis[key];else globalThis[key]=val})
- globalThis.fetch=async url=>({ok:true,blob:async()=>url.split('/').pop().split('.')[0]})
+ globalThis.fetch=async url=>{
+  urls.push(url)
+  return {ok:true,blob:async()=>url.split('/').pop().split('.')[0]}
+ }
  globalThis.OffscreenCanvas=class {}
  globalThis.Worker=class {
   postMessage({blob}){
@@ -256,6 +259,9 @@ test('staged loading switches between street, train and avenue textures, does no
  }
  s.area(0);await ready(10)
  assert(levels.has('sky')&&levels.has('evacuees'))
+ assert.deepEqual(transfers.slice(0,2),['hero','ronin'])
+ for(const name of ['hero','ronin'])assert(urls.includes('./art/chapter01/'+name+'.webp?v=47'))
+ s.afterPrologue();await ready(10)
  s.fight();await ready(9);assert(levels.has('thunder'))
  assert(levels.has('claw')&&levels.has('cast'))
  s.clear();await ready(7);assert(levels.has('thunder'))
@@ -888,7 +894,7 @@ for (const name of ['officer','satsuki','passenger','sedan','sedan-far'])test(na
  assert.equal(triangles,{officer:90603,satsuki:120925,passenger:74860,sedan:52108,'sedan-far':9638}[name])
 })
 
-test('the prologue uses the supplied walking skeleton and preserves all four clips in the download',()=>{
+test('the archived Shinobi download preserves its walking skeleton and all four source clips',()=>{
  const src=readFileSync('docs/hero/Shinobi.glb')
  assert.equal(src.toString('ascii',0,4),'glTF')
  assert.equal(src.readUInt32LE(8),src.length)
@@ -1107,6 +1113,10 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.prefetch()
  assert.equal(requests.length,0)
  s.area(0);assert.equal(requests.length,1);assert(!s.blocking);await ready(5)
+ assert.deepEqual(requests.slice(0,2),['./art/mobile/hero.webp?v=47','./art/mobile/ronin.webp?v=47'])
+ assert(levels.has('hero')&&levels.has('ronin'))
+ s.afterPrologue();await ready(4)
+ assert(levels.has('mudra')&&!levels.has('hero')&&!levels.has('ronin'))
  s.fight();await ready(6);assert(levels.has('thunder'))
  s.clear();await ready(7);assert(levels.has('thunder'))
  for(const x of [5,8,11.5,15]){s.area(x,true);await ready(6)}
@@ -1133,14 +1143,21 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.fourth(true,true);await ready(5)
  assert(levels.has("bluebird")&&levels.has("aerial"))
  assert(levels.has("hero"))
+ const cabin=requests.length
  s.fourth(true,true,false,true);await ready(5)
  assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
- s.ueno(false);await ready(6);assert(levels.has('rainbound')&&levels.has('ronin'))
- s.ueno(true);await ready(6);assert(levels.has('ronin'))
+ s.ueno(false);await ready(6);assert(levels.has('rainbound')&&levels.has('hero')&&levels.has('ronin'))
+ s.ueno(true);await ready(6);assert(levels.has('ronin')&&levels.has('prajna')&&!levels.has('hero'))
+ s.ueno(true,true);await ready(6);assert(levels.has('hero')&&!levels.has('prajna'))
+ s.ueno(false);await ready(6);assert(levels.has('hero')&&levels.has('ronin'))
  s.hospital('air');await ready(6);assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
+ assert.equal(requests.slice(cabin).filter(url=>url.includes('/ronin.webp')).length,1)
  s.hospital('roof');await ready(6);assert(levels.has('hero')&&levels.has('officer')&&!levels.has('ronin')&&!levels.has('rainbound'))
- s.hospital('stair');await ready(6);assert(!levels.has('ronin'))
+ s.hospital('stair');await ready(6);assert(!levels.has('hero')&&!levels.has('ronin'))
+ s.hospital('lab',true);await ready(6);assert(levels.has('hero')&&!levels.has('coldcase'))
  s.hospital('lab');await ready(6);assert(levels.has('officer')&&levels.has('rainbound'))
+ assert(levels.has('coldcase')&&!levels.has('hero'))
+ assert(requests.filter(url=>/\/(ronin|hero)\.webp/.test(url)).every(url=>url.endsWith('?v=47')))
  s.hospital('dawn');await ready(6)
  assert.deepEqual(levels,new Set(['commuter','student','staff','paving','keyaki','bars']))
  for(const name of ['commuter','student','staff'])assert(requests.includes('./art/mobile/'+name+'.webp?v=41'))

@@ -25,7 +25,7 @@ def verify(path):
     print(f'{path.name}  {w} × {h}')
 
 def main():
-    files = {ROOT/'docs/art/chapter01/ronin.webp',ROOT/'docs/art/4k/mudra.webp',ROOT/'docs/art/4k/claw.webp',ROOT/'docs/art/chapter01/wayfinding.webp',ROOT/'docs/art/chapter01/thunder.jpg'}
+    files = {ROOT/'docs/art/chapter01/hero.webp',ROOT/'docs/art/chapter01/ronin.webp',ROOT/'docs/art/4k/mudra.webp',ROOT/'docs/art/4k/claw.webp',ROOT/'docs/art/chapter01/wayfinding.webp',ROOT/'docs/art/chapter01/thunder.jpg'}
     files.update((ROOT/'production/proof').glob('*4k.jpg'))
     for d in [ROOT/'docs/ueno',ROOT/'docs/flight',ROOT/'docs/film',ROOT/'docs/hospital',ROOT/'docs/hero',ROOT/'docs/omote',ROOT/'docs/cast/stills',ROOT/'docs/yuta',ROOT/'docs/oda/stills',ROOT/'production/oda-review',*(ROOT/'docs/art').glob('chapter*')]:
         files.update(p for p in d.rglob('*') if p.is_file() and p.suffix.lower() in IMAGES|MOVIES)

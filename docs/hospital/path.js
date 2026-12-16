@@ -45,3 +45,21 @@ export function stairFrame(i,t,extra=0){
  const pitch=.25+.58*(camera.y-(extra?leadPoint(phase+leadSteps):lead).y)
  return {camera,lead,heading,pitch,phase,guide}
 }
+
+// The hand reaches the door before the hinges begin to turn. Continue the
+// partial reach from the last spoken line across the reverse-angle cut.
+function ramp(t){
+ const x=max(0,min(1,t))
+ return x*x*(3-2*x)
+}
+export function doorway(key,t){
+ const opening=key==='breach'
+ const move=opening?ramp((t-.62)/2.14):0
+ const reach=opening ? .6+.4*ramp(t/.62) : key==='hPush' ? .6*ramp((t-2.3)/1.05) : 0
+ const z=11.21-.14*reach-1.05*move
+ // Clear the horizontal bar on the way up. Bring the hand back inside
+ // the door as it drops so the sleeve misses the moving handle.
+ const contact=.21*ramp((reach-.72)/.28)*(1-ramp(move/.55))
+ const palm=reach*(1-ramp((move-.44)/.5))
+ return {move,reach,palm,x:.64+.39*move,z,heroX:-.64-.035*move,heroZ:z-contact}
+}

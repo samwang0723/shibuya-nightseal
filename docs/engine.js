@@ -67,7 +67,7 @@ export async function loadImage(url){
 }
 async function loadArt(){
  for(const name of pendingArt){
-  art[name]=await loadImage('./art/'+name+'.webp?v=23')
+  art[name]=await loadImage('./art/'+name+'.webp?v='+(name==='hero'||name==='ronin'?47:23))
   if(progress)progress.value=++received/artNames.length
  }
 }

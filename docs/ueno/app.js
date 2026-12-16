@@ -113,6 +113,7 @@ function enter(i,casting=false){
  selectMusic(track)
  $('albumLink').hash=track||'shrine'
  say(lineKey())
+ if(key==='uReturn')materials.ueno(true,true)
  if(key==='uCall')cue('radio')
  if(key==='gate')cue('slide')
  if(key==='cast')cue(question().strong?'cloth':'seal')
@@ -143,9 +144,9 @@ function start(){
  round=0;questions=lessons();clock=0
  enter(1)
 }
-$('hospital').onclick=()=>location.assign('./?chapter=6&v=46')
+$('hospital').onclick=()=>location.assign('./?chapter=6&v=47')
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=32')
+$('home').onclick=()=>location.assign('./?v=47')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
 $('fast').onclick=()=>{
  if(paused()||$('fast').hidden)return

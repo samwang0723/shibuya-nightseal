@@ -162,8 +162,8 @@ try{
  }
  // Evaluate both sets of skin weights, including the switch from locomotion
  // to planted feet, the threshold and pivot, and the reverse dialogue shot.
- put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot,actor as heroActor,vertices as bodyVertices,feet as boots,bones as heroBones,joints as heroBind}')
- const {boardHero,heroRoot,heroActor,bodyVertices,boots,heroBones,heroBind,opening,visitShrine}=await load('prologue')
+ put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot,actor as heroActor,vertices as bodyVertices,feet as boots,bones as heroBones,joints as heroBind,draws as heroDraws,rest as heroRest}')
+ const {boardHero,heroRoot,heroActor,bodyVertices,boots,heroBones,heroBind,opening,visitShrine,heroDraws,heroRest}=await load('prologue')
  const heroMeshes=heroRoot.children[0].children.filter(o=>o.vertices)
  assert(heroMeshes.length>=2)
  let boardEdge=0
@@ -180,7 +180,7 @@ try{
  // Check actual skinned boots against both treads and the cabin floor,
  // in each passenger's coordinate frame. Include a frame after each landing.
  const seatedTops=[]
- const {boardingPose,boardingBeats,steps,treadDepth,deck,leave}=await load('sequence')
+ const {boardingPose,boardingBeats,steps,treadDepth,deck,leave,heroMetres}=await load('sequence')
  const point=new Vector3()
  for(const hero of [false,true]){
   const root=hero?heroRoot:hip.parent
@@ -254,13 +254,85 @@ try{
   }
  }
  console.log('Hero boot support, leg lengths, ankle and knee travel passed on all three routes')
+ // Measure actual fingertip displacement from the open pose in each wrist's
+ // frame. A rigid hand swinging with its arm must not pass this test.
+ const tips=[[],[]]
+ for(let i=0;i<heroRest.length;i+=4){
+  const bind=new Vector3().fromArray(heroRest,i).divideScalar(16000),side=+(bind.x>0)
+  const bone=side?11:15
+  if(Math.abs(bind.x)-Math.abs(heroBind[bone].x)>.125)tips[side].push({bind,bone,k:i/4*6})
+ }
+ assert(tips.every(list=>list.length>100))
+ const openTip=new Vector3()
+ function handMotion(t,walk=false,push=0){
+  visitShrine(0,0,Math.PI,t,walk,.03,1,push)
+  // Include the clothing batch and all duplicate positions at UV seams.
+  assert.deepEqual(heroDraws.map(d=>d.type).sort(),[0,1])
+  for(const {o,map} of heroDraws){
+   assert(o.visible&&o.vertices.length/6<=65535)
+   for(let j=0;j<map.length;j+=3){
+    const a=j*2,b=map[j]*6
+    for(let k=0;k<3;k++)assert.equal(o.vertices[a+k],bodyVertices[b+k])
+   }
+  }
+  assert(checkSkin(heroMeshes)<.14**2,'stretched sleeve, skin or boot')
+  const low=[Infinity,Infinity]
+  for(const id of boots){
+   const side=+(heroRest[4*id]>0)
+   low[side]=Math.min(low[side],bodyVertices[6*id+1]+heroActor.position.y)
+  }
+  assert(Math.min(...low)>=0&&(walk?Math.min(...low):Math.max(...low))<.011,'boot support '+low)
+  return tips.map(list=>{
+   let sum=0
+   for(const {bind,bone,k} of list){
+    openTip.copy(bind).applyMatrix4(heroBones[bone].deform).multiplyScalar(.01)
+    sum+=point.fromArray(bodyVertices,k).distanceTo(openTip)
+   }
+   return sum/list.length
+  })
+ }
+ const idle=handMotion(0),breath=handMotion(1)
+ const stride=handMotion(0,{distance:0}),nextStep=handMotion(0,{distance:.8})
+ const run=handMotion(0,{distance:0,running:true}),runStep=handMotion(0,{distance:.8,running:true})
+ const reach=handMotion(0,false,.5),palm=handMotion(0,false,1)
+ for(const i of [0,1]){
+  assert(idle[i]>.015&&idle[i]<.05&&Math.abs(idle[i]-breath[i])>.003,'relaxed idle fingers')
+  assert(Math.abs(stride[i]-nextStep[i])>.01,'grip follows the stride')
+  assert(run[i]>stride[i]+.005&&runStep[i]>nextStep[i]+.005,'running tightens both hands')
+  assert(Math.abs(run[i]-runStep[i])>.005,'running fingers keep moving')
+ }
+ assert(palm[1]<.003&&palm[1]<reach[1]&&reach[1]<idle[1]&&palm[0]>idle[0],'only the bracing palm opens')
+ assert.deepEqual(handMotion(0),idle,'finger deformations must not accumulate')
+ console.log('Hero idle, stride, run and door gestures passed')
+ // Transform the entire hand into the moving door's local space.
+ // In sets.js the left leaf hinges at (-1.47, 10.3) and the bar protrudes 87 mm.
+ const {doorway}=await import('../docs/hospital/path.js')
+ const palmIds=[]
+ for(let i=0;i<heroRest.length;i+=4)if(heroRest[i]/16000>.68)palmIds.push(i/4*6)
+ for(let frame=-32;frame<=96;frame++){
+  const t=frame/30
+  const {heroX,heroZ,palm,move}=doorway(t<0?'hPush':'breach',t<0?t+3.35:t)
+  visitShrine(heroX,heroZ,Math.PI,t,{doorTravel:11.21-heroZ},.03,heroMetres,palm)
+  heroActor.updateWorldMatrix(true,false)
+  const c=Math.cos(1.49*move),s=Math.sin(1.49*move)
+  let gap=Infinity
+  for(const k of palmIds){
+   const p=point.fromArray(bodyVertices,k).applyMatrix4(heroActor.matrixWorld)
+   const panel=Math.abs(p.y-1.288)<.04?.087:.002
+   gap=Math.min(gap,s*(p.x+1.47)+c*(p.z-10.3)-panel)
+  }
+  assert(gap>=0,'hand crossed door at '+t)
+  if(t>=.6&&t<=1)assert(gap<.01,'hand missed door at '+t)
+  if(frame%3===0)assert(checkSkin(heroMeshes)<.14**2,'stretched mesh while pushing at '+t)
+ }
+ console.log('Hospital door, handle and palm contact passed')
  function verifyCut(detail){
   const shown=[]
   heroRoot.traverseVisible(o=>{if(o.vertices&&o.indices.length>1000)shown.push(o)})
   assert(shown.length>=2)
   assert(shown.every(o=>heroMeshes.includes(o)!==detail))
   if(detail){
-   assert.equal(shown.reduce((n,m)=>n+m.indices.length,0),60499*3)
+   assert.equal(shown.reduce((n,m)=>n+m.indices.length,0),115000*3)
    assert(shown.every(o=>o.vertices.length/6<=65535))
    assert(Number.isFinite(checkSkin(shown)))
   }

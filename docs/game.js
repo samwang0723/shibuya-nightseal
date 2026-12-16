@@ -150,7 +150,7 @@ function turnPage(n){
  chapter=n;age=0;say(['bell','run','shop','master'][n+1])
  mobs.forEach(({p},i)=>p.visible=n===2&&i<run.problems.length)
  storyText()
- if(n===0){cue('trail')}
+ if(n===0){materials.afterPrologue();cue('trail')}
  if(n===1){cue('radio')}
  if(n===2){cue('seal',spells[spell].audio)}
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -641,7 +641,7 @@ function toStreet(ready=false,fourth=false){
  last=performance.now()
 }
 $('third').onclick=()=>toStreet()
-$('toUeno').onclick=()=>location.assign('?chapter=5&v=45')
+$('toUeno').onclick=()=>location.assign('?chapter=5&v=47')
 $('goOut').onclick=()=>{if(state==='avenueEnd')reset();else toStreet(false,route?.fourth)}
 function beginWave(){
  const p=route

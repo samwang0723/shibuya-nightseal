@@ -29,8 +29,11 @@ const roadCPU=avenue.map(x=>x==='surfaces'?'mudra':x)
 // Each packed 2048² mip chain costs at most 10.67 MiB. Fetch one at a time.
 const hall=['hall','officer','oda','passenger','satsuki']
 const outside=['officer','keyaki','grove','paving','showcase']
+// The opening walk and reverse angle share the same five slots. Reclaim
+// both actor levels for the first-person view after the prologue.
+const streetPOV=['mudra','store','infected-suited','evacuees']
 const mobileLevels=new Map([
- [gpuStreet,['ronin','mudra','store','infected-suited','evacuees']],
+ [gpuStreet,['hero','ronin',...streetPOV.slice(1)]],
  [gpuBattle,['mudra','cast','infected-suited','infected-female','infected-overalls']],
  [gpuTrain,['lock','car','satsuki','passenger','mudra']],
  [gpuArrival,['officer','passenger','oda','satsuki','rainbound']],
@@ -42,7 +45,7 @@ const openingStreet=['roppongi','officer','neon','store','grove']
 const fourth=['roppongi','officer','neon','mudra','cast']
 const trial=['master','roppongi','mudra','cast','officer']
 const rescue=['bluebird','airliner','officer','hero','aerial']
-// On phones switch the same HD actor slot at the interior cut.
+// The entire conversation keeps both close-ups resident across cuts.
 const cabinCast=rescue.map(name=>name==='hero'?'ronin':name==='officer'?'rainbound':name)
 const elevations=['bars','marche','karaoke','hakata','cement']
 const streetHD=[...fourth,'store','grove',...elevations],trialHD=[...trial,'neon','store','grove',...elevations]
@@ -55,7 +58,7 @@ const localArt=['karamon','cedars','ishi','hinoki','abbot','kotodama','prajna']
 export const uenoArt=[...localArt,'grove','hero','ronin','bluebird','airliner']
 const escort=['officer','rainbound','oda','lacquer','cast']
 uenoArt.push(...escort)
-const outsideGate=['karamon','bluebird','ronin','rainbound','cast','abbot']
+const outsideGate=['karamon','hero','bluebird','ronin','rainbound','abbot']
 const civilians=['commuter','student','staff']
 export const hospitalArt=['ward','patient','coldcase','hero','ronin','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna',...civilians,'infected-suited',...variants,...escort,'oda-prop','paving','keyaki','cement','bars']
 const zones={
@@ -66,11 +69,17 @@ const zones={
  dawn:[...civilians,'paving','keyaki','bars','infected-suited','infected-female']
 }
 const mobileZones=Object.fromEntries(Object.entries(zones).map(([k,v])=>[k,v.slice(0,6)]))
+// During the joint push, use the distant case's mobile slot for the hero.
+// The case returns to HD when the camera enters the lab.
+const labDoor=mobileZones.lab.map(name=>name==='coldcase'?'hero':name)
 const insideGate=['hinoki','kotodama','prajna','abbot','ronin','ishi']
+// Load the bow before the abbot finishes speaking, after the last lesson.
+const farewell=insideGate.map(name=>name==='prajna'?'hero':name)
 const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
+ if(name==='hero'||name==='ronin')return './art/'+(mobile?'mobile':'chapter01')+'/'+name+'.webp?v=47'
  if(civilians.includes(name))return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=41'
  if(name==='patient'||name==='coldcase')return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=35'
  if(name==='ward')return './art/'+(mobile?'mobile':'chapter06')+'/ward.webp?v=33'
@@ -78,7 +87,7 @@ function atlasPath(name,mobile){
  if(!mobile&&name==='thunder')return './art/chapter01/thunder.jpg?v=27'
  if(fourthAssets.includes(name))return './art/'+(mobile?'mobile':'chapter04')+'/'+name+'.webp?v=23'
  if(mobile)return './art/mobile/'+name+'.webp?v=20'
- const folder=name==='hero'||name==='ronin'||name.startsWith('infected-')?'chapter01':
+ const folder=name.startsWith('infected-')?'chapter01':
   name.startsWith('traffic-')||['keyaki','sedan','grove','paving','showcase','lacquer','oda-prop','hall'].includes(name)?'chapter03':
   ['lock','satsuki','cast','passenger','oda','officer','rainbound'].includes(name)?'chapter02':'4k'
  return './art/'+folder+'/'+name+'.webp?v=18'
@@ -222,7 +231,7 @@ export function stream(api,memory,entries,gpu,mobile=false){
   const order=mobile||selected.length<6||selected===uenoArt||Object.values(zones).includes(selected)||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
    :selected===motorRoad?[14,15,16,17,13,12,6,0,4,10,9,11,3,1,7,8,2,5]
    :(selected===gpuAvenue||selected===battleRoad||selected===restRoad)?[14,7,6,0,4,13,11,10,12,3,1,8,9,2,5]
-   :selected===gpuStreet?[9,8,1,3,6,7,2,4,5,0]
+   :selected===gpuStreet?[8,9,1,3,6,7,2,4,5,0]
    :selected===gpuBattle?[1,3,6,7,2,4,5,0]
    :selected===gpuArrival?[8,7,6,1,0,2,4,3,5]
    :selected===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
@@ -259,7 +268,15 @@ export function stream(api,memory,entries,gpu,mobile=false){
   residents.length=0
   select(none)
  }
- return {area,prefetch,onTrain,fallback,hospital:name=>select(!gpu()?none:(mobile?mobileZones:zones)[name]),ueno:inside=>select(!gpu()?none:!mobile?uenoArt:inside?insideGate:outsideGate),avenue:enterAvenue,fourth:(boss=false,flying=false,wave=false,close=false)=>select(!mobile&&gpu()
+ function hospital(name,entering=false){
+  if(!gpu())return select(none)
+  if(!mobile)return select(zones[name])
+  select(name==='lab'&&entering?labDoor:mobileZones[name])
+ }
+ return {area,prefetch,onTrain,fallback,hospital,avenue:enterAvenue,
+  afterPrologue(){if(mobile&&gpu())select(streetPOV)},
+  ueno:(inside,leaving=false)=>select(!gpu()?none:!mobile?uenoArt:!inside?outsideGate:leaving?farewell:insideGate),
+  fourth:(boss=false,flying=false,wave=false,close=false)=>select(!mobile&&gpu()
    ?(flying?flightHD:boss?trialHD:streetHD):(flying?(close?cabinCast:rescue):boss?trial:wave?fourth:openingStreet)),
   road:traffic=>select(gpu()?(traffic?motorRoad:battleRoad):roadCPU),
   arrive:()=>select(gpu()?gpuArrival:arrival),fight:()=>select(gpu()?gpuBattle:battle),clear:()=>select(cleared),
