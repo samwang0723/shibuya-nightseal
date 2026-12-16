@@ -162,8 +162,8 @@ try{
  }
  // Evaluate both sets of skin weights, including the switch from locomotion
  // to planted feet, the threshold and pivot, and the reverse dialogue shot.
- put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot,actor as heroActor,vertices as bodyVertices,feet as boots}')
- const {boardHero,heroRoot,heroActor,bodyVertices,boots,opening,visitShrine}=await load('prologue')
+ put('prologue.js',src('prologue.js')+'\nexport {root as heroRoot,actor as heroActor,vertices as bodyVertices,feet as boots,bones as heroBones,joints as heroBind}')
+ const {boardHero,heroRoot,heroActor,bodyVertices,boots,heroBones,heroBind,opening,visitShrine}=await load('prologue')
  const heroMeshes=heroRoot.children[0].children.filter(o=>o.vertices)
  assert(heroMeshes.length>=2)
  let boardEdge=0
@@ -215,6 +215,8 @@ try{
  const platforms=steps.map(([x,y])=>[x-treadDepth/2-.01,x+treadDepth/2,y+.003])
  platforms.push([-1.24,1.21,deck+.001])
  const world=heroRoot.matrix.clone()
+ const joint=i=>heroBind[i].clone().applyMatrix4(heroBones[i].deform).multiplyScalar(.01)
+ const angleAt=(a,b,c)=>a.clone().sub(b).angleTo(c.clone().sub(b))*180/Math.PI
  for(const scene of ['board','exit','shrine']){
   const board=scene==='board',fps=60
   for(let frame=board?-27:0;frame<=(board?213:186);frame++){
@@ -222,17 +224,36 @@ try{
    boardHero(board?boardingBeats[1]+t:t,-8.4,.2,exit)
    heroRoot.updateMatrix();heroActor.updateMatrix()
    world.multiplyMatrices(heroRoot.matrix,heroActor.matrix)
+   // A shoe can clear every obstacle and still be visibly floating.
+   // Check both transitions on the deforming mesh, not just pose keys.
+   let support=Infinity
    for(const id of boots){
     point.fromArray(bodyVertices,id*6).applyMatrix4(world)
+    support=Math.min(support,point.y)
     if(Math.abs(point.z)>1)continue
     for(const [x0,x1,height] of platforms){
-     if(point.x>=x0&&point.x<=x1&&point.y<height-.0001)
+     if(point.x<x0||point.x>x1)continue
+     support=Math.min(support,point.y-height)
+     if(point.y<height-.0001)
       assert.fail(scene+' shoe clips at '+t+'s on level '+height)
     }
    }
+   assert(support>=-.0001&&support<.01,scene+' missing foot support at '+t+'s: '+support)
+   const pose=exit||boardingPose(boardingBeats[1]+t,true)
+   if(!pose.blend)continue
+   for(const i of [16,20]){
+    const [hip,knee,ankle,toe]=[i,i+1,i+2,i+3].map(joint)
+    // The exported toe joint sits below the ankle, even in a flat boot.
+    // The former rigid, horizontal foot closed this angle to 30 degrees.
+    assert(angleAt(knee,ankle,toe)>85,scene+' folded ankle at '+t+'s')
+    const bend=angleAt(hip,knee,ankle)
+    assert(bend>25&&bend<177,scene+' knee lock at '+t+'s: '+bend)
+    const span=heroBind[i+1].distanceTo(heroBind[i+2])
+    assert(Math.abs(knee.distanceTo(ankle)-span)<.002,scene+' stretched shin at '+t+'s')
+   }
   }
  }
- console.log('Hero boot clearance passed on both treads and the cabin floor')
+ console.log('Hero boot support, leg lengths, ankle and knee travel passed on all three routes')
  function verifyCut(detail){
   const shown=[]
   heroRoot.traverseVisible(o=>{if(o.vertices&&o.indices.length>1000)shown.push(o)})

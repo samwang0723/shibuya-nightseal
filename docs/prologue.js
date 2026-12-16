@@ -1,5 +1,4 @@
 import {boardingPose,cabin,heroMetres} from './sequence.js?v=31'
-import {bendLeg} from './avenue-path.js?v=31'
 // Both cameras follow the same walking skeleton. Swap surfaces at the cut.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
 import {main,group,flat,glow,art,tex,smooth,PI} from './engine.js?v=27'
@@ -165,7 +164,7 @@ function turnBone(i,axis,amount){
 const walkStride=1.574
 function boardingFrame(pose){
  const cycle=frames-1
- const phase=pose.exiting?15.5+cycle*(pose.groundDistance+.05)/(walkStride*heroMetres):
+ const phase=pose.exiting?15.5+cycle*(pose.groundDistance-.105)/(walkStride*heroMetres):
   30.4+cycle*(pose.x+2.97)/(walkStride*heroMetres)
  return (phase%cycle+cycle)%cycle
 }
@@ -181,24 +180,44 @@ function placeLink(i,source,target){
  const direction=b.subVectors(target,source).normalize()
  placeJoint(i,source,from.setFromUnitVectors(rest,direction))
 }
-function plantLeg(i,h,foot){
+// Support points on the underside of each exported boot, relative to its
+// ankle. As the heel lifts, load moves from the flat sole onto the toe.
+function bootHeight(right,pitch){
+ const c=cos(pitch),s=sin(pitch)
+ return right?max(.187*c+.132*s,.184*c+.174*s,.18*c+.196*s):
+  max(.1893*c+.122*s,.187*c+.144*s,.1846*c+.165*s,.18*c+.174*s)
+}
+const axis=new Vector3(),pole=new Vector3(),boot=new Quaternion()
+function plantLeg(i,h,foot,blend,plant){
  const thigh=joints[i],knee=joints[i+1],ankle=joints[i+2]
  const l=thigh.distanceTo(knee),m=knee.distanceTo(ankle)
- const x=ankle.x+(foot.lateral??0)/heroMetres
- // Offset from ankle to the lowest toe vertices of each exported shoe.
- // Rotating about the ankle changes the required height even on a flat tread.
- const sole=i===16?.187:.189,toe=i===16?.132:.107
- const y=foot.up/heroMetres+.004+sole*cos(foot.toe)+toe*sin(foot.toe),z=foot.ankle/heroMetres
- // Tilt the knee plane toward the planted ankle as the pelvis pivots.
- const dx=x-thigh.x,dy=h-y,drop=Math.hypot(dx,dy)||1e-6
- const [angle]=bendLeg(z,drop,foot.toe,l,m)
- const along=l*cos(angle)/drop
+ const x=ankle.x+foot.lateral/heroMetres
+ const y=foot.up/heroMetres+.004+bootHeight(i===16,foot.toe)
  hipPoint.set(thigh.x,h,0)
- kneePoint.set(thigh.x+along*dx,h-along*dy,-l*sin(angle))
- footPoint.set(x,y,z)
+ footPoint.set(x,y,foot.ankle/heroMetres)
+ const yaw=foot.yaw??0
+ boot.setFromEuler(look.set(foot.toe,yaw,0,'YXZ'))
+ // Blend the two endpoints before solving. Interpolating the knee
+ // independently shortens the shin at the cut from the walk.
+ if(blend<1){
+  hipPoint.lerp(a.copy(thigh).applyMatrix4(bones[i].original).multiplyScalar(.01),1-blend)
+  const original=bones[i+2].original
+  footPoint.lerp(a.copy(ankle).applyMatrix4(original).multiplyScalar(.01),1-plant)
+  original.decompose(a,from,scale)
+  boot.slerp(from,1-plant)
+ }
+ // Project a forward-facing knee pole onto the plane normal to the leg.
+ // Follow the toe through the turn without letting the knee fold inward.
+ const angle=yaw*.69+(i===16?.067:-.067)
+ const d=axis.subVectors(footPoint,hipPoint).length()
+ axis.multiplyScalar(1/d)
+ pole.set(sin(angle),0,cos(angle))
+ pole.addScaledVector(axis,-axis.dot(pole)).normalize()
+ const along=(d*d+l*l-m*m)/(2*d)
+ kneePoint.copy(hipPoint).addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(max(0,l*l-along*along)))
  placeLink(i,hipPoint,kneePoint)
  placeLink(i+1,kneePoint,footPoint)
- placeJoint(i+2,footPoint,from.setFromEuler(look.set(foot.toe,foot.yaw??0,0,'YXZ')))
+ placeJoint(i+2,footPoint,boot)
  bones[i+3].deform.copy(bones[i+2].deform)
 }
 function climb({s,blend,sit,hipHeight,turn,duck,lean,feet,exiting}){
@@ -226,14 +245,12 @@ function climb({s,blend,sit,hipHeight,turn,duck,lean,feet,exiting}){
   turnBone(arm+1,'x',-.54*reach-.22*Math.abs(swing)-(side<0?.72:1.05)*sit)
   turnBone(arm,'y',-side*(side<0?.56:.4)*sit)
   const i=side>0?16:20
-  plantLeg(i,joints[i].y-drop+breath,feet[+(side>0)])
+  const lock=!exiting&&side>0?smooth((s+.43)/.18):blend
+  plantLeg(i,joints[i].y-drop+breath,feet[+(side>0)],blend,lock)
  }
- // The last short approach step lands before the torso finishes its
- // transition. Lock that ankle first, then complete the weight transfer.
- const plant=exiting?blend:smooth((s+.43)/.23)
- for(let i=0;i<n;i++){
+ for(let i=0;i<16;i++){
   const bone=bones[i]
-  if(i<16)bone.deform.multiplyMatrices(bone.world,bone.inverse)
+  bone.deform.multiplyMatrices(bone.world,bone.inverse)
   if(blend<1){
    // Interpolate anatomical pivot positions. Matrix translations alone
    // would rotate the boots about the model origin during the handoff.
@@ -242,8 +259,7 @@ function climb({s,blend,sit,hipHeight,turn,duck,lean,feet,exiting}){
    const p=joints[i]
    a.copy(p).applyMatrix4(bone.original)
    b.copy(p).applyMatrix4(bone.deform)
-   const weight=i===17?(blend+plant)/2:i===18||i===19?plant:blend
-   bone.deform.compose(a.lerp(b,weight),from.slerp(to,weight),scale)
+   bone.deform.compose(a.lerp(b,blend),from.slerp(to,blend),scale)
    bone.deform.multiply(move.makeTranslation(-p.x,-p.y,-p.z))
   }
  }

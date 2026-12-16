@@ -641,7 +641,7 @@ function toStreet(ready=false,fourth=false){
  last=performance.now()
 }
 $('third').onclick=()=>toStreet()
-$('toUeno').onclick=()=>location.assign('?chapter=5&v=43')
+$('toUeno').onclick=()=>location.assign('?chapter=5&v=45')
 $('goOut').onclick=()=>{if(state==='avenueEnd')reset();else toStreet(false,route?.fourth)}
 function beginWave(){
  const p=route

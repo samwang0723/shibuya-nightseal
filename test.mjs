@@ -1284,6 +1284,26 @@ test('Bluebird passengers plant alternate feet on the two steps and enter throug
   }
  }
 })
+test('the hero has a stationary supporting foot throughout the helicopter climb',()=>{
+ // Sample between the authored landing beats. A check at touchdown alone
+ // misses an early takeoff of the trailing boot and a sideways slide.
+ const contacts=[[-.19,.28,1,-2.54,0],[.28,.66,0,...steps[0]],
+  [.66,1.17,1,...steps[1]],[1.17,1.62,0,-1.03,deck]]
+ for(const [start,end,foot,x,y] of contacts){
+  const count=Math.ceil((end-start)*240)
+  let line
+  for(let frame=0;frame<=count;frame++){
+   const s=start+(end-start)*frame/count
+   const pose=boardingPose(boardingBeats[1]+s,true)
+   const support=pose.feet[foot]
+   assert(Math.abs(pose.y+support.up-y)<1e-6,'early toe-off at '+s)
+   assert(Math.abs(pose.x+support.ahead-x)<1e-6,'sliding sole at '+s)
+   const lateral=pose.z-support.lateral
+   line??=lateral
+   assert(Math.abs(lateral-line)<.001,'lateral drift at '+s)
+  }
+ }
+})
 test('side glazing follows the fuselage and the seated row faces forward',()=>{
  assert.equal(cabinYaw,-Math.PI/2)
  assert.deepEqual(cabinPoint(.19,-1.004),{x:1.004,z:.19})
