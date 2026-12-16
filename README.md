@@ -1,6 +1,6 @@
 # 夜行｜澀谷封魔錄
 
-[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=49)
+[開始遊戲](https://samwang0723.github.io/shibuya-nightseal/?v=50)
 
 走入澀谷的巷子，男主在雨中停下，轉頭望向聲音傳來的方向。鏡頭切回第一人稱。四名市民在雨中迎面奔來，從你身邊跑過。街道已經空了，前方卻還有踩水聲。
 
@@ -8,13 +8,13 @@
 
 ## 第五章・上野東照宮
 
-[木人練習](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=49)　[4K 施法分鏡](https://samwang0723.github.io/shibuya-nightseal/ueno/?v=47)
+[木人練習](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=50)　[4K 施法分鏡](https://samwang0723.github.io/shibuya-nightseal/ueno/?v=47)
 
 補回句子裡的缺字，用言靈發出翠綠震波。選對注音，雙手凝出金色巨掌。兩種招式都能在第六章使用。
 
 ## 第六章・東京綜合病院
 
-[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=49)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=47)　[製作紀錄](production/06/README.md)
+[直接試玩](https://samwang0723.github.io/shibuya-nightseal/?chapter=6&v=50)　[4K 分鏡與素材](https://samwang0723.github.io/shibuya-nightseal/hospital/credits.html?v=47)　[製作紀錄](production/06/README.md)
 
 從上野起飛後，小田接到醫院來電。跟在小田身後下四層逃生梯。手機往上推左方搖桿，電腦按住 W 或 ↑ 前進，按住 Shift 加速。放開就停步。遇敵時自動收起手機，雙手依所選術式待命。脫離戰鬥再拿出手機照明。七次遭遇中，小田會支援三次。
 
@@ -24,9 +24,9 @@
 
 ## 原聲帶與配音
 
-[六章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=33)　[角色配音試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=49#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=49)
+[六章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=33)　[角色配音試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=50#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=50)
 
-點地球圖示可一起切換介面、字幕和配音。四種字幕搭配中文、日文和英文三套配音，各有 84 段。繁中、簡中共用同一套中文配音，切換時會接著播放。v49 更新男主、小田、紗月、師父與住持覺光的 70 句中文對白。設定裡的原聲帶連結會開啟當下曲目。遊戲依探索、交戰、對話與撤離切換 15 首樂曲，對白開始時音樂會自動降低。詳見[配音製作](tools/dub/README.md)與[樂譜和取樣](tools/score/README.md)。
+點地球圖示可一起切換介面、字幕和配音。四種字幕搭配中文、日文和英文三套配音，各有 84 段。繁中、簡中共用同一套中文配音，切換時會接著播放。v50 補齊優太、母親、神祕童聲、廣播、院方和市民的 14 句，連同 v49 五位主要角色的 70 句，六章共 84 句中文對白已全數更新。設定裡的原聲帶連結會開啟當下曲目。遊戲依探索、交戰、對話與撤離切換 15 首樂曲，對白開始時音樂會自動降低。詳見[配音製作](tools/dub/README.md)與[樂譜和取樣](tools/score/README.md)。
 
 ## 角色與場景
 
@@ -57,7 +57,7 @@ node tools/check-cast.mjs
 
 ## 第四章　六本木
 
-[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=49)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[踏上第二級](docs/flight/boarding4k.jpg)　[跨過門檻](docs/flight/threshold4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
+[直接試玩第四章](https://samwang0723.github.io/shibuya-nightseal/?chapter=4&v=50)　[雨夜路口](docs/flight/roppongi4k.jpg)　[師傅](docs/flight/master4k.jpg)　[踏上第二級](docs/flight/boarding4k.jpg)　[跨過門檻](docs/flight/threshold4k.jpg)　[入座](docs/flight/seated4k.jpg)　[滑門](docs/flight/slide4k.jpg)　[關門](docs/flight/closed4k.jpg)　[機艙](docs/flight/cabin4k.jpg)　[男主](docs/flight/reply4k.jpg)　[鳥瞰](docs/flight/aerial4k.jpg)　[鳥瞰母版](docs/art/chapter04/aerial.webp)
 
 和小田清掉路口的十隻殭屍後，師父提起車上假冒優太母親的聲音。十二年前的鈴聲再次響起，這次，那個聲音盯上了男主。上機後，小田聽到無線電裡傳出男主的聲音。兩人決定改飛上野東照宮，尋找教過師父辨認假聲的住持。師傅有 100 點生命。封魔符扣 10 點、業火扣 20 點、天雷扣 30 點。每題限時 6 秒。答錯、超時或連續命中兩次，師傅就會交替施放幻術和火攻。主角第一次降到 30 點生命時，自動以天雷反擊一次，接著回到原本選取的術式。
 
@@ -85,11 +85,11 @@ node tools/check-cast.mjs
 
 ## 第三章　表參道
 
-[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=49)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
+[直接試玩第三章](https://samwang0723.github.io/shibuya-nightseal/?chapter=3&v=50)　[樓梯跑步實機畫面](docs/cast/stills/run-after.jpg)
 
 自動畫質會依裝置耗時調節內部繪製解析度。手動選取 4K 時保留完整的樹枝、遠車和倒影細節。
 
-[小田與巡邏車新舊對照](https://samwang0723.github.io/shibuya-nightseal/oda/compare.html?v=40)　｜　[舊版小田白模、線框與手部](https://samwang0723.github.io/shibuya-nightseal/oda/?v=13)　｜　[小田近景](production/proof/oda4k.jpg)　｜　[表參道巡邏車](production/proof/patrol4k.jpg)　｜　[直接進入表參道](https://samwang0723.github.io/shibuya-nightseal/?v=49&chapter=3)　｜　[路線與四句日語試音](production/03/README.md)
+[小田與巡邏車新舊對照](https://samwang0723.github.io/shibuya-nightseal/oda/compare.html?v=40)　｜　[舊版小田白模、線框與手部](https://samwang0723.github.io/shibuya-nightseal/oda/?v=13)　｜　[小田近景](production/proof/oda4k.jpg)　｜　[表參道巡邏車](production/proof/patrol4k.jpg)　｜　[直接進入表參道](https://samwang0723.github.io/shibuya-nightseal/?v=50&chapter=3)　｜　[路線與四句日語試音](production/03/README.md)
 
 第二章結尾，列車停靠表參道。[小田](production/proof/oda4k.jpg)在長椅旁照顧[紗月和優太](production/proof/rest4k.jpg)。進入第三章後，小田先跑到路口等你。穿過[閘門](docs/omote/gates.jpg)，從 A2 出口走到[雨中的櫸樹大道](production/proof/keyaki4k.jpg)。用方向鍵或搖桿移動，也可以按自動前往。遇襲時鏡頭短暫跟隨小田，等他重新站起來就能繼續走。小田先擊退三隻，過斑馬線後往右轉，沿車道中央迎戰另計的 20 隻。每答對一題施法擊退一隻，小田每 2～4 秒支援一次，最多 12 隻，最後一隻留給玩家。清場後按 E 或點自動前往，進入第四章六本木的開場路口。
 
@@ -106,7 +106,7 @@ node tools/check-cast.mjs
 - 鎮魂符由右手持符。左手併攏的兩指壓在符紙中線偏左、距上緣約 56% 的位置，隨紙面移動。天雷採[雙五雷指](production/concepts/double-thunder.png)，業火採[尾火虎](production/concepts/tiger.png)。天雷使用 Bound Ritual 的雙手模型與原始 4096 × 4096 色彩貼圖，可對照[合印指形](docs/hero/thunder.jpg)與[放電](docs/hero/thunder-release.jpg)。業火依新參考重做掌形和指間空隙，雙掌共用[指定的合印原稿](production/concepts/fire-approved.webp)，保留拇指、指甲與紅線，護腕與反摺袖沿用第一章。參考[男主與手部貼圖來源](production/01/README.md)。
 - 手機橫向的日文答題畫面採 888 × 378 視窗、3 倍像素密度模擬。查看 [持符](production/proof/phone-ja.jpg)、[劍指](production/proof/phone-ja-bolt.jpg) 和 [聚火](production/proof/phone-ja-fire.jpg)。
 - 同一局答對三題時的日文橫屏畫面　[鎮魂符](production/proof/phone-cast-seal.jpg)　[天雷](production/proof/phone-cast-bolt.jpg)　[業火](production/proof/phone-cast-fire.jpg)
-- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。[直接進入第二章](https://samwang0723.github.io/shibuya-nightseal/?v=49&chapter=2) 穿過兩道車門，進入一號車。查看 [回頭](production/proof/turn4k.jpg)、[撲擊](production/proof/rush4k.jpg) 和 [迎戰](production/proof/guard4k.jpg)。構圖稿未達原生 4K，與遊戲檔分開。
+- [第二章設計與日語試音](production/02/README.md)　[製作設定集](production/nightseal-design.pdf)　[概念圖與取景資料](production/concepts/README.md)。[直接進入第二章](https://samwang0723.github.io/shibuya-nightseal/?v=50&chapter=2) 穿過兩道車門，進入一號車。查看 [回頭](production/proof/turn4k.jpg)、[撲擊](production/proof/rush4k.jpg) 和 [迎戰](production/proof/guard4k.jpg)。構圖稿未達原生 4K，與遊戲檔分開。
 - 新素材規格見 [AGENTS.md](AGENTS.md)。從根目錄執行 `sh tools/ink.sh` 可重製手部圖集。執行 `python3 tools/hand-model.py` 可依手繪輪廓、指節位置及掌厚重建六組立體網格與手機握姿，需 Blender、ImageMagick、NumPy、SciPy。執行 `python3 tools/check-art.py` 以 ImageMagick 及 ffprobe 檢查新正式母版。尺寸檢查無法判斷原稿是否曾經放大。
 
 ## 玩法

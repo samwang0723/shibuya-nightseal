@@ -1,5 +1,5 @@
 // Audition another dub without changing the player's saved language.
-import {language,languages,strings,voiceFile} from '../locale.js?v=49'
+import {language,languages,strings,voiceFile} from '../locale.js?v=50'
 import {lines} from './lines.js?v=31'
 import {lines as ward} from '../hospital/lines.js?v=33'
 import {summons,flight} from '../sequence.js?v=31'
@@ -17,11 +17,11 @@ scene.onchange=()=>{
 const speakers={oda:'小田',hero:'男主',abbot:'住持覺光'}
 const sections=[
  ['shibuya',[
-  ['bell','story-1'],['run','story0'],['shop','story1'],['master','story2'],
-  ['close','breath','男主'],['last','departed','廣播'],['strange',null,'男主'],['ghost','seven']
+  ['bell','story-1'],['run','story0','市民'],['shop','story1','避難所廣播'],['master','story2'],
+  ['close','breath','男主'],['last','departed','廣播'],['strange',null,'男主'],['ghost','seven','童聲']
  ]],
  ['train',[
-  ['stop','stopping','廣播'],['light','ahead','男主'],['son','motherCall'],
+  ['stop','stopping','廣播'],['light','ahead','男主'],['son','motherCall','母親的聲音'],
   ['protect','sisterWarn','紗月'],['reply','sonReply','優太'],['sister','bigSis','優太'],
   ['brother','saveHim','紗月'],['me','myFault','紗月'],['departed','threeYears','紗月'],['knuckles','tapTwice','男主'],
   ['arrive','nextStation','廣播'],['rescue','saveBoth','小田'],['rest','sitHere','小田'],['check','yourTurn','小田']

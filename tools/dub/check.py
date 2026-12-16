@@ -20,7 +20,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) a
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     base='http://127.0.0.1:'+str(server.server_port)
-    p.goto(base+'/ueno/credits.html?v=49#voices')
+    p.goto(base+'/ueno/credits.html?v=50#voices')
     p.wait_for_function("document.querySelectorAll('#tower audio').length===9")
     for section in ('shibuya','train','street','tower','cabin','gate','hospital'):
         p.locator('#voiceScene').select_option(section)
@@ -30,7 +30,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) a
         p.locator('#voiceLanguage').select_option(lang)
         track='zh-Hans' if lang=='zh-Hant' else lang
         folder='' if track=='ja' else track+'/'
-        version='49' if track=='zh-Hans' else '31'
+        version='50' if track=='zh-Hans' else '31'
         clips=p.locator('div.samples[id] audio').evaluate_all('els=>els.map(el=>el.src)')
         assert len(clips)==len(takes)
         assert sorted(clips)==sorted(base+'/voice/'+folder+k+'.mp3?v='+version for k in takes)
@@ -100,7 +100,7 @@ export async function check(takes){
     if(heroSpeech())throw Error('mouth during pause')
     audioState(false,0)
    }
-   if(lang==='zh-Hant'&&['protect','brother','me','departed'].includes(id)){
+   if(lang==='zh-Hant'&&['protect','brother','me','departed','reply','sister','hSaved','hHome','hTogether'].includes(id)){
     // Sample the mouth driver at 30 fps through speech and the intervening breath.
     let peak=0,gap=0,quiet=0
     for(let t=0;t<buf.duration-.15;t+=1/30){
@@ -109,18 +109,18 @@ export async function check(takes){
      peak=Math.max(peak,open)
      quiet=open<.02?quiet+1:0
      gap=Math.max(gap,quiet)
-     if(jaw('reply'))throw Error('Yuta reacting to Satsuki')
+     if(jaw(id==='reply'?'protect':'reply')||heroSpeech())throw Error('other speaker reacting to '+id)
     }
     if(peak<.25||(id==='brother'&&gap<6))failures.push([id,peak,gap])
    }
    say(null)
-   if(heroSpeech())throw Error('mouth after skip')
+   if(heroSpeech()||jaw(id))throw Error('mouth after skip '+id)
   }
  }
  await ac.close()
  return failures
 }""",content_type='text/javascript'))
-    p.goto(base+'/?v=49')
+    p.goto(base+'/?v=50')
     result=p.evaluate("async takes=>(await import('./sound.js?v=32')).check(takes)",takes)
     print(len(takes)*4,'localized cues',result,errors)
     assert not result and not errors

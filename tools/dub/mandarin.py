@@ -234,18 +234,14 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('models',type=Path)
     parser.add_argument('cues',nargs='*')
-    parser.add_argument('--out',default=ROOT/'docs/voice'/'zh-Hans',type=Path)
+    parser.add_argument('--out',default=ROOT/'production'/'auditions'/'kokoro',type=Path)
     args=parser.parse_args()
     data=script()
     keys=args.cues or list(data)
-    if args.out.resolve()==(ROOT/'docs/voice/zh-Hans').resolve():
-        # These performances are the directed Qwen takes in the shipped game.
-        # Keep the legacy synthesizer available for isolated comparisons.
-        protected={'hero','oda','master','abbot','satsuki'}
-        keys=[key for key in keys if data[key][0] not in protected]
-        if not keys:
-            parser.error('Use --out with a preview directory for the principal cast.')
-        print('Keeping the five principal Mandarin performances. Rendering',len(keys),'supporting cues.')
+    # All 84 production cues are directed Qwen takes. Keep legacy previews separate.
+    if args.out.resolve().is_relative_to((ROOT/'docs'/'voice').resolve()):
+        parser.error('Use a preview directory outside docs/voice for Kokoro auditions.')
+    print('Rendering',len(keys),'legacy Mandarin previews to',args.out)
     args.out.mkdir(exist_ok=True,parents=True)
     nets=engine(args.models)
     for key in keys:
