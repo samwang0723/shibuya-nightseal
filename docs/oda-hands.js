@@ -1,6 +1,6 @@
 import {group,mesh,portrait,rod,PI,smooth} from './engine.js?v=27'
 import {polish,grid,SKIN,CLOTH} from './finish.js?v=27'
-import {pairedPose} from './oda-pose.js?v=38'
+import {pairedPose} from './oda-pose.js?v=57'
 
 const response=await fetch('./oda-pair.bin?v=38')
 if(!response.ok)throw Error('Missing Oda hand pair')
@@ -57,8 +57,9 @@ export function joinedHands(chest,limbs,fabric){
  const root=group(chest)
  polish(mesh(root,vertices,topology,portrait,0xe6eaed,128),SKIN)
  const cuffs=limbs.map(l=>cuff(l,fabric))
- const pose=pairedPose(root,limbs)
+ const {pose,reset}=pairedPose(root,limbs)
  function show(on){
+  if(!on)reset()
   root.visible=on
   for(const sleeve of cuffs)sleeve.visible=on
   for(const {hand} of limbs)hand.visible=!on

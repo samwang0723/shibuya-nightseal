@@ -8,8 +8,8 @@ import {speechFor} from './sound.js?v=32'
 import {ascend} from './oda-ascent.js?v=43'
 import {running,avenueRun} from './oda-stride.js?v=43'
 import {locomotion} from './oda-motion.js?v=43'
-import {uniformBody} from './officer-fit.js?v=43'
-import {joinedHands,tailoredSleeves} from './oda-hands.js?v=39'
+import {uniformBody,fitJacket} from './officer-fit.js?v=43'
+import {joinedHands,tailoredSleeves} from './oda-hands.js?v=57'
 import {rig,wrist} from './cast-rig.js?v=38'
 import {group,xy,flat,glow,tex,art,box,rod,light,PI,lerp,smooth} from './engine.js?v=27'
 import {partnerFrame,shots,release,gait,bendLeg,ground} from './avenue-path.js?v=31'
@@ -19,7 +19,7 @@ const {sin,cos,abs,max}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
 const data=uniformBody(await surfaceMesh('officer',true))
-const fitted=tailoredSleeves(data)
+const fitted=tailoredSleeves(data),settle=fitJacket(data)
 const accessory=await surfaceMesh('oda-prop',false,39)
 const accessoryAtlas=tex(art['oda-prop'])
 // Solve the two arms in torso space. One palm bears weight on the paving,
@@ -93,12 +93,19 @@ export function officer(parent){
  const actor=rig(data,albedo,hip,chest,head,limbs,true)
  const clip=locomotion(data,hip,limbs)
  const portrait=uniform(chest,head,limbs[1],actor,data,clip)
- let concern=0,clock=0
+ let concern=0,clock=0,aim=0
+ // Keep normal generation after the jacket adjustment, including during blends.
+ const raised={
+  apply(vertices,transforms){
+   clip.apply(vertices,transforms)
+   settle(vertices,transforms,aim)
+  }
+ }
  function dress(close=false){
   const voice=speechFor('oda'),eye=expression(clock,3.04,voice)
   eye.lift+=concern*.36
   actor.perform(0,concern,0)
-  if(!close||receiver.visible)actor.suit(0,0,0,clip,pair.root.visible?fitted:data.rest)
+  if(!close||receiver.visible)actor.suit(0,0,0,aim?raised:clip,pair.root.visible?fitted:data.rest)
   for(const {arm,side} of limbs)arm.visible=!close||(side>0&&receiver.visible)
   portrait(close,receiver.visible,voice,eye)
  }
@@ -154,9 +161,9 @@ export function officer(parent){
   hip.position.set(.028*sway-.039*brace,height,-.147*sink)
   hip.rotation.set(0,-.065*beat,.029*sway-.043*slump)
   chest.scale.set(1+.007*breath,1+.012*breath,1+.023*breath)
-  chest.rotation.set(lean-.084*kick,.198*beat+.18*turn-.09*raise,-.058*sway+.389*fall)
-  head.rotation.set(-lean*.82+.024*breath+.34*slump+.13*tired-.27*smooth((t-12)/2)*fall,
-   -.117*beat+.185*raise+.17*turn+.39*sin(time*1.7)*(1-run)*(1-tired),-.225*slump-.024*breath,'YXZ')
+  chest.rotation.set(lean-.036*raise-(.084-.058*raise)*kick,.198*beat+.18*turn-.038*raise,-.058*sway+.389*fall)
+  head.rotation.set(-lean*.82+.08*raise+.024*breath+.34*slump+.13*tired-.27*smooth((t-12)/2)*fall,
+   -.117*beat+.048*raise+.17*turn+.39*sin(time*1.7)*(1-run)*(1-tired)*(1-.95*raise),-.225*slump-.024*breath,'YXZ')
   prop.visible=!board&&raise>.31
   const age=path.wave?.since??(t-max(-10,...shots.filter(start=>start<=t)))
   const drift=smooth(age/.72)
@@ -198,8 +205,9 @@ export function officer(parent){
   if(climb)ascend(along,hip,limbs,contact)
   if(board)return board
   if(raise>0){
+   aim=smooth(raise/.68)
    pair.show(prop.visible)
-   pair.pose(raise,kick,breath,false,smooth(raise/.31))
+   pair.pose(raise,kick,breath,false,smooth(Math.sqrt(raise/.31)))
   }
   concern=.44+.51*tired+.27*raise
  }
@@ -208,6 +216,7 @@ export function officer(parent){
   body.visible=visible
   if(!visible)return
   receiver.visible=false
+  aim=0
   pair.show(false)
   if(path?.blocking){
    const {x,z,y=0,yaw=PI,stride=0,push=0,watch=0,assist=0,crouch=0}=path
@@ -236,6 +245,7 @@ export function officer(parent){
    }
    path.stairPose?.(hip,chest,head,limbs,contact)
    if(prop.visible){
+    aim=1
     pair.show(true)
     pair.pose(1,assist,breath,true)
    }

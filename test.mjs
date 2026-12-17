@@ -1845,6 +1845,7 @@ test('hospital: both Meshy impact frames coincide with one damage event per swin
 })
 
 import './tools/oda-ascent.test.mjs'
+import './tools/oda-aim.test.mjs'
 import './tools/hospital/stair-gait.test.mjs'
 import {leave,flightSeconds,stairFrame,leadTime} from './docs/hospital/path.js'
 import {groupSize,formation,arrivalSeconds} from './docs/hospital/ward.js'

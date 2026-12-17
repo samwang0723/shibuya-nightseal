@@ -60,9 +60,9 @@ export function stairPose(step,stride){
  return (hip,chest,head,limbs,contact)=>{
   contact.visible=false
   hip.position.set(sway,height,back)
-  chest.rotation.x=.083+.083*stride
-  chest.rotation.y=-.22+.064*stride*beat+.24*turn
-  chest.rotation.z-=.85*sway+.032*turn
+  chest.rotation.x=.058+.036*stride
+  chest.rotation.y=-.045+.024*stride*beat+.14*turn
+  chest.rotation.z-=.52*sway+.025*turn
   head.rotation.y+=.34*turn
   for(const {side,thigh,shin,foot,shade} of limbs){
    const f=feet[+(side>0)]
