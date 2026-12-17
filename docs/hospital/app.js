@@ -15,14 +15,13 @@ import {art,resize,quality,setQuality,can,dims,materials} from '../engine.js?v=3
 for(const key of Object.keys(art)){art[key].close?.();delete art[key]}
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
-css.rel='stylesheet';css.href='./hospital/style.css?v=46'
+css.rel='stylesheet';css.href='./hospital/style.css?v=52'
 await new Promise((ok,no)=>{css.onload=ok;css.onerror=no;document.head.append(css)})
 document.body.dataset.mode='ueno'
 document.body.insertAdjacentHTML('beforeend',`
 <section id="scene">
  <div id="heading"><small></small><h1></h1><button id="land" class="red"></button></div>
  <div id="subtitle" hidden role="status"><small></small><strong></strong></div>
- <button id="advance" class="link" hidden></button>
  <div id="danger" hidden role="status"></div>
  <div id="walkHint" hidden></div>
  <div id="closing" hidden><small></small><h2></h2>
@@ -56,6 +55,9 @@ let round,spell=0,casting=null,miss='',hurt=0,lost=false
 const paused=()=>$('languages').open||$('settings').open||document.hidden||innerWidth<innerHeight
 const limit=()=>key==='king'?20:10
 const act=()=>route[index]
+// Silent close-ups (the mark and the injection) belong to the conversation.
+const flights=[['ring','approach'],['board','lift']].map(pair=>pair.map(k=>route.findIndex(shot=>shot.key===k)))
+const skipTarget=()=>flights.find(([start,end])=>index>=start&&index<end)?.[1]
 const progress=()=>key==='king'?elapsed/limit():enemyAdvance
 const trial=()=>isBattle(key)&&!casting&&!lost
 const speaker=actor=>actor==='station'||actor==='runner'?zone(key)==='dawn'?'civilian':'caller':actor
@@ -154,8 +156,8 @@ function display(){
   $('subtitle').querySelector('small').textContent=tr(speaker(line.actor))
   $('subtitle').querySelector('strong').textContent=line.text[languages.indexOf(language)]
  }
- $('advance').hidden=!line
- $('advance').textContent=tr('next')
+ $('fast').hidden=skipTarget()==null
+ $('advance').hidden=!line&&$('fast').hidden&&!['approach','landing','exit','lift','mist'].includes(key)
  $('danger').hidden=true
  combatHud()
  $('closing').hidden=key!=='end'&&!lost
@@ -210,8 +212,12 @@ function start(){
  else enter(1)
 }
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=51')
-$('advance').onclick=()=>{if(!paused()&&lines[key])next()}
+$('home').onclick=()=>location.assign('./?v=52')
+$('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
+$('fast').onclick=()=>{
+ const target=skipTarget()
+ if(!paused()&&target!=null)enter(target)
+}
 const interior=k=>['lab','stair'].includes(zone(k))
 function pauseChange(){
  release()

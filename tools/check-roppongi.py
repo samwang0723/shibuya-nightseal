@@ -70,6 +70,8 @@ def check(browser, url, options):
     assert marker
     hooks = """
     window.qa={
+      get line(){return captionKey},
+      replayFlight(){stateTo('evac');route.escape=route.lift=0;streetText();dialogue(flight,0,1)},
       step(n) { for(let i=0;i<n;i++)advance(.05,.05); if(!n)draw();return state },
       until(next) {
         for(let i=0;i<900&&state!==next;i++)advance(.05,.05)
@@ -106,6 +108,22 @@ def check(browser, url, options):
     page.goto(url+"?chapter=4")
     page.wait_for_function("!!window.qa")
     ev = page.evaluate
+    # Changing the rest of the HUD must not hide or displace Settings.
+    assert ev("""()=>{
+      const mode=document.body.dataset.mode,gear=document.getElementById('pause')
+      const states=['ready','story','bite','lost','boarding','echo','win','blackout','meet','cover',
+                    'crossfade','avenue','quiz','summon','fallen','evac','avenueEnd']
+      try{
+        const initial=gear.getBoundingClientRect()
+        return states.every(s=>{
+          document.body.dataset.mode=s
+          const r=gear.getBoundingClientRect()
+          return r.width>0&&r.right===initial.right&&r.top===initial.top&&r.right>innerWidth*.85&&
+            getComputedStyle(gear.parentElement).opacity==='1'&&
+            gear.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+        })
+      }finally{document.body.dataset.mode=mode}
+    }""")
 
     def click(locator):
         locator.tap() if phone else locator.click()
@@ -158,6 +176,23 @@ def check(browser, url, options):
         last=tick
     assert ev("qa.info[0]") == "avenueEnd"
     assert page.locator("#toUeno").is_visible()
+    ev("qa.replayFlight()")
+    click(page.locator("#pause"))
+    assert page.locator("#settings").is_visible()
+    click(page.locator("#resume"))
+    for key in ["odaAsk","heroReply","odaRadio","radioEcho","odaWhere","uenoNow","odaWho","seekAbbot","divert"]:
+        click(page.locator("#advance"))
+        assert ev("qa.line") == key
+    ev("qa.step(36)")  # Last line is still playing as the helicopter lifts off.
+    click(page.locator("#fast"))
+    assert ev("qa.line") == "" and page.locator("#fast").is_hidden()
+    click(page.locator("#advance"))
+    assert ev("qa.info[0]") == "avenueEnd"
+    ev("qa.replayFlight();qa.step(250)")
+    click(page.locator("#fast"))
+    assert ev("qa.step(5)==='evac'&&!qa.line")
+    ev("qa.until('avenueEnd')")
+    assert page.locator("#advance").is_hidden()
     click(page.locator("#goOut"))
     assert ev("qa.info[0]") == "ready"
     assert not page.locator("#toUeno").is_visible()

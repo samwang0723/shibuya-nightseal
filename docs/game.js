@@ -104,6 +104,7 @@ function stateTo(s){
  document.body.classList.remove('walking')
  show('slideDoor',false);show('carIndex',false)
  show('leaveTrain',s==='blackout');show('enterTrain',s==='carReady')
+ show('fast',s==='evac');show('advance',s==='evac')
  $('world').setAttribute('aria-label',t(duel||s==='carReady'||s==='blackout'?'blackout':'world'))
  show('story',s==='story');show('brief',s==='ready');show('quiz',s==='quiz');show('route',s==='escape')
  show('result',s==='win'||s==='lost');show('castName',s==='cast'||s==='strike')
@@ -641,7 +642,7 @@ function toStreet(ready=false,fourth=false){
  last=performance.now()
 }
 $('third').onclick=()=>toStreet()
-$('toUeno').onclick=()=>location.assign('?chapter=5&v=51')
+$('toUeno').onclick=()=>location.assign('?chapter=5&v=52')
 $('goOut').onclick=()=>{if(state==='avenueEnd')reset();else toStreet(false,route?.fourth)}
 function beginWave(){
  const p=route
@@ -701,6 +702,27 @@ function dialogue(track,t,dt){
   }
  }
 }
+const [lastCall,,lastHold]=flight.at(-1)
+function finishFlight(){
+ route.escape=finishAt;route.lift=1
+ stateTo('avenueEnd');caption('crossingEnd',999);streetText()
+}
+function advanceFlight(skip){
+ if(state!=='evac'||paused||orient.matches||languageMenu.open||document.hidden)return
+ if($('fast').hidden){
+  if(!skip)finishFlight()
+  return
+ }
+ const next=!skip&&flight.find(([at])=>at>age)
+ // Seek the shot directly. Stepping across the interval would replay every
+ // footfall, door and voice cue at once. The final call overlaps takeoff.
+ age=next?next[0]:Math.max(age,departure)
+ route.escape=age;route.lift=smooth((age-departure)/3.65)
+ if(next)caption(next[1],next[2],next[1])
+ else{caption();show('fast',false)}
+}
+$('fast').onclick=()=>advanceFlight(true)
+$('advance').onclick=()=>advanceFlight(false)
 function beginMaster(){
  equip(4,false,true)
  route.wave=null;route.master=challenge();route.guide=roppongiEnd+2.34
@@ -750,7 +772,8 @@ function masterTick(dt,realDt){
   dialogue(flight,age,dt)
   for(const at of [closeShot,doorClose+.5,cabin+.21,cabin+3.65,cabin+6.26])if(age>=at&&age-dt<at)cue('pant',at<cabin+.8?1:.54)
   if(age>=cabin+10.59&&age-dt<cabin+10.59)cue('radio')
-  if(age>=finishAt){stateTo('avenueEnd');caption('crossingEnd',999);streetText()}
+  if(age>=lastCall+lastHold&&!$('fast').hidden)show('fast',false)
+  if(age>=finishAt)finishFlight()
  }
 }
 function waveTick(dt,realDt){
@@ -1050,6 +1073,9 @@ document.addEventListener('keydown',e=>{
  if(orient.matches||paused||languageMenu.open||e.ctrlKey||e.metaKey||e.altKey)return
  let k=e.key.toLowerCase()
  if(k==='escape'||k==='p'){pause();return}
+ if(state==='evac'&&(k==='enter'||k===' ')&&!e.target.matches('button:focus-visible')){
+  e.preventDefault();if(!e.repeat)advanceFlight(false);return
+ }
  const slot=slots.find(s=>s.key===k)
  if(duel&&state==='quiz'){
   if(/^Numpad[0-9]$/.test(e.code))k=e.code.slice(-1)

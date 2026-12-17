@@ -127,6 +127,7 @@ export const strings={
  rotate:['請將手機橫放','请将手机横放','スマホを横向きに','Turn your phone sideways'],
  rotateHint:['橫向遊玩，才能看見完整的戰鬥畫面','横屏游玩，才能看见完整的战斗画面','横画面でプレイしてください','Play in landscape to see the full scene.'],
  skip:['跳過序章','跳过序章','序章をスキップ','Skip intro'],
+ skipDialogue:['跳過對話','跳过对话','会話をスキップ','Skip dialogue'],
  next:['繼續','继续','次へ','Continue'],
  fight:['結印迎戰','结印迎战','印を結ぶ','Face the dead'],
  'scene-1':['覺光的留言','觉光的留言','覚光からの留守電','A message from Kakukō'],

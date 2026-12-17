@@ -1,4 +1,4 @@
-@import url('../ueno/style.css?v=30');
+@import url('../ueno/style.css?v=52');
 @font-face{font-family:Hospital;src:url(../fonts/Iansui-hospital.woff2?v=33) format('woff2');font-display:swap}
 :root{--serif:Hospital,Ueno,Iansui,"WenKai Extra",serif}
 #scene #heading{bottom:7.8vh;text-shadow:0 3px 12px #031523,0 0 4px #01050a}
@@ -9,7 +9,6 @@
 #closing{padding:5vh 8vw;background:radial-gradient(ellipse,#040d1aeb 5%,#0209128c 49%,transparent 72%)}
 #closing h2{margin-bottom:4vh}
 body[data-mode=hospital] :is(#brief,#hints,.guideText),body[data-mode=hospital] #scene:before{display:none}
-body[data-mode=hospital] #hud{justify-content:space-between}
 body.onStairs #stick{display:grid}
 body.onStairs.engaged #stick{opacity:0;pointer-events:none}
 body.onStairs #stick:before{content:"";position:absolute;top:11%;width:12%;height:12%;border:solid #eed1a1;border-width:2px 2px 0 0;transform:rotate(-45deg)}

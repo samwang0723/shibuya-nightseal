@@ -3,22 +3,20 @@ import {shrineMusic} from '../score.js?v=31'
 import {film,interior} from './film.js?v=37'
 import {impact} from './hands.js?v=37'
 import {lines} from './lines.js?v=31'
-import {tr} from './copy.js?v=32'
+import {tr} from './copy.js?v=52'
 import {lessons} from './lesson.js?v=27'
 import {languages,localize,language} from '../locale.js?v=32'
 import {syncSpeech,selectMusic,unlock,audioState,levels,toggleAudio,setMix,cue,prepareSpeech,say} from '../sound.js?v=32'
 import {resize,quality,setQuality,can,dims,materials} from '../engine.js?v=27'
 const $=id=>document.getElementById(id)
 const css=document.createElement('link')
-css.rel='stylesheet';css.href='./ueno/style.css?v=41'
+css.rel='stylesheet';css.href='./ueno/style.css?v=52'
 await new Promise((ok,no)=>{css.onload=ok;css.onerror=no;document.head.append(css)})
 document.body.dataset.mode='ueno'
 document.body.insertAdjacentHTML('beforeend',`
 <section id="scene">
  <div id="heading"><small></small><h1></h1><button id="land" class="red"></button></div>
  <div id="subtitle" hidden role="status"><small></small><strong></strong></div>
- <button id="fast" class="link" hidden></button>
- <button id="advance" class="link" hidden></button>
  <section id="quizPanel" hidden>
   <div id="training"><b></b><span><i></i><i></i><i></i></span></div>
   <div id="instruction" role="status"></div>
@@ -28,7 +26,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <button id="hospital" class="red"></button><button id="replay" class="red"></button><button id="home"></button>
  </div>
 </section>`)
-$('settings').querySelector('[data-msg=photoCredits]').href='./ueno/credits.html?v=51'
+$('settings').querySelector('[data-msg=photoCredits]').href='./ueno/credits.html?v=52'
 $('reset').hidden=false
 $('quality').value=quality
 const soundIcon=()=>$('soundpath').setAttribute('d',levels.mute?'M16 9L22 15M22 9L16 15':'M15 8q4 4 0 8m3-11q7 7 0 14')
@@ -53,6 +51,10 @@ let index=0,key='title',elapsed=0,clock=0,prev=0,lastDraw=0,lastRevision=-1
 let round=0,questions=lessons(),wrong=new Set(),dirty=true
 const question=()=>questions[round]
 const paused=()=>$('languages').open||$('settings').open||document.hidden||innerWidth<innerHeight
+function skipTarget(){
+ if(['title','trial','cast','end'].includes(key))return -1
+ return sequence.indexOf(round===6?'board':'trial',index+1)
+}
 function lineKey(){
  return key==='arrive'&&elapsed>=2.81&&elapsed<7.42?'uPilot':lines[key]?key:null
 }
@@ -72,10 +74,9 @@ function display(){
   $('subtitle').querySelector('small').textContent=tr(line.actor)
   $('subtitle').querySelector('strong').textContent=line.text[languages.indexOf(language)]
  }
- $('advance').hidden=!lines[key]&&!['arrive','walk','exit'].includes(key)
- $('advance').textContent=tr('next')
- $('fast').hidden=$('advance').hidden||key==='uReply'
- $('fast').textContent=tr(round===6?'board':'skip')
+ $('fast').hidden=skipTarget()<0
+ $('advance').hidden=$('fast').hidden&&key!=='board'&&key!=='depart'
+ $('fast').textContent=tr(round===6?'board':'skipDialogue')
  $('quizPanel').hidden=!test
  if(test){
   $('training').querySelector('b').textContent=label
@@ -144,13 +145,13 @@ function start(){
  round=0;questions=lessons();clock=0
  enter(1)
 }
-$('hospital').onclick=()=>location.assign('./?chapter=6&v=51')
+$('hospital').onclick=()=>location.assign('./?chapter=6&v=52')
 $('land').onclick=$('replay').onclick=start
-$('home').onclick=()=>location.assign('./?v=51')
+$('home').onclick=()=>location.assign('./?v=52')
 $('advance').onclick=()=>{if(!paused()&&!$('advance').hidden)next()}
 $('fast').onclick=()=>{
  if(paused()||$('fast').hidden)return
- const target=sequence.indexOf(round===6?'board':'trial',index)
+ const target=skipTarget()
  if(target>index)enter(target)
 }
 function pauseChange(){

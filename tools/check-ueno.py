@@ -120,8 +120,11 @@ window.goldenPalms=()=>apparition.visible?apparition.children.map(o=>view.visibl
             assert state[0]=='uPulse'
             for j in range(3):step(10,False)
     assert state[0]=='uName'
-    for j in range(5):state=step(10,False)
-    assert state[0]=='board'
+    for expected in ('uReturn','bow','uCall','uReply'):
+        tap('#advance')
+        assert page.evaluate('probe()[0]')==expected
+    tap('#fast')
+    assert page.evaluate('probe()[0]')=='board'
     step(3.45);snap('boarding')
     step(5,False);step(2);snap('fly')
     assert step(8)[0]=='end'
@@ -130,6 +133,7 @@ window.goldenPalms=()=>apparition.visible?apparition.children.map(o=>view.visibl
     tap('#replay')
     tap('#fast')
     assert page.evaluate('probe().slice(0,2)')==['trial',0]
+    assert page.is_hidden('#fast') and page.is_hidden('#advance')
     page.wait_for_function('probe()[4]===probe()[5]',timeout=60000)
     print('All checks finished',page.evaluate('probe()'),issues)
     assert not issues

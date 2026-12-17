@@ -1,8 +1,6 @@
 @font-face{font-family:Ueno;src:url(../fonts/Iansui-ueno.woff2?v=30) format('woff2');font-display:swap}
 :root{--serif:Ueno,Iansui,"WenKai Extra",serif}
 body[data-mode=ueno] :is(#brief,#place,.status,#spells,#stick,#hints,.guideText){display:none!important}
-#hud{justify-content:flex-end}
-.tools:not(:hover,:focus-within){opacity:.72}
 #world{cursor:default}
 #scene{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;font-weight:400;text-shadow:0 2px 6px #010307,0 0 18px #000}
 #scene button{pointer-events:auto}
@@ -19,13 +17,9 @@ body[data-mode=ueno] :is(#brief,#place,.status,#spells,#stick,#hints,.guideText)
 #closing h2{font-size:clamp(30px,7vh,76px);letter-spacing:.08em;margin:.2em 0}
 #closing p{color:var(--gold);font-size:clamp(17px,3vh,27px);margin:0 0 1.6em}
 #closing button+button{margin-left:1.6em;min-height:42px;text-decoration:underline;text-underline-offset:.4em}
-#scene #subtitle{position:absolute;width:min(78vw,47em);bottom:max(7vh,calc(var(--base) + 6px));display:grid;gap:.19em;justify-items:center}
+#scene #subtitle{position:absolute;width:min(78vw,47em);bottom:var(--subtitle-bottom);display:grid;gap:.19em;justify-items:center}
 #subtitle small{font-size:clamp(14px,2.29vh,24px);color:#ffd990;letter-spacing:.31em}
 #subtitle strong{font-size:clamp(17px,3.26vh,36px);text-wrap:balance;letter-spacing:.042em;line-height:1.5;font-weight:600;color:#fff7de;text-shadow:0 2px 3px #000,0 0 8px #000,0 0 17px #000}
-#scene .link{font-size:clamp(14px,2.04vh,19px);padding:.68em .95em;position:absolute;bottom:var(--base);color:#efdbbc;background:linear-gradient(100deg,#02060a52,#090c12bd);border-bottom:1px solid #cfb17488;min-height:39px}
-#advance{right:var(--right)}
-#advance:after{content:'  ›';color:#edc77e}
-#fast{left:var(--left);opacity:.87}
 #scene #quizPanel{--ink:#9ffbc1;display:grid;position:relative;width:100%;padding:1.75vh var(--right) max(3.6vh,env(safe-area-inset-bottom)) var(--left);justify-items:center;gap:1.1vh;background:radial-gradient(ellipse 47% 114% at 50% 70%,#02080ef5 34%,#040b11ac 61%,transparent 95%)}
 #scene #quizPanel.gold{--ink:#ffda82}
 #training{position:fixed;top:var(--pad);left:var(--left);display:flex;align-items:center;gap:.68em;color:var(--ink);font-size:clamp(16px,2.76vh,26px);background:linear-gradient(90deg,#04090ee6,#08162287,transparent);padding:.24em .84em;border-left:2px solid var(--ink)}
@@ -43,5 +37,5 @@ body[data-mode=ueno] :is(#brief,#place,.status,#spells,#stick,#hints,.guideText)
 #choices button:disabled{border-color:#e47e65;color:#ffa38c;text-decoration:line-through}
 #choices kbd{position:absolute;top:6%;left:6%;font-size:.43em;padding:0;color:#cbb080;border:none;background:none;font-family:serif}
 #scene:lang(en) :is(#subtitle strong,#heading h1,#heading small){letter-spacing:.012em}
-@media(pointer:coarse),(max-height:480px){#choices kbd{display:none}#scene .link{bottom:max(2vh,env(safe-area-inset-bottom));font-size:13px}#scene #subtitle{bottom:10vh;width:73vw}}
-@media(max-height:380px){#scene #subtitle{bottom:9vh}#subtitle strong{font-size:16px}#scene #quizPanel{padding-bottom:2.8vh;gap:.48vh}}
+@media(pointer:coarse),(max-height:480px){#choices kbd{display:none}}
+@media(max-height:380px){#subtitle strong{font-size:16px}#scene #quizPanel{padding-bottom:2.8vh;gap:.48vh}}

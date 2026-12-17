@@ -21,6 +21,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
  p.on('response',lambda r:errors.append([r.status,r.url]) if r.status>=400 else None)
 
  patch='''window.probe={
+  jump(k){enter(route.findIndex(a=>a.key===k))},
   tick,enter,time:()=>elapsed,step(){tick(.01);tick(act().seconds+.2)},
   run(){frame(prev)},
   returnToDawn(){enter(route.findIndex(a=>a.key==='heal'));frame(prev)},
@@ -154,6 +155,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
    p.evaluate('probe.tick(2.21)')
   elif k in ('lead','descend'):
    assert p.is_visible('#stick') and p.is_visible('#spells')
+   assert p.is_hidden('#fast') and p.is_hidden('#advance')
    p.evaluate('probe.tick(5)')
    assert p.evaluate('probe.time()')==0
    if k=='lead':
@@ -206,13 +208,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),H) as serv,sync_playwright() as pw:
    if k in ('hHome','hSaved','hTogether'):
     p.evaluate('probe.tick(1);probe.run()');street_cast(6.2);snap(k)
    if k=='hRain':p.evaluate('probe.run()');snap(k)
-   p.evaluate('probe.step()')
+   if k in ('mark','cure'):
+    assert p.is_visible('#fast')
+    p.locator('#advance').tap()
+    assert p.evaluate('probe.status()[0]')==('hAsk' if k=='mark' else 'hClear')
+   else:p.evaluate('probe.step()')
   seen.add(k)
  assert k=='end' and plays==30
  assert {'heal','hHome','hSaved','hTogether'}<=seen
  p.locator('#replay').click()
  assert p.evaluate('probe.status()[0]')=='ring'
  p.evaluate('probe.run()');street_cast(None)
+ for source,target in [('ring','approach'),('hCall','approach'),('mark','approach'),
+                       ('board','lift'),('hTruth','lift'),('cure','lift'),('hRain','lift')]:
+  p.evaluate("key=>probe.jump(key)",source)
+  p.locator('#fast').tap()
+  assert p.evaluate('probe.status()[0]')==target
+  assert p.is_hidden('#fast') and p.is_visible('#advance')
  p.evaluate('probe.returnToDawn()');street_cast(0)
  p.evaluate('probe.tick(5.6);probe.run()');street_cast(5.6)
  assert not errors,errors
