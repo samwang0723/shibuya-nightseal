@@ -1,10 +1,11 @@
 // Audition another dub without changing the player's saved language.
-import {language,languages,strings,voiceFile} from '../locale.js?v=50'
+import {language,languages,strings,voiceFile} from '../locale.js?v=51'
 import {lines} from './lines.js?v=31'
 import {lines as ward} from '../hospital/lines.js?v=33'
 import {summons,flight} from '../sequence.js?v=31'
 const menu=document.getElementById('voiceLanguage')
-menu.value=language
+const requested=new URLSearchParams(location.search).get('lang')
+menu.value=languages.includes(requested)?requested:language
 const scene=document.getElementById('voiceScene')
 scene.onchange=()=>{
  if(!scene.value)return

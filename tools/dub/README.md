@@ -2,6 +2,26 @@
 
 四種字幕共用三套錄音，每套 84 句。繁中與簡中共用 docs/voice/zh-Hans，切換繁簡不會重播、重新解碼或改變進度。英文位於 docs/voice/en，日文位於 docs/voice。舊版繁中檔留供舊連結使用。
 
+## 日文與英文演出
+
+v51 為日文和英文各更新 84 句。使用 Qwen3-TTS 1.7B CustomVoice 預先合成，沿用試聽 B 版的 20 段母帶。兩套配音的 `hShow`、`hTruth`、`hFirst`、`protect`、`brother`、`breather`、`caller`、`masterWhisper`、`uKnock`、`uVoice` 都直接取自試音檔。
+
+| 角色 | 每套句數 | 日文 | 英文 |
+| --- | ---: | --- | --- |
+| 男主 | 25 | Aiden | Aiden |
+| 小田 | 25 | Dylan | Ryan |
+| 紗月 | 4 | Vivian | Vivian |
+| 師父 | 7 | Ryan | Dylan |
+| 住持覺光 | 9 | Uncle_Fu | Uncle_Fu |
+| 優太 | 2 | Ono_Anna | Vivian |
+| 母親的聲音 | 1 | Serena | Serena |
+| 童聲 | 1 | Ono_Anna | Serena |
+| 避難所及列車廣播 | 4 | Serena | Serena |
+| 院方 | 2 | Vivian | Vivian |
+| 市民 | 4 | Eric、Ono_Anna、Ryan、Vivian | Ryan、Serena、Aiden、Vivian |
+
+第六章小田的英文喘息由同一聲線的兩次試音剪接。廣播和電話會限制頻寬，車廂與假聲保留短回聲。音量在輸出時統一，遊戲不再疊加舊日文檔的增益。繁簡中文繼續共用 v50 音檔。可在試聽頁網址加上 `?v=51&lang=ja#voices` 或 `?v=51&lang=en#voices`，不會寫入玩家的語言偏好。
+
 ## 中文演出
 
 v50 的 84 句中文台詞全部使用 [Qwen3-TTS 1.7B CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) 預先合成。遊戲只下載各章的 MP3。以 `docs/voice/zh-Hans` 的成片為準，重新生成的語氣和停頓會有差異。
@@ -39,13 +59,11 @@ python tools/dub/mandarin.py /tmp/kokoro
 python tools/dub/mandarin.py /tmp/kokoro hShow hTruth hFirst --out /tmp/audition
 ```
 
-## 其他語言與驗證
+## 驗證與舊版工具
 
-舊版 render.py 和 tools/hospital/dub.py 的兩種中文參數都轉給共用的舊版試音流程。英文兩個章節範圍分開執行。日語角色見 tools/cast-voices.py、tools/satsuki-voice.py 與 tools/voice04.py。
+舊版 render.py 和 tools/hospital/dub.py 的兩種中文參數都轉給共用的舊版試音流程。舊版日文與英文工具會寫入正式目錄。若需要比對舊音檔，請在獨立工作目錄執行。
 
 ```sh
-python tools/dub/render.py /tmp/kokoro en
-python tools/hospital/dub.py /tmp/kokoro en
 python tools/dub/check.py
 node tools/check-cast.mjs
 ```

@@ -20,7 +20,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) a
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     base='http://127.0.0.1:'+str(server.server_port)
-    p.goto(base+'/ueno/credits.html?v=50#voices')
+    for requested in ('ja','en','other'):
+        p.goto(base+'/ueno/credits.html?v=51&lang='+requested+'#voices')
+        p.wait_for_function("document.querySelectorAll('div.samples[id] audio').length===84")
+        assert p.locator('#voiceLanguage').input_value()==(requested if requested!='other' else 'zh-Hant')
+        assert p.evaluate("localStorage.getItem('nightseal-language')===null")
     p.wait_for_function("document.querySelectorAll('#tower audio').length===9")
     for section in ('shibuya','train','street','tower','cabin','gate','hospital'):
         p.locator('#voiceScene').select_option(section)
@@ -30,7 +34,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) a
         p.locator('#voiceLanguage').select_option(lang)
         track='zh-Hans' if lang=='zh-Hant' else lang
         folder='' if track=='ja' else track+'/'
-        version='50' if track=='zh-Hans' else '31'
+        version='50' if track=='zh-Hans' else '51'
         clips=p.locator('div.samples[id] audio').evaluate_all('els=>els.map(el=>el.src)')
         assert len(clips)==len(takes)
         assert sorted(clips)==sorted(base+'/voice/'+folder+k+'.mp3?v='+version for k in takes)
@@ -44,6 +48,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) a
         if lang=='zh-Hant':
             assert p.evaluate("""sample===document.querySelector('#hospital audio')&&!sample.paused&&
              caption!==document.querySelector('#hospital span').textContent""")
+    assert p.evaluate("localStorage.getItem('nightseal-language')===null")
+    p.evaluate("localStorage.setItem('nightseal-language','zh-Hant')")
     p.route('**/boot.js*',lambda r:r.fulfill(body='',content_type='text/javascript'))
     p.route('**/sound.js*',lambda r:r.fulfill(body=(docs/'sound.js').read_text()+"""
 export async function check(takes){
@@ -79,6 +85,7 @@ export async function check(takes){
    if(!buf||buf.duration<.32||buf.duration>limit)failures.push([lang,id,buf?.duration,limit])
    if(!buf)continue
    const pcm=buf.getChannelData(0)
+   if(pcm.some(x=>!Number.isFinite(x)||Math.abs(x)>=1))failures.push([lang,id,'clipping'])
    if(!pcm.some(x=>Math.abs(x)>.07))failures.push([lang,id,'quiet'])
    say(id);await Promise.resolve()
    if(!line?.source||line.source.buffer!==buf)throw Error(id)
@@ -94,13 +101,13 @@ export async function check(takes){
      gap=Math.max(gap,quiet)
     }
     if(speaking?peak<.25:peak!==0)failures.push([lang,id,'jaw',peak])
-    if(lang==='zh-Hant'&&id==='hShow'&&gap<5)failures.push([lang,id,'missing pause',gap])
+    if(id==='hShow'&&gap<5)failures.push([lang,id,'missing pause',gap])
     line.at=ac.currentTime
     audioState(true,0)
     if(heroSpeech())throw Error('mouth during pause')
     audioState(false,0)
    }
-   if(lang==='zh-Hant'&&['protect','brother','me','departed','reply','sister','hSaved','hHome','hTogether'].includes(id)){
+   if(['protect','brother','me','departed','reply','sister','hSaved','hHome','hTogether'].includes(id)){
     // Sample the mouth driver at 30 fps through speech and the intervening breath.
     let peak=0,gap=0,quiet=0
     for(let t=0;t<buf.duration-.15;t+=1/30){
@@ -111,7 +118,10 @@ export async function check(takes){
      gap=Math.max(gap,quiet)
      if(jaw(id==='reply'?'protect':'reply')||heroSpeech())throw Error('other speaker reacting to '+id)
     }
-    if(peak<.25||(id==='brother'&&gap<6))failures.push([id,peak,gap])
+    // The Japanese plea has a short breath after お願い, about 170 ms.
+    // The jaw averages up to 57 ms ahead, leaving four quiet frames at 30 fps.
+    const minGap=lang==='ja'?3:6
+    if(peak<.25||(id==='brother'&&gap<minGap))failures.push([lang,id,peak,gap])
    }
    say(null)
    if(heroSpeech()||jaw(id))throw Error('mouth after skip '+id)
@@ -120,7 +130,7 @@ export async function check(takes){
  await ac.close()
  return failures
 }""",content_type='text/javascript'))
-    p.goto(base+'/?v=50')
+    p.goto(base+'/?v=51')
     result=p.evaluate("async takes=>(await import('./sound.js?v=32')).check(takes)",takes)
     print(len(takes)*4,'localized cues',result,errors)
     assert not result and not errors

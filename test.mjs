@@ -1472,8 +1472,11 @@ test('All 17 Japanese Ueno lines have four subtitle variants and audio',()=>{
   assert(['abbot','oda','hero'].includes(actor))
   assert.equal(text.length,4)
   assert(text.every(s=>s.trim().length>0))
-  const bytes=readFileSync('docs/voice/'+key+'.mp3')
-  assert(Math.abs(bytes.length/14000+.5-duration)<.16)
+  // v51 uses 160 kb/s CBR. The full file, including tags, must fit the shot.
+  for(const track of ['ja','en']){
+   const bytes=readFileSync(new URL(voiceFile(key,track)))
+   assert(bytes.length>6400&&bytes.length/20000<duration,track+' '+key)
+  }
  }
 })
 test('Ueno hand anchors stay on their own side with the ink toward the first-person camera',()=>{
@@ -1618,8 +1621,8 @@ function checkVoiceTracks(id){
  const [traditional,simplified,japanese,english]=languages.map(lang=>voiceFile(id,lang))
  assert.equal(traditional,simplified)
  assert(simplified.endsWith('/voice/zh-Hans/'+id+'.mp3?v=50'))
- assert(japanese.endsWith('/voice/'+id+'.mp3?v=31'))
- assert(english.endsWith('/voice/en/'+id+'.mp3?v=31'))
+ assert(japanese.endsWith('/voice/'+id+'.mp3?v=51'))
+ assert(english.endsWith('/voice/en/'+id+'.mp3?v=51'))
  for(const url of [simplified,japanese,english])assert(readFileSync(new URL(url)).length>4000,url)
 }
 test('four subtitle languages share three voice tracks including Oda’s recovery and the diversion',()=>{
