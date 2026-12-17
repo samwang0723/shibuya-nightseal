@@ -613,12 +613,12 @@ export function createGPU(){
   lastTex=lastFlags=-1;v=j=batches.length=0
  }
  function push(o,m,r,g,b){
-  if(o.resident||o.streamLocal){
+  if(!o.vertexTint&&(o.resident||o.streamLocal)){
    batches.push([o.tex,o.flags,j,geometry(o),o.count,new Float32Array(m),r,g,b,o.possession??o.opacity,o.handSide])
    lastTex=lastFlags=-1
    return
   }
-  const data=o.vertices,base=v/12
+  const data=o.vertices,base=v/12,colors=o.vertexTint
   if(v+12*o.n>verts.length){const a=new Float32Array((v+12*o.n)*2);a.set(verts);verts=a}
   if(j+o.count>indices.length){const a=new Uint32Array((j+o.count)*2);a.set(indices);indices=a}
   if(o.tex!==lastTex||o.flags!==lastFlags){
@@ -631,7 +631,13 @@ export function createGPU(){
    verts[v++]=x*m[1]+y*m[5]+z*m[9]+m[13]
    verts[v++]=-(x*m[2]+y*m[6]+z*m[10]+m[14])
    verts[v++]=data[k+3];verts[v++]=data[k+4]
-   verts[v++]=l*r;verts[v++]=l*g;verts[v++]=l*b;verts[v++]=o.coverage?o.coverage[k/6]*o.opacity:o.possession??o.opacity
+   if(colors){
+    const i=k>>1
+    verts[v++]=colors[i]*r/128;verts[v++]=colors[i+1]*g/128;verts[v++]=colors[i+2]*b/128
+   }else{
+    verts[v++]=l*r;verts[v++]=l*g;verts[v++]=l*b
+   }
+   verts[v++]=o.coverage?o.coverage[k/6]*o.opacity:o.possession??o.opacity
    const normals=o.normals
    if(normals){
     const a=k>>1,nx=normals[a],ny=normals[a+1],nz=normals[a+2]

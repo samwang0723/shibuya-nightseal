@@ -207,3 +207,34 @@ test('Kakuko keeps his original atlas and his frames stay rigid during a blink',
  }
  assert(frames>5000)
 })
+
+test('Yuta’s projected colour matches both eye strips and fades out at the facial seam',()=>{
+ const data=scan('passenger'),{sockets}=prepareFace(data,'yuta')
+ const {n,map}=data.parts.find(p=>p.type===4)
+ const buf=readFileSync('docs/yuta-light.bin')
+ assert.equal(buf.toString('ascii',0,4),'YF02')
+ assert.equal(buf.readUInt32LE(4),n)
+ const exterior=new Set()
+ for(const part of data.parts)if(part.type!==4){
+  for(let k=0;k<part.map.length;k+=3)exterior.add(part.map[k])
+ }
+ let boundary=0,coloured=0
+ for(let i=0;i<n;i++){
+  const offset=16+3*i
+  const r=buf[offset],g=buf[offset+1],b=buf[offset+2]
+  if(exterior.has(map[3*i])){
+   assert(r===128&&g===128&&b===128,'tint reached the boundary')
+   boundary++
+  }
+  if(r!==g||g!==b)coloured++
+ }
+ assert(boundary>0&&coloured>n/4)
+ let pos=16+3*n
+ for(const [i,{rows}] of sockets.entries()){
+  assert.equal(buf.readUInt32LE(8+4*i),rows.length)
+  const end=pos+17*rows.length,eye=buf.subarray(pos,end)
+  assert(Math.max(...eye)-Math.min(...eye)>60)
+  pos=end
+ }
+ assert.equal(pos,buf.length)
+})

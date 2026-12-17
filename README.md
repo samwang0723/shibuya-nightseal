@@ -43,6 +43,8 @@ node --test tools/faces.test.mjs
 
 優太的 4096 × 4096 臉部母版依毫米座標計算膚色、毛孔、眉毛與五官，並從第二章原始 4096 × 4096 身體圖集取樣，在髮際和頸部銜接。母版寫入 `docs/art/chapter02/yuta-face.webp`，再縮成 2048 與 1024 兩種載入尺寸。行動裝置開啟 WebGL 時，列車與月台都保留紗月和優太的高清臉部材質。
 
+v56 以優太睜眼（1254 × 1254）和閉眼（864 × 1536）的兩張全身原圖，對齊眉眼、鼻翼、唇線和臉頰的痣。於專案根目錄執行 `node tools/project-yuta.mjs OPEN.webp CLOSED.webp`，程式核對原檔 SHA-256，再以 FFmpeg 解碼，將 47,492 個臉部頂點的 RGB 色彩增益和 4,420 個眼球亮度取樣寫入 `docs/yuta-light.bin`。WebGL 使用三色增益，軟體繪圖使用亮度。閉眼時眼皮會覆蓋瞳孔，視線轉動時瞳孔會跟著移動。原始全身圖由提供者保留，4K 母版沿用原檔。載入投影失敗時仍可使用 v55 材質。
+
 ## 原聲帶與配音
 
 [六章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=33)　[角色配音試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=51#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=52)

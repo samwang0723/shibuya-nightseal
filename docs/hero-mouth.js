@@ -49,7 +49,7 @@ function lining(parent,{rows,links,rest,stride,unit,half,centre}){
 
 // The closed-eye scan has no sclera or iris. A curved strip between the
 // real eyelid edges stays in place in both the floor and bench poses.
-function eyeball(parent,{rest,stride,unit},{rows,links,x}){
+function eyeball(parent,{rest,stride,unit},{rows,links,x,lightMap}){
  const n=17,idx=[]
  for(const [a,b] of links)for(let j=0;j<n-1;j++){
   const i=n*a+j,k=n*b+j
@@ -57,7 +57,11 @@ function eyeball(parent,{rest,stride,unit},{rows,links,x}){
  }
  const globe=mesh(parent,new Float32Array(n*rows.length*6),idx,0,0xe2d0c1,128)
  globe.visible=false
+ const painted=lightMap?.length===rows.length*n
  const local=rows.map(({top})=>1000*(rest[top*stride]/unit-x))
+ // The mesh's edge list is in triangle order. Search in local X so
+ // the iris and its catchlight track the same fixation through blinks.
+ const order=painted?rows.map((_,i)=>i).sort((a,b)=>local[a]-local[b]):null
  return (v,m,{blink,gaze})=>{
   globe.visible=blink<.995
   if(!globe.visible)return
@@ -65,12 +69,33 @@ function eyeball(parent,{rest,stride,unit},{rows,links,x}){
   for(let i=0;i<rows.length;i++){
    const {top,bottom}=rows[i]
    const dx=local[i]-gaze*1.85
+   let left,right,blend
+   if(painted){
+    let a=0,b=order.length-1
+    while(b-a>1){
+     const mid=(a+b)>>1
+     if(local[order[mid]]<dx)a=mid
+     else b=mid
+    }
+    left=order[a];right=order[b]
+    blend=Math.min(1,max(0,(dx-local[left])/max(.0001,local[right]-local[left])))
+   }
    for(let j=0;j<n;j++){
     const t=j/(n-1),k=6*(i*n+j),dy=(t-.44)*7.8*(1-blink)
     const r=Math.hypot(dx,dy)
     const bulge=.00094*4*t*(1-t)*max(0,1-(local[i]/15)**2)
     for(let d=0;d<3;d++)p[k+d]=(1-t)*v[6*top+d]+t*v[6*bottom+d]+m[8+d]*bulge
     const light=.15+.85*Math.sin(Math.PI*t)**.43
+    if(painted){
+     const row=Math.round((.5+(t-.5)*(1-blink))*(n-1))
+     const tone=((1-blend)*lightMap[left*n+row]+blend*lightMap[right*n+row])/255
+     const edge=.38+.62*Math.sin(Math.PI*t)**.32
+     const glint=bell((dx-1.54)/.89)*bell((dy+1.2)/.79)
+     const iris=1-smooth((Math.hypot(dx,dy-.42)-5.05)/.95)
+     const pupil=bell(r/2.32)
+     p[k+5]=edge*(tone*(1.28-.30*iris-.60*pupil)+.022+.91*glint+.081*(1-iris))
+     continue
+    }
     p[k+5]=light*(.044+.16*smooth((r-2.25)/1.35)*smooth((5.7-r)/1.25)+.63*smooth((r-5.1)/1.1)+
       .86*bell((dx-1.5)/.88)*bell((dy+1.47)/.73)+.35*bell((dx+2.7)/.62)*bell((dy-1)/.52))
    }
@@ -98,5 +123,7 @@ export function bindFace(parent,face){
  }
 }
 export function rigFace(parent,data,role){
- return bindFace(parent,prepareFace(data,role))
+ const face=prepareFace(data,role)
+ if(data.eyeLight)face.sockets.forEach((s,i)=>{s.lightMap=data.eyeLight[i]})
+ return bindFace(parent,face)
 }

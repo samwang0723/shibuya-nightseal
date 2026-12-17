@@ -4,7 +4,23 @@ import {speechFor} from './sound.js?v=32'
 import {group,tex,art,PI,smooth} from './engine.js?v=27'
 import {surfaceMesh} from './surface-mesh.js?v=27'
 import {rig} from './cast-rig.js?v=27'
-const data=await surfaceMesh('passenger',true,54)
+// Optional per-vertex portrait projection. The 4K atlas is still used for
+// the material response and provides a fallback on an interrupted request.
+async function light(){
+ try{
+  const res=await fetch('./yuta-light.bin?v=56')
+  if(!res.ok)return
+  const buf=await res.arrayBuffer()
+  if(buf.byteLength<16)return
+  const header=new DataView(buf)
+  if(header.getUint32(0)!==0x59463032)return
+  const n=3*header.getUint32(4,true),a=17*header.getUint32(8,true),b=17*header.getUint32(12,true)
+  if(buf.byteLength!==16+n+a+b)return
+  return {skin:new Uint8Array(buf,16,n),eyes:[new Uint8Array(buf,16+n,a),new Uint8Array(buf,16+n+a,b)]}
+ }catch{return}
+}
+const [data,portrait]=await Promise.all([surfaceMesh('passenger',true,54),light()])
+data.eyeLight=portrait?.eyes
 const albedo=tex(art.passenger),skin=tex(art['yuta-face'])
 const {sin}=Math
 function response(sec,t){
@@ -17,7 +33,14 @@ export function makeYuta(site,shadow){
   const thigh=group(hip,.086*side,-.054),shin=group(thigh,0,-.396),foot=group(shin,0,-.375)
   return {side,arm,elbow,hand,thigh,shin,foot}
  })
- const {suit,perform}=rig(data,albedo,hip,chest,head,limbs,false,skin)
+ const {suit,perform,draws}=rig(data,albedo,hip,chest,head,limbs,false,skin)
+ const face=draws.find(d=>d.type===4).o
+ if(portrait?.skin.length===3*face.n){
+  const rgb=face.vertexTint=portrait.skin
+  // The software rasterizer supports a single illumination channel.
+  for(let i=0,j=0;i<face.n;i++,j+=3)
+   face.vertices[6*i+5]=(.299*rgb[j]+.587*rgb[j+1]+.114*rgb[j+2])/128
+ }
  shadow(site,.265,.14,1.37,3.67)
  shadow(site,.27,.16,1.06,2.77)
  for(const side of [-1,1]){
