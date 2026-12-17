@@ -23,15 +23,17 @@ const fitted=tailoredSleeves(data),settle=fitJacket(data)
 const accessory=await surfaceMesh('oda-prop',false,39)
 const accessoryAtlas=tex(art['oda-prop'])
 // Solve the two arms in torso space. One palm bears weight on the paving,
-// the other moves with the raised knee while the shoulders rise and fall.
+// the other follows a raised knee. In the cabin both wrists rest over
+// the thighs, staying put in hip space as he turns to the other seat.
 const down=new Vector3(0,-1,0)
-function support(chest,leg,weight){
+function support(chest,leg,weight,lap=false){
  const {arm,elbow,hand,side,shin}=leg
  const left=side<0
  const inv=new Matrix4().multiplyMatrices(chest.parent.matrix,chest.matrix).invert()
  const shoulder=arm.position
- const knee=shin.position.clone().applyMatrix4(leg.thigh.matrix).applyMatrix4(chest.parent.matrix)
- const goal=left?new Vector3(-.44,.104,-.034):knee.add(new Vector3(.015,.114,.068))
+ const goal=lap?new Vector3(side*.163,.094,.261).applyMatrix4(chest.parent.matrix):
+  left?new Vector3(-.44,.104,-.034):shin.position.clone().applyMatrix4(leg.thigh.matrix)
+   .applyMatrix4(chest.parent.matrix).add(new Vector3(.015,.114,.068))
  const axis=goal.applyMatrix4(inv).sub(shoulder)
  const upper=-elbow.position.y,lower=-hand.position.y
  const span=Math.min(upper+lower-.0004,Math.max(axis.length(),Math.abs(upper-lower)+.001))
@@ -43,7 +45,8 @@ function support(chest,leg,weight){
  const forearm=axis.multiplyScalar(span).sub(humerus)
  const a=new Quaternion().setFromUnitVectors(down,humerus.normalize())
  const e=new Quaternion().setFromUnitVectors(down,forearm.normalize())
- const palm=new Quaternion().setFromEuler(new Euler(left?-1.48:-.98,left?-1.24:-.32,left?0:.07,'YXZ'))
+ const palm=new Quaternion().setFromEuler(lap?
+  new Euler(-1.36,-side*.12,-side*.39,'ZYX'):new Euler(left?-1.48:-.98,left?-1.24:-.32,left?0:.07,'YXZ'))
  const torso=chest.parent.quaternion.clone().multiply(chest.quaternion)
  arm.quaternion.slerp(a,weight)
  elbow.quaternion.slerp(a.invert().multiply(e),weight)
@@ -200,7 +203,14 @@ export function officer(parent){
     hip.updateMatrix();chest.updateMatrix();leg.thigh.updateMatrix()
     support(chest,leg,seated)
    }
-   if(!prop.visible)fingers(lerp(.41+.08*breath+.26*run+.52*raise,l?.067:.38,seated))
+   if(!prop.visible&&!board){
+    const free=(1-smooth(raise/.31))*(1-smooth(fall/.29))
+    if(free){
+     hand.rotation.y+=free*side*(.95-.18*run+.079*sin(time*2.28+side))
+     hand.rotation.x+=free*(.068*drive+.037*sin(time*2.91+side*.65))
+    }
+    fingers(lerp(.41+.08*breath+.26*run+.52*raise,l?.067:.38,seated),0,time,free)
+   }
   }
   if(climb)ascend(along,hip,limbs,contact)
   if(board)return board
@@ -241,7 +251,12 @@ export function officer(parent){
     elbow.rotation.set(-.28-.85*stride-.86*watch,-.18*side,0)
     hand.rotation.set(1.31*press,.11*side,0)
     leg.shade.visible=false
-    if(!prop.visible)fingers(press?.075:.36+.29*stride)
+    if(!prop.visible){
+     const free=1-smooth(press/.6)
+     hand.rotation.y+=free*side*(1.02-.23*stride+.066*sin(time*2.46+side))
+     hand.rotation.x+=free*(.054*breath+.061*k)
+     fingers(lerp(.075,.36+.29*stride+.058*breath,free),0,time,free)
+    }
    }
    path.stairPose?.(hip,chest,head,limbs,contact)
    if(prop.visible){
@@ -270,13 +285,14 @@ export function officer(parent){
     body.position.z+=.9*path.lift
     const answer=smooth((t-cabin-11.73)/1.28)*(1-smooth((t-cabin-29.24)/.68))
     const look=smooth((t-cabin)/.62)*(1-smooth((t-cabin-7.32)/.67))+answer
-    const breath=.018*sin(t*6.2),twist=sin(PI*turn)
+    const breath=.018*sin(t*6.2),twist=sin(PI*turn),call=path.local?path.call||0:0
     const h=board.hipHeight+.0594+.115
     hip.position.y=lerp(hip.position.y,h,blend)
-    chest.rotation.set(lean+sit*(.139+breath*2),-.31*twist+.25*look,.052*duck*sin(7*s))
+    chest.rotation.set(lean+sit*(.139+breath*2),(-.31*twist+.25*look)*(1-.74*call),.052*duck*sin(7*s))
     head.rotation.set(-.46*lean+breath+.28*smooth((t-cabin-7.7)/.51)*(1-answer),
       -.38*twist+sit*(.12+.51*look+.072*sin(t*2)),0)
     concern=.62
+    if(sit){hip.updateMatrix();chest.updateMatrix()}
     for(const leg of limbs){
      const {side}=leg,foot=feet[+(side>0)]
      const sole=.115+.112*sin(foot.toe)
@@ -284,17 +300,23 @@ export function officer(parent){
      leg.thigh.rotation.set(lerp(leg.thigh.rotation.x,a,blend),side*.096*sit,0)
      leg.shin.rotation.x=lerp(leg.shin.rotation.x,b,blend)
      leg.foot.rotation.x=lerp(leg.foot.rotation.x,c,blend)
-     const reach=side===1?duck:0
-     leg.arm.rotation.set(-.14-.28*side*sin(6.7*s)*duck-.44*reach-.12*sit,side*(.09-.42*sit),side*(.14+.34*reach))
-     leg.elbow.rotation.set(-.55-.42*reach-.31*sit,-side*(.31+.26*sit),0)
+     // Counter the weight transfer. Tuck the near elbow in on the
+     // way out to clear the door rail before opening up the stride.
+     const swing=side*duck*sin(6.7*s-.18),settle=sin(2.46*time+.77*side)
+     const spread=.13+(path.exit&&side<0?-.027:.10)*duck+.025*sit
+     leg.arm.rotation.set(-.092-.25*duck+.21*swing-.16*sit,side*(.085-.385*sit),side*spread)
+     leg.elbow.rotation.set(-.47-.21*duck-.49*sit+.105*side*cos(6.7*s-.37)*duck,-side*(.13+.42*sit),0)
+     leg.hand.rotation.set(-.077+.079*swing+.039*settle,side*(1.18-.43*sit+.07*settle),.039*side)
+     if(!(side>0&&call)){
+      if(sit)support(chest,leg,sit,true)
+      leg.fingers(.36+.18*(1-blend)+.089*duck-.116*sit+.051*settle,0,time,1)
+     }
      leg.shade.visible=false
      if(path.local){
-      const k=path.call||0
-      if(side>0&&k){
-       chest.rotation.y*=1-.74*k
-       head.rotation.y=lerp(head.rotation.y,-.07+.022*sin(1.54*time),k)
-       head.rotation.z=-.071*k
-       listen(leg,head,k)
+      if(side>0&&call){
+       head.rotation.y=lerp(head.rotation.y,-.07+.022*sin(1.54*time),call)
+       head.rotation.z=-.071*call
+       listen(leg,head,call)
        receiver.visible=true
       }
       if(path.look)head.rotation.x+=path.look
@@ -333,7 +355,10 @@ export function officer(parent){
    arm.rotation.set(-.067-lean+side*.461*step-check*(forward?.24:.81)+moving*.13,side*.07,side*(.114-(forward?.202:.086)*reach))
    elbow.rotation.set(-.238-check*(forward?.43:.53)-moving*.41,-side*.17,0)
    hand.rotation.set(-.068+(forward?.34:.01)*reach,(.96-.48*reach)*side,side*.042)
-   fingers(.342+.091*pulse-.152*reach)
+   const free=1-reach
+   hand.rotation.y+=free*side*(.16+.073*sin(2.03*time+side))
+   hand.rotation.x+=free*(.047*sin(time*2.57+side)+.067*side*step)
+   fingers(.342+.091*pulse-.152*reach,0,time,free)
   }
   concern=.5+.36*turn+.12*pulse
   dress(platformClose(t))

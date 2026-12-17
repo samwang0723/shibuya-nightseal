@@ -62,7 +62,10 @@ export function witness(ride,pose,time){
    shoulder.rotation.set(sign<0?-.42:-.15,0,(sign<0?.085:.24)*sign)
    elbow.rotation.set(sign<0?-1.36:-.32,sign<0?.62:.18,0,'YXZ')
    hand.rotation.set(sign<0?.61:-.57,sign<0?.02:.25,-.06*sign)
-   clutch(.42,0)
+   const release=sin(time*2.62+.81*sign)
+   hand.rotation.x+=.067*release
+   hand.rotation.y+=sign*(.34+.067*release)
+   clutch(.315+.047*release,0,time,1)
   }
   face.gain=1.08;perform(.06+.04*air,0,0,null,expression(time,4.12,null));suit()
   return
@@ -99,8 +102,12 @@ export function witness(ride,pose,time){
   shoulder.rotation.set(-.06-lean-reach+.09*step*sign,.14*sign,sign*(.116+.169*rise+.28*recoil-.06*lunge)+swipe)
   elbow.rotation.set(-.39-.131*step*sign-.13*walk-(leading?1.38-.79*cut:.48)*lunge-.49*recoil,0,0,'XYZ')
   hand.rotation.set(-.21-(leading?.28:.22)*lunge,.29*sign,.087*sign+.27*lunge)
+  const free=(1-smooth(lunge/.46))*(1-contact)*(1-recoil)
+  const loose=free*rise
+  hand.rotation.x+=loose*(.067*sin(3.3*time+.68*sign)+.104*sign*step)
+  hand.rotation.y+=loose*sign*(.62-.34*walk+.086*sin(2.87*time+sign))
   const curl=.37+.123*sin(3.6*time+sign)+.21*(1-rise)+.11*walk
-  clutch(lerp(lerp(curl,.02,lunge),.98,Math.min(1,contact+.37*recoil)),(1-fall)*smooth((lunge-.07)/.39))
+  clutch(lerp(lerp(curl,.02,lunge),.98,Math.min(1,contact+.37*recoil)),(1-fall)*smooth((lunge-.07)/.39),time,free)
  }
  face.gain=.96+glare*.09+.064*recoil+.031*breath
  const voice=speechFor('satsuki'),eyes=expression(time,4.12,voice)

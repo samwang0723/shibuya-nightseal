@@ -1,3 +1,4 @@
+import {monkHands} from './monk-hands.js?v=59'
 import {masterMotion,stance} from './master-fall.js?v=58'
 import {bindFace,prepareFace,expression} from './hero-mouth.js?v=53'
 import {speechFor} from './sound.js?v=32'
@@ -55,9 +56,10 @@ export function masterActor(parent){
  const aura=light(root,0,1.06,-.21,3.1,3.3,0xce2014,.5)
  const feet=flat(root,0,.03,0,3.5,3.5,glow,0xf74513,4)
  const pose=new Float32Array(n*12)
- const motion=masterMotion(model.clip)
+ const motion=masterMotion(model.clip),hands=monkHands('master')
  function frame(action,t,time){
   motion(pose,action,t,time)
+  if(action===0)hands(pose,action,t,time)
   let sole=Infinity
   for(let i=0;i<count;i++){
    const x=rest[i*4]/16000,y=rest[i*4+1]/16000,z=rest[i*4+2]/16000
@@ -96,7 +98,7 @@ export function masterActor(parent){
   faceRig.pose(voice,eyes)
   reflect(eyes.blink)
   if(fall)frame(3,b.fall,b.time)
-  else if(mode==='summon')frame(0,walk?t%(31/30):.765+.037*sin(t*2))
+  else if(mode==='summon')frame(0,walk?t%(31/30):.765+.037*sin(t*2),t)
   else if(attack)frame(1,Math.min(t*1.85,95/30))
   else if(recoil)frame(2,.39*recoil)
   else frame(1,stance(b.time))

@@ -28,6 +28,34 @@ const atlasRigs=[
  arm:[[190,89,14],[226,99,24],[315,116,23],[365,129,21],[456,148,20],[478,151,13],[498,153,17],[540,157,6]],
  leg:[[407,49,50],[488,49,49],[613,48,38],[666,50,36],[734,55,37],[845,56,32],[863,51,20,18],[889,52,26,48],[905,52,23,52]]}
 ]
+// Each evacuee's last three arm rings mark the wrist, knuckles and tips.
+// Bend the same surface in elbow space, leaving the sleeve and UVs intact.
+function palmMotion({vertices},rows,origin,side){
+ const stride=vertices.length/rows.length,start=vertices.length-3*stride
+ const rest=vertices.slice(start)
+ const centre=row=>.001*((row[1]+row[2])*.5-origin[0])
+ const wrist=rows.at(-3),knuckle=rows.at(-2)
+ const x=centre(wrist),y=.001*(origin[1]-wrist[0])
+ const dx=centre(knuckle)-x,dy=.001*(wrist[0]-knuckle[0])
+ return (pitch,inward,curl)=>{
+  const cp=Math.cos(pitch),sp=Math.sin(pitch)
+  const ca=Math.cos(inward),sa=-side*Math.sin(inward)
+  const cf=Math.cos(curl),sf=-side*Math.sin(curl)
+  for(let i=0,k=start;i<rest.length;i+=6,k+=6){
+   let u=rest[i]-x,v=rest[i+1]-y
+   const z=rest[i+2]
+   if(i>=stride){
+    const a=u-dx,b=v-dy,weight=i<2*stride?.17:1
+    u+=weight*(a*(cf-1)-b*sf)
+    v+=weight*(a*sf+b*(cf-1))
+   }
+   const h=v*cp-z*sp,w=i<stride?.4:1
+   vertices[k]=rest[i]+w*(x+u*ca-h*sa-rest[i])
+   vertices[k+1]=rest[i+1]+w*(y+u*sa+h*ca-rest[i+1])
+   vertices[k+2]=z+w*(v*sp+z*cp-z)
+  }
+ }
+}
 function runner(r,index){
  const root=group(crowd),hip=group(root),chest=group(hip)
  const scale=r.h/((905-r.head[0][0])*.001)
@@ -49,8 +77,9 @@ function runner(r,index){
    const lower=group(upper,.001*(b[0]-a[0]),.001*(a[1]-b[1]),0)
    let top=rows.slice(0,mid+1).map(ring),base=rows.slice(mid).map(ring)
    top.push([top.at(-1)[0]+13,top.at(-1)[1]+4,top.at(-1)[2]-4])
-   limb(upper,a,top,depth);limb(lower,b,base,depth)
-   return [upper,lower]
+   limb(upper,a,top,depth)
+   const mesh=limb(lower,b,base,depth)
+   return rows===r.arm?[upper,lower,palmMotion(mesh,base,b,side)]:[upper,lower]
   }
   limbs.push([...pair(chest,r.arm,2,.93),...pair(hip,r.leg,2,1.06)])
  }
@@ -66,10 +95,12 @@ function runner(r,index){
    hip.position.y=(905-r.hip)*scale*.001*(.984+.016*k)
    chest.rotation.set(.17*(1-k)+.017*Math.sin(time*2+index),0,0)
    head.rotation.set(.23-.31*k+.038*Math.cos(time+index),.12*Math.sin(time*.7),.026)
-   for(const [i,[arm,elbow,thigh,knee]] of limbs.entries()){
+   for(const [i,[arm,elbow,palm,thigh,knee]] of limbs.entries()){
     const side=i?1:-1
     arm.rotation.set(-.38+.27*k,.04,-side*(.21-.085*k))
     elbow.rotation.x=-.22-(i?.48:.06)*k
+    const breath=k*Math.sin(2.1*time+index+side)
+    palm(.08-.11*k+.031*breath,.043+.058*k,.06+.12*k+.036*breath)
     thigh.rotation.x=-.17*(1-k);knee.rotation.x=.30*(1-k)
    }
    // Keep the original opaque cutout and depth writes throughout.
@@ -93,10 +124,12 @@ function runner(r,index){
   hip.position.y=(905-r.hip)*scale*.001*(.927+.092*lift)
   shadow.opacity=.85-.27*lift
   for(let i=0;i<2;i++){
-   const [arm,elbow,thigh,knee]=limbs[i],d=i?1:-1,k=f*d
+   const [arm,elbow,palm,thigh,knee]=limbs[i],d=i?1:-1,k=f*d
    arm.rotation.x=.18+.87*k
    arm.rotation.z=-d*.166
    elbow.rotation.x=-1.19+.18*k
+   // Let the hand trail the forearm through each change of direction.
+   palm(-.108*d*swing,.064+.027*k,.198+.066*k+.032*d*swing)
    thigh.rotation.x=-.25-.72*k
    knee.rotation.x=.27+.94*clamp(-d*swing)+.25*clamp(-k)
   }

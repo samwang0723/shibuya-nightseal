@@ -14,7 +14,7 @@ export function wrist(elbow,hand,side,officer){
  const palm=group(hand,0,-.004,0)
  palm.scale.setScalar(officer?.963:.905)
  const fingers=costumeHand(palm,side,officer)
- return (t,power=0)=>fingers(Math.min(1,Math.max(0,t)),power)
+ return (t,power=0,clock=0,freedom=0)=>fingers(Math.min(1,Math.max(0,t)),power,clock,freedom)
 }
 export function rig(data,albedo,hip,chest,head,limbs,officer=false,passengerSkin=0){
  const passenger=!!passengerSkin

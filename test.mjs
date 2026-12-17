@@ -1844,6 +1844,11 @@ test('hospital: both Meshy impact frames coincide with one damage event per swin
  }
 })
 
+import './tools/hero-hands.test.mjs'
+import './tools/clutch-motion.test.mjs'
+import './tools/yuta-hands.test.mjs'
+import './tools/monk-hands.test.mjs'
+import './tools/survivor-hands.test.mjs'
 import './tools/oda-ascent.test.mjs'
 import './tools/oda-aim.test.mjs'
 import './tools/master-fall.test.mjs'

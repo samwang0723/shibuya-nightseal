@@ -235,7 +235,7 @@ function street(key,t,time){
   }
   return phase
  })
- survivors(time,list)
+ survivors(time,list,key,t)
  if(key==='heal')shot(-.44+.11*t,1.32+.044*t,4.18-.24*t,.03,1.18+.041*t,0,1.6)
  else if(key==='hHome')shot(-.055,1.465,1.33-.085*smooth(t/2.84),.602,1.431,-.025,2.86)
  else if(key==='hSaved')shot(.035,1.62,1.57-.08*smooth(t/2.91),-.55,1.60,.18,2.83)

@@ -1,3 +1,4 @@
+import {monkHands} from '../monk-hands.js?v=59'
 import {rigFace,expression} from '../hero-mouth.js?v=53'
 import {speechFor} from '../sound.js?v=32'
 import {group,tex,art,flat,glow,smooth,Vector3} from '../engine.js?v=27'
@@ -29,11 +30,11 @@ export function monk(action,t,x,z,angle,key,weight=1,clock=t){
  root.position.set(x,0,z);root.rotation.y=angle
  const voice=speechFor('abbot')
  faceRig.pose(voice,expression(clock,2.31,voice))
- frame(action,t,weight)
+ frame(action,t,weight,clock,key)
  return root.localToWorld(face)
 }
- const pose=new Float32Array(n*12)
- function frame(action,t,weight){
+ const pose=new Float32Array(n*12),hands=monkHands('abbot')
+ function frame(action,t,weight,clock,key){
   const {length,frames}=actions[action]
   const u=Math.max(0,Math.min(length-1,t*30)),a=Math.min(length-2,Math.floor(u))
   const start=a*pose.length
@@ -56,6 +57,7 @@ export function monk(action,t,x,z,angle,key,weight=1,clock=t){
     pose[i+3]+=1.042*dx
    }
   }
+  hands(pose,action,t,clock,key)
   let sole=Infinity
   for(let i=0;i<count;i++){
    const x=rest[i*4]/16000,y=rest[i*4+1]/16000,z=rest[i*4+2]/16000

@@ -1,3 +1,4 @@
+import {cabinHands,reachRail,graspRail,fingerPose} from './hero-hands.js?v=59'
 import {boardingPose,cabin,heroMetres} from './sequence.js?v=31'
 // Shadow Wayfarer and The Silent Wanderer share a skeleton and eye line.
 import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
@@ -77,14 +78,9 @@ const {rest,skin}=data
 // Each row is one welded point plus two bind-space offsets for the
 // relaxed and curled poses. Never accumulate frame-to-frame deformation.
 const shaped=rest.slice()
-function flexHands(left,right){
- for(let j=0;j<digits.length;j+=7){
-  const i=(digits[j]&65535)*4
-  const curl=rest[i]>0?left:right
-  const grip=max(0,(curl-.42)/.58),loose=min(1,curl/.42)-grip
-  for(let k=0;k<3;k++)shaped[i+k]=rest[i+k]+Math.round((loose*digits[j+k+1]+grip*digits[j+k+4])*.5)
- }
-}
+const joints=bones.map(b=>new Vector3().setFromMatrixPosition(b.inverse.clone().invert()))
+const flexHands=fingerPose(rest,shaped,digits,joints)
+const support=cabinHands(joints,bones,placeJoint)
 function gesture(t,phase,pose,visit){
  const moving=!visit||visit.walkFrame!=null
  const reach=visit?.push||0,travel=pose?.blend||0
@@ -93,11 +89,14 @@ function gesture(t,phase,pose,visit){
  const breath=.041*sin(t*1.73)+.019*sin(t*3.24)
  const hold=pose?.sit||0
  const brace=pose?.duck||0
- const cling=.51-.19*hold+.16*brace
+ const cling=.36-.18*hold+.07*brace
  const base=stride+(cling-stride)*travel
  const change=moving?.095*wave*(1-travel):.015*sin(t*1.29)
- flexHands((base+change+breath)*(1-.98*smooth(reach*1.4)),
-           base-change+.035*sin(t*1.73+1.76)+.15*reach)
+ const rail=pose&&!pose.exiting?reachRail(pose.s):0
+ const grasp=rail?graspRail(pose.s):0
+ const open=(base+change+breath)*(1-.98*smooth(reach*1.4))
+ const left=open+(.13-open)*rail
+ flexHands(left+(.94-left)*grasp,base-change+.035*sin(t*1.73+1.76)+.15*reach,t,grasp,rail)
 }
 const feet=Uint16Array.from(Array.from({length:data.count},(_,i)=>i).filter(i=>rest[4*i+1]<.19*16000))
 root.visible=false
@@ -151,6 +150,7 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
  if(pose&&pose.blend){
   if(pose.blend<1)for(const bone of bones)bone.original.copy(bone.deform)
   climb(pose)
+  support(pose)
  }
  // Sample only the sole for vertical correction during a portrait.
  const count=detail?(pose?0:feet.length):data.count
@@ -198,7 +198,6 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
 
 // Overlay the boarding performance on the supplied rig. Rest pivots are in
 // metres, animation transforms in centimetres. The weights and UVs never change.
-const joints=bones.map(b=>new Vector3().setFromMatrixPosition(b.inverse.clone().invert()))
 const pivot=new Matrix4(),move=new Matrix4(),pitch=new Matrix4(),turnTo=new Matrix4()
 const from=new Quaternion(),to=new Quaternion(),a=new Vector3(),b=new Vector3(),scale=new Vector3()
 function turnBone(i,axis,amount){
@@ -355,9 +354,8 @@ function climb({s,blend,sit,hipHeight,turn,duck,lean,feet,exiting}){
  turnBone(head,'y',.44*twist-.46*sit-.2*swing+.054*sin(1.51*s)*sit)
  for(const side of [-1,1]){
   const arm=side>0?9:13
-  const reach=side>0?duck:0
-  turnBone(arm,'x',side*swing*(1-.52*reach)-.36*reach-(side<0?.22:.43)*sit)
-  turnBone(arm+1,'x',-.54*reach-.22*Math.abs(swing)-(side<0?.72:1.05)*sit)
+  turnBone(arm,'x',side*swing*(1-.44*duck)-.09*duck-.22*sit)
+  turnBone(arm+1,'x',-.16*duck-.22*Math.abs(swing)-.72*sit)
   turnBone(arm,'y',-side*(side<0?.56:.4)*sit)
   const i=side>0?16:20
   const lock=!exiting&&side>0?smooth((s+.43)/.18):blend

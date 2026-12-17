@@ -3,6 +3,7 @@ import {speechFor} from './sound.js?v=32'
 // Meshy Rainbound Resolve. The same skin moves between the aisle and bench.
 import {group,tex,art,PI,smooth} from './engine.js?v=27'
 import {surfaceMesh} from './surface-mesh.js?v=27'
+import {passengerHands,indexTap,lastKnock} from './yuta-hands.js?v=59'
 import {rig} from './cast-rig.js?v=27'
 // Optional per-vertex portrait projection. The 4K atlas is still used for
 // the material response and provides a fallback on an interrupted request.
@@ -23,9 +24,6 @@ const [data,portrait]=await Promise.all([surfaceMesh('passenger',true,54),light(
 data.eyeLight=portrait?.eyes
 const albedo=tex(art.passenger),skin=tex(art['yuta-face'])
 const {sin}=Math
-function response(sec,t){
- return sin(PI*smooth((sec-t+.231)/.231))
-}
 export function makeYuta(site,shadow){
  const hip=group(site),chest=group(hip),head=group(chest,0,.541,-.033)
  const limbs=[-1,1].map(side=>{
@@ -34,6 +32,7 @@ export function makeYuta(site,shadow){
   return {side,arm,elbow,hand,thigh,shin,foot}
  })
  const {suit,perform,draws}=rig(data,albedo,hip,chest,head,limbs,false,skin)
+ const palms=passengerHands(data)
  const face=draws.find(d=>d.type===4).o
  if(portrait?.skin.length===3*face.n){
   const rgb=face.vertexTint=portrait.skin
@@ -54,6 +53,7 @@ export function makeYuta(site,shadow){
   const voice=speechFor('yuta')
   const awake=bench?1:smooth((sec-15.99)/1.6)
   perform(0,0,0,voice,expression(time,5.13,voice,1-awake))
+  palms.time=time;palms.bench=!!bench
   if(bench){
    hip.position.set(-.321,.551,0);hip.rotation.set(.012,0,-.027)
    chest.rotation.set(.104+.015*breath,0,-.043)
@@ -61,26 +61,32 @@ export function makeYuta(site,shadow){
    for(const {side,arm,elbow,hand,thigh,shin,foot} of limbs){
     thigh.rotation.set(-1.49,0,.069*side)
     shin.rotation.x=1.503;foot.rotation.set(-.04,.112*side,0)
-    arm.rotation.set(-.31,0,.089*side)
+    // The knees carry the hands. Counter the chest pitch during breathing.
+    const phase=time*1.48-.57+side,shift=sin(phase)
+    const reach=side<0?-.205-.011*breath+.003*shift
+                      :-.254-.010*breath+.002*shift-.0025*Math.cos(phase)
+    arm.rotation.set(reach,0,(.089+.006*shift)*side)
     elbow.rotation.set(-1.047,-.247*side,0,'YXZ')
-    hand.rotation.set(.082,-.91*side,.019*side)
+    hand.rotation.set((side<0?-.173:-.085)+.008*shift,-1.16*side,.019*side)
    }
-   suit()
+   suit(0,0,0,palms)
    return
   }
   // Local +Z points up from the train floor. Two left index flexions
   // retain the timing of the voice and sound effects in the scene.
-  const tap=Math.max(response(sec,15.99),response(sec,16.254))
   hip.position.set(.267,.146,.086);hip.rotation.set(-PI/2,0,0)
   chest.rotation.set(.011*breath,0,0)
   head.rotation.set(.048,.285+.027*sin(2*time)+.14*smooth((sec-14)/2.3),0)
   for(const {side,arm,elbow,hand,thigh,shin,foot} of limbs){
    thigh.rotation.set(-.037,.198*side,.061*side)
    shin.rotation.x=.077;foot.rotation.set(.228,.293*side,0)
-   arm.rotation.set(.103,0,.342*side)
+   // The vinyl is at .093 m and the actor origin at .097 m.
+   // Keep the supporting fingers on the deck through the chest breath.
+   arm.rotation.set((side<0?.1194:.11425)-.0036*breath,0,.342*side)
    elbow.rotation.set(.033,-.63*side,.029*side)
    hand.rotation.set(.018,-.568*side,.026*side)
   }
-  suit(tap)
+  palms.tap=indexTap(sec);palms.awake=smooth((sec-lastKnock)/1.3)
+  suit(0,0,0,palms)
  }
 }

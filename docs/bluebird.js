@@ -1,3 +1,4 @@
+import {boardingGrip} from './hero-hands.js?v=59'
 import {steps,deck,treadDepth,cabinYaw,seatLanes,recessInsert} from './sequence.js?v=27'
 import {group,mesh,flat,xy,box,rod,light,glow,PI,tex,art} from './engine.js?v=27'
 import {grid,CLOTH,PAINT,polish} from './finish.js?v=27'
@@ -56,6 +57,13 @@ function lining(hull,door,room,trim){
   const edge=side*.94
   rod(hull,[-1.11,1.59,edge],[-1.11,2.6,edge],.023,0x8a8e8e,12)
   for(const h of [1.59,2.6])rod(hull,[-1.11,h,edge],[-1.11,h,side*1.06],.028,0x494c52,10)
+ }
+ // Inboard return on the forward rail, clear of the moving door panel.
+ const grip=boardingGrip
+ rod(hull,[grip.x,2.03,grip.z],[grip.x,2.51,grip.z],grip.radius,0x545b5f,14)
+ for(const h of [2.03,2.51]){
+  rod(hull,[-1.11,h,-.94],[grip.x,h,grip.z],.016,0x656d74,12)
+  rod(hull,[grip.x,h-.016,grip.z],[grip.x,h+.016,grip.z],.022,0xb48d54,12)
  }
  for(const lane of seatLanes){
   // Equipment mounts for the seats, separated from the passenger footwell.

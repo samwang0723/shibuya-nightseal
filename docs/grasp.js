@@ -1,3 +1,4 @@
+import {digitWeights,fingerFlex,tips} from './clutch-motion.js?v=59'
 import {polish,SKIN} from './finish.js?v=27'
 import {mesh,lerp,portrait} from './engine.js?v=27'
 // Only the isolated MPFB wrist and three baked deformations are shipped.
@@ -12,6 +13,7 @@ export function handData(data){
  return {nv,palette:new Float32Array(data,8,nv*14),topology:new Uint16Array(data,8+nv*56,nt*3)}
 }
 const [street,satsuki,officerHand]=await Promise.all(['crimson-hand','satsuki-hand','oda-hand'].map(async name=>handData(await readMesh(name))))
+const {digit,weight}=digitWeights(satsuki)
 export function makeClutch(parent,side,material,decay=false,rig=satsuki){
  const {nv,palette,topology}=decay?street:rig
  const va=new Float32Array(nv*6)
@@ -20,9 +22,12 @@ export function makeClutch(parent,side,material,decay=false,rig=satsuki){
   va[i*6+4]=decay?.808+palette[i*14+3]*4.07:palette[i*14+1]
  }
  const sheet=mesh(parent,va,topology,material),skin=sheet.vertices
- return amount=>{
-  const half=amount>.5?1:0,t=2*amount-half,offset=2+4*half
-  for(let j=0,k=offset;j<skin.length;j+=6,k+=14){
+ const flex=new Float32Array(5)
+ return (amount,power,clock,freedom)=>{
+  if(freedom&&!decay)fingerFlex(flex,clock,side,rig===officerHand,freedom)
+  for(let j=0,i=0;j<skin.length;j+=6,i++){
+   const u=freedom&&!decay?Math.max(0,Math.min(1,amount+weight[i]*flex[digit[i]])):amount
+   const half=u>.5?1:0,t=2*u-half,k=14*i+2+4*half
    skin[j]=side*lerp(palette[k],palette[k+4],t)
    skin[j+1]=lerp(palette[k+1],palette[k+5],t)
    skin[j+2]=lerp(palette[k+2],palette[k+6],t)
@@ -49,7 +54,7 @@ export function costumeHand(parent,side,officer){
  }
  if(officer)return grip
  const fingers=skin.vertices
- const nails=[862,29,221,416,605].map((anchor,id)=>{
+ const nails=tips.map((anchor,id)=>{
   // Match endpoints in bind space, independent of subdivision numbering.
   let tip=0,min=Infinity
   for(let i=0;i<nv;i++){
@@ -93,5 +98,5 @@ export function costumeHand(parent,side,officer){
    }
   }
  })
- return (amount,power)=>{grip(amount);for(const nail of nails)nail(power)}
+ return (amount,power,clock,freedom)=>{grip(amount,power,clock,freedom);for(const nail of nails)nail(power)}
 }

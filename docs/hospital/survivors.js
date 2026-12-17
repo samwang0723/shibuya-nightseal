@@ -4,6 +4,7 @@ import {Matrix4,Vector3,Quaternion,Euler} from '../lib/three.core.min.js'
 import {art,tex,group,flat,glow,smooth} from '../engine.js?v=33'
 import {SKIN} from '../finish.js?v=27'
 import {surfaceMesh,buildSurface} from '../surface-mesh.js?v=27'
+import {survivorHands} from './survivor-hands.js?v=59'
 import {streetPeople} from './staging.js?v=41'
 import {rigFace,expression} from '../hero-mouth.js?v=53'
 import {speechFor} from '../sound.js?v=32'
@@ -22,28 +23,20 @@ function rig(read){
   if(b.parent>=0)b.rest.premultiply(bones[b.parent].rest)
   b.inverse=b.rest.clone().invert()
  }
- return {bones,head:drivers[4],angles:Array.from(drivers,i=>bones[i].turn)}
+ return {bones,hands:survivorHands(bones,drivers),head:drivers[4],angles:Array.from(drivers.subarray(0,5),i=>bones[i].turn)}
 }
 const q=new Quaternion(),offset=new Vector3()
-function pose({bones,angles},time,i,rise,speech){
- const [waist,ribs,chest,neck,head,left,elbow,wrist,right,forearm,hand]=angles
+function pose({bones,angles,hands},time,i,rise,speech,key,t){
+ const [waist,ribs,chest,neck,head]=angles
  const slump=1-rise,look=smooth((rise-.27)/.73)
- const breath=Math.sin(time*(2.4+.2*i)+i*2.1),shift=Math.sin(time*1.45+2*i)
+ const breath=rise*Math.sin(time*(2.4+.2*i)+i*2.1),shift=rise*Math.sin(time*1.45+2*i)
  const turn=i===0?.23:i===1?-.26:-.095
  waist.set(.205*slump+.007*breath,turn*.21*look,.011*shift)
  ribs.set(.073*slump-.015*breath,0,0)
  chest.set(.071*slump-.012*breath,0,0)
  neck.set(.075*slump,turn*.3*look,.017*shift)
  head.set(.21*slump-.055*look+.028*breath+.031*speech,turn*.49*look+.05*shift,-.038*turn)
- // One catches his breath, the student opens her hands, the woman looks
- // up into the rain. Counter-rotate the shoulders as the spine rises.
- const reach=rise*(1-rise)*4,open=i===1?.06*rise:0
- left.set(-.29*slump+.014*breath,0,-.09+open+.025*reach+(i===2?.04*rise:0))
- elbow.set(-.24*reach-.09*rise,0,.075)
- wrist.set(.038*shift,0,open*.4)
- right.set(-.34*slump-.02*breath,0,.145-open-.045*reach)
- forearm.set(-.22*reach-(i===0?1.06:.12)*rise,i===0?.5*rise:0,-.035)
- hand.set(-.03*shift,0,-open*.4)
+ hands(i,rise,time,breath,shift,key,t)
  // Each local delta rotates about its rest pivot in bind axes. The
  // parent transform then carries both the pivot and the child along.
  for(const {parent,pivot,rest,turn,matrix} of bones){
@@ -64,10 +57,10 @@ async function civilian({name,x,z,yaw}){
  shade.noReflect=true
  root.position.set(x,.014,z);root.rotation.y=yaw
  const matrices=clip.bones.map(b=>b.matrix.elements)
- function animate(time,i,{rise,pulse}){
+ function animate(time,i,{rise,pulse},key,t){
   const voice=speechFor(name),speech=voice?.open||0
   face.pose(voice,expression(time,i+1.65,voice,1-smooth(rise/.71)))
-  pose(clip,time,i,rise,speech)
+  pose(clip,time,i,rise,speech,key,t)
   for(let j=0,h=0,k=0,s=0;j<count;j++,h+=4,k+=6,s+=8){
    const x=rest[h]/16000,y=rest[h+1]/16000,z=rest[h+2]/16000
    let X=0,Y=0,Z=0
@@ -88,10 +81,10 @@ async function civilian({name,x,z,yaw}){
  return {root,draws,animate}
 }
 const people=await Promise.all(streetPeople.map(civilian))
-export function survivors(time,positions){
+export function survivors(time,positions,key,t){
  for(const [i,person] of people.entries()){
   const slot=positions?.[i]
   person.root.visible=!!slot?.human
-  if(person.root.visible)person.animate(time,i,slot)
+  if(person.root.visible)person.animate(time,i,slot,key,t)
  }
 }
