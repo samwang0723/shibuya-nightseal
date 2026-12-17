@@ -1,4 +1,4 @@
-import {monkHands} from './monk-hands.js?v=59'
+import {approach,masterDialogue} from './master-idle.js?v=60'
 import {masterMotion,stance} from './master-fall.js?v=58'
 import {bindFace,prepareFace,expression} from './hero-mouth.js?v=53'
 import {speechFor} from './sound.js?v=32'
@@ -56,10 +56,10 @@ export function masterActor(parent){
  const aura=light(root,0,1.06,-.21,3.1,3.3,0xce2014,.5)
  const feet=flat(root,0,.03,0,3.5,3.5,glow,0xf74513,4)
  const pose=new Float32Array(n*12)
- const motion=masterMotion(model.clip),hands=monkHands('master')
+ const motion=masterMotion(model.clip),dialogue=masterDialogue(model.clip,motion)
  function frame(action,t,time){
-  motion(pose,action,t,time)
-  if(action===0)hands(pose,action,t,time)
+  if(action===0)dialogue(pose,t,time)
+  else motion(pose,action,t,time)
   let sole=Infinity
   for(let i=0;i<count;i++){
    const x=rest[i*4]/16000,y=rest[i*4+1]/16000,z=rest[i*4+2]/16000
@@ -86,11 +86,11 @@ export function masterActor(parent){
   root.visible=!!b&&path.escape==null
   fire(0,0,fireStart,fireEnd)
   if(!root.visible)return
-  const walk=mode==='summon'&&t<2.83,fall=b.fall!=null,attack=mode==='strike',casting=mode==='cast'
+  const fall=b.fall!=null,attack=mode==='strike',casting=mode==='cast'
   const illusion=attack?b.attack==='illusion':mode==='quiz'&&b.next==='illusion'
   const strike=attack?smooth(t/1.05):0
   const recoil=casting&&!fall?smooth((clock-1.31)/.22)*(1-smooth((clock-1.63)/.66)):0
-  const d=walk?3.72*(1-smooth(t/2.83)):0
+  const d=mode==='summon'?approach(t):0
   root.position.x=arena.x+range+d+.46*recoil
   for(const {o} of draws)o.gain=mode==='summon'?.85:1
   const voice=mode==='summon'&&!fall?speechFor('master'):null
@@ -98,7 +98,7 @@ export function masterActor(parent){
   faceRig.pose(voice,eyes)
   reflect(eyes.blink)
   if(fall)frame(3,b.fall,b.time)
-  else if(mode==='summon')frame(0,walk?t%(31/30):.765+.037*sin(t*2),t)
+  else if(mode==='summon')frame(0,t,b.time)
   else if(attack)frame(1,Math.min(t*1.85,95/30))
   else if(recoil)frame(2,.39*recoil)
   else frame(1,stance(b.time))

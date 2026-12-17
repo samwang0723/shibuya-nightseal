@@ -116,10 +116,26 @@ export function expression(t,seed,voice,closed=0){
  return {blink,gaze,lift:Math.sin(phase*1.83)*.31+(voice?.open||0)*.58}
 }
 
+// Satsuki's lower face in millimetres. Shape the welded surface once,
+// including the return under the chin, before recording speech pivots.
+// The lower lip, hair, and throat stay at their original landmarks.
+function shapeChin({rest},stride,scale){
+ for(let i=0;i<rest.length;i+=stride){
+  const y=rest[i+1]/scale
+  if(y>=570||y<=518)continue
+  const x=abs(rest[i]/scale),z=rest[i+2]/scale
+  if(x>=43||z<=36||x>36&&z>55)continue // Keep the hanging side locks fixed.
+  const weight=ease((43-x)/33)*ease((z-36)/29)*ease((y-518)/22)
+  rest[i+1]-=6*scale*weight*ease((570-y)/21)
+  rest[i+2]+=2*scale*weight*ease((569-y)/12)
+ }
+}
+
 export function prepareFace(data,role){
  const [mouth,half,lift,eyes,span,front,cx,aperture]=marks[role]
  const stride=data.bind?7:data.skin?4:3,unit=stride===7?30000:stride===4?16000:1
  refinePortrait(data,role,stride,unit,marks[role])
+ if(role==='satsuki')shapeChin(data,stride,unit/1000)
  const line=a=>(mouth+lift*(1000*a/half)**2+
   (role==='hero'||role==='ronin'||role==='master' ? .65*bell((a*1000-8)/4):0))*.001
  const seam=cutSeam(data,stride,unit,half/1000,line,cx/1000,front/1000)

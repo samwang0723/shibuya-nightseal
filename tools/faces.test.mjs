@@ -164,6 +164,30 @@ test('portrait batches use the expected atlas and the eyelids retain their skin 
  }
 })
 
+test('Satsuki’s chin extends locally, with no drift after speech',()=>{
+ const data=scan('satsuki'),base=data.rest
+ const {rest,stride,pose,unit}=prepareFace(data,'satsuki'),mm=unit/1000
+ let tips=0,locks=0
+ for(let i=0;i<base.length;i+=stride){
+  const x=Math.abs(base[i]/mm),y=base[i+1]/mm,z=base[i+2]/mm
+  const down=(base[i+1]-rest[i+1])/mm,forward=(rest[i+2]-base[i+2])/mm
+  assert.equal(rest[i],base[i])
+  assert(down>=0&&down<=6&&forward>=0&&forward<=2)
+  if(x<3&&y>=546&&y<548&&z>=65){
+   assert.equal(down,6);assert.equal(forward,2)
+   tips++
+  }
+  const hair=x>36&&x<43&&z>55&&y>518&&y<570
+  if(hair)locks++
+  if(hair||y>=570||y<=518||x>=43||z<=36)assert.equal(down+forward,0)
+ }
+ assert(tips>=2&&locks>100)
+ const neutral=rest.slice(),eyes={blink:0,gaze:0,lift:0}
+ pose({open:1,round:1},eyes)
+ pose(null,eyes)
+ assert.deepEqual(rest,neutral)
+})
+
 test('Satsuki keeps the front of the eyes and lips facing forward and the jaw stable across expressions',()=>{
  const data=scan('satsuki')
  const {pose,stride}=prepareFace(data,'satsuki')
