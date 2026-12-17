@@ -29,7 +29,8 @@ export async function surfaceMesh(name,rig=false,version=18){
 }
 export function buildSurface(root,data,albedo,finishes){
  const vertices=new Float32Array(data.count*6)
- const indices=new Uint16Array(data.parts.reduce((n,p)=>n+p.faces.length,0))
+ const Index=data.count>65535?Uint32Array:Uint16Array
+ const indices=new Index(data.parts.reduce((n,p)=>n+p.faces.length,0))
  const welded={vertices,indices,flags:0}
  let offset=0
  const draws=data.parts.map(({type,n,map,faces})=>{

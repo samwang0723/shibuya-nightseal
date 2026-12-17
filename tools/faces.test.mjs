@@ -71,14 +71,20 @@ for(const name of ['master','abbot','rainbound','satsuki','passenger','hero','ro
  test(name+' has a closed seam, a movable jaw and independent eyelids',()=>{
   const data=scan(name),role=({rainbound:'oda',passenger:'yuta'})[name]||name.split('/').at(-1)
   if(name==='master')assert.equal(data.count,scan('hero').count)
+  const raw=data.count
+  assert(raw<65536)
   const {stride,unit,rows,links,pose,sockets}=prepareFace(data,role)
   const {rest,parts,count}=data
-  assert(links.length>=20&&count<65536)
+  assert(links.length>=20&&count>raw+5000&&count<100000)
+  let highest=0
   for(const {map,n,faces} of parts){
-   assert(n<65536&&map.length===3*n)
+   assert(n<100000&&map.length===3*n)
+   if(n>65535)assert(faces instanceof Uint32Array)
+   for(let j=0;j<map.length;j+=3)highest=Math.max(highest,map[j])
    assert(faces.every(i=>i<n))
    assert(map.every((v,i)=>i%3||v<count))
   }
+  assert.equal(highest,count-1)
   const eyes={blink:0,gaze:0,lift:0}
   pose(null,eyes)
   const initial=rest.slice()
@@ -130,9 +136,11 @@ test('the cast meets hero close-up facial density and maintains detailed eyelids
   return {face,eyelids,lips}
  }
  const hero=density('ronin','ronin',1527,1594,29.2,47,-5)
- assert(hero.face>15000)
+ assert(hero.face>40000)
+ assert(density('hero','hero',1524,1595,31,47,-5).face>40000)
  for(const [name,role,...marks] of [
   ['satsuki','satsuki',579,640,29,58],
+  ['master','master',1689,1761,33,65],
   ['passenger','yuta',559,626,33,55],
   ['abbot','abbot',1709,1786,36,46],
   ['rainbound','oda',665,745,32,92],
@@ -141,12 +149,12 @@ test('the cast meets hero close-up facial density and maintains detailed eyelids
   ['hospital/staff','staff',1458,1525,30,48,-1]
  ]){
   const d=density(name,role,...marks)
-  assert(d.face>=hero.face,name+' facial surface')
-  assert(d.eyelids>=4400&&d.lips>=2100,name+' feature detail')
+  assert(d.face>=hero.face&&d.face>60000,name+' facial surface')
+  assert(d.eyelids>=8500&&d.lips>=4700,name+' feature detail')
  }
 })
-test('the new portrait UVs are on separate batches and the eyelids retain their skin weights',()=>{
- for(const [name,kind] of [['passenger',4],['abbot',1],['satsuki',1]]){
+test('portrait batches use the expected atlas and the eyelids retain their skin weights',()=>{
+ for(const [name,kind] of [['passenger',4],['abbot',0],['satsuki',1]]){
   const data=scan(name),part=data.parts.find(p=>p.type===kind)
   assert(part&&part.n>2000)
   for(let i=4;i<data.skin.length;i+=8){
@@ -154,4 +162,48 @@ test('the new portrait UVs are on separate batches and the eyelids retain their 
    assert.equal(s[i]+s[i+1]+s[i+2]+s[i+3],255,name)
   }
  }
+})
+
+test('Satsuki keeps the front of the eyes and lips facing forward and the jaw stable across expressions',()=>{
+ const data=scan('satsuki')
+ const {pose,stride}=prepareFace(data,'satsuki')
+ const {map,faces}=data.parts.find(p=>p.type===1),r=data.rest
+ const front=[]
+ for(let i=0;i<faces.length;i+=3){
+  const a=stride*map[3*faces[i]],b=stride*map[3*faces[i+1]],c=stride*map[3*faces[i+2]]
+  const x=Math.abs((r[a]+r[b]+r[c])/90),y=(r[a+1]+r[b+1]+r[c+1])/90,z=(r[a+2]+r[b+2]+r[c+2])/90
+  // The return below the jaw is supposed to face away from the camera.
+  // Check its original orientation too, so it cannot turn through the chin.
+  if(y<557||y>680||x>48||z<66)continue
+  const signed=(r[b]-r[a])*(r[c+1]-r[a+1])-(r[c]-r[a])*(r[b+1]-r[a+1])
+  if(y>596||x<25&&y>=568)assert(signed>0,'back-facing feature at rest')
+  front.push(a,b,c,Math.sign(signed))
+  assert.equal(r[a+3],0,'old jaw displacement would move the animated lip twice')
+ }
+ assert(front.length/4>64000)
+ for(const [open,round,blink,gaze,lift] of [
+   [0,0,0,0,0],[1,1,0,1,1],[1,0,0,-1,.58],[.5,.7,.5,-.8,-.3],
+   [.85,.3,1,0,.9],[0,0,1,0,0],[0,0,.8,.9,-.3]
+ ]){
+  pose({open,round},{blink,gaze,lift})
+  for(let i=0;i<front.length;i+=4){
+   const a=front[i],b=front[i+1],c=front[i+2]
+   const area=(r[b]-r[a])*(r[c+1]-r[a+1])-(r[c]-r[a])*(r[b+1]-r[a+1])
+   if(area*front[i+3]<=0)assert.fail('fold at '+a+' in blink '+blink)
+  }
+ }
+})
+
+test('Kakuko keeps his original atlas and his frames stay rigid during a blink',()=>{
+ const data=scan('abbot')
+ assert.deepEqual(data.parts.map(p=>p.type),[0])
+ const {pose,rest,stride}=prepareFace(data,'abbot')
+ const before=rest.slice()
+ pose({open:.92,round:.73},{blink:1,gaze:1,lift:1})
+ let frames=0
+ for(let i=0;i<rest.length;i+=stride)if(rest[i+3]>.5){
+  frames++
+  for(let k=0;k<3;k++)assert.equal(rest[i+k],before[i+k])
+ }
+ assert(frames>5000)
 })

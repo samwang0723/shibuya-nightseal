@@ -1,3 +1,4 @@
+import {refinePortrait} from './portrait-mesh.js?v=55'
 // Landmarks measured in millimetres on the unposed scans, +Z facing forward.
 // Mouth seam height, half width, corner lift, eye line, pupil spacing from
 // centre, front depth cutoff, centre X and half aperture.
@@ -5,7 +6,7 @@ const marks={
  master:[1689,26,1,1761,33,65,0,5],
  abbot:[1709,34,2.4,1786,36,46,0,3.6],
  oda:[665,25,-1,745,32,92,0,4.7],
- satsuki:[579,20,-1,640,29,58,0,5.6],
+ satsuki:[579,19.5,-.58,639,28,58,0,5.45],
  yuta:[559,24,1,626,33,55,0,4],
  commuter:[1588,25,0,1659,31,34,-1,5],
  student:[1407,23,1,1473,30,34,-1,5.6],
@@ -40,7 +41,7 @@ function cutSeam(data,stride,unit,half,line,centre,front){
    const mix=(r,s)=>r+(s-r)*u
    const x=mix(rest[i*stride],rest[j*stride])
    if(abs(x/unit-centre)>=half)return null
-   const key=Math.min(i,j)*65536+max(i,j)
+   const key=Math.min(i,j)*0x100000+max(i,j)
    let row=cut.get(key)
    if(row===undefined){
     const top=count+points.length/stride
@@ -78,14 +79,15 @@ function cutSeam(data,stride,unit,half,line,centre,front){
   }
   if(!indices.length)continue
   part.n+=chart.length/3
-  if(part.n>=65536)throw Error("UV batch too large")
-  part.map=new Uint16Array(map.length+chart.length)
+  const Chart=count+points.length/stride>65535?Uint32Array:Uint16Array
+  const Index=part.n>65535?Uint32Array:Uint16Array
+  part.map=new Chart(map.length+chart.length)
   part.map.set(map);part.map.set(chart,map.length)
-  part.faces=new Uint16Array(faces.length+indices.length)
+  part.faces=new Index(faces.length+indices.length)
   part.faces.set(faces);part.faces.set(indices,faces.length)
  }
  data.count+=points.length/stride
- if(data.count>=65536||!links.length)throw Error("Invalid facial seam")
+ if(data.count>=0x100000||!links.length)throw Error("Invalid facial seam")
  // Round-tripping to the body's integer grid would collapse short edges.
  data.rest=new Float32Array(data.count*stride)
  data.rest.set(rest);data.rest.set(points,rest.length)
@@ -117,6 +119,7 @@ export function expression(t,seed,voice,closed=0){
 export function prepareFace(data,role){
  const [mouth,half,lift,eyes,span,front,cx,aperture]=marks[role]
  const stride=data.bind?7:data.skin?4:3,unit=stride===7?30000:stride===4?16000:1
+ refinePortrait(data,role,stride,unit,marks[role])
  const line=a=>(mouth+lift*(1000*a/half)**2+
   (role==='hero'||role==='ronin'||role==='master' ? .65*bell((a*1000-8)/4):0))*.001
  const seam=cutSeam(data,stride,unit,half/1000,line,cx/1000,front/1000)
@@ -127,11 +130,13 @@ export function prepareFace(data,role){
   const x=sign*.033
   return {...cutSeam(data,stride,unit,.015,lashLine,x,.061),x}
  }):[]
- const r=data.rest,scale=unit/1000,muscles=[],lids=[]
+ const satsuki=role==='satsuki'
+ const r=data.rest,scale=unit/1000,jawData=[],lidData=[]
  // Precompute the sparse deformation masks once. Centres are bind-space
  // values, so neither head turns nor dropped frames accumulate drift.
  for(let i=0;i<data.count;i++){
   const k=i*stride,x=r[k]/scale-cx,y=r[k+1]/scale,z=r[k+2]/scale,a=abs(x)
+  if(role==='abbot'&&r[k+3]>.5)continue
   if(z<front-14||a>71||y<mouth-65||y>eyes+36)continue
   const mask=ease((z-front+14)/14)
   const d=i>=seam.count&&i<(sockets[0]?.count??data.count)?0:y-line(a*.001)*1000
@@ -141,40 +146,43 @@ export function prepareFace(data,role){
    const hinge=falloff*ease((14-d)/32)*bell(a/55)
    const rim=max(0,1-(a/half)**2)*bell(d/(upper?7.5:9))*falloff
    const muscle=ease((half+13-a)/17)*bell(d/12)*falloff
-   muscles.push([k,r[k],r[k+1],r[k+2],scale*(-7.5*hinge+(upper?4.2:-6.4)*rim),
-    scale*(-1.8*hinge-.7*rim),scale*muscle*x*-.19,scale*muscle*3.5])
+   jawData.push(k,r[k],r[k+1],r[k+2],scale*(satsuki?-5.8*hinge+(upper?2.25:-5.1)*rim:-7.5*hinge+(upper?4.2:-6.4)*rim),
+    scale*(-1.8*hinge-.7*rim),scale*muscle*x*(satsuki?-.095:-.19),scale*muscle*(satsuki?1.75:3.5))
   }
   const dx=a-span,dy=y-eyes-.045*dx
   if(abs(dx)>27||abs(dy)>30)continue
-  const w=mask*ease((18-abs(dx))/6)
+  const w=mask*(satsuki?ease((22-abs(dx))/9):ease((18-abs(dx))/6))
   const lid=w*ease((aperture+6-abs(dy))/5.6)
   const iris=role==='yuta'?0:w*ease((aperture+.5-abs(dy))/2.5)*ease((12-abs(dx))/6)
   const brow=mask*bell(dx/20)*bell((dy-15)/5)
   let travel=lid*(dy+aperture*.44)*.974
-  if(role==='satsuki')travel=lid*(dy+aperture*.58-.014*dx*dx)*.99
+  if(satsuki)travel=lid*(dy+aperture*.52-.011*dx*dx)*.957
   if(role==='yuta'){
    const socket=sockets[+(x>0)]
    const gap=y-lashLine(abs(dx)/1000)*1000
    const upper=i>=sockets[0].count?(i-socket.count)%2===0:gap>0
    travel=(upper?5.75:-2.05)*max(0,1-(dx/15)**2)*bell(gap/8.4)*mask
   }
-  lids.push([k,r[k],r[k+1],r[k+2],scale*travel,scale*iris,scale*brow,scale*lid])
+  lidData.push(k,r[k],r[k+1],r[k+2],scale*travel,scale*iris,scale*brow,scale*lid)
  }
+ // Use contiguous rows on the dense scans. Keep the coefficients at
+ // JS number precision, without retaining one array per affected vertex.
+ const muscles=new Float64Array(jawData),lids=new Float64Array(lidData)
  function pose(voice,eye,target=r){
   const open=voice?.open||0,round=(voice?.round||0)*Math.sqrt(open)
-  for(let i=0;i<muscles.length;i++){
-   const e=muscles[i],k=e[0]
-   target[k]=e[1]+round*e[6]
-   target[k+1]=e[2]+open*e[4]
-   target[k+2]=e[3]+open*e[5]+round*e[7]
+  for(let i=0;i<muscles.length;i+=8){
+   const k=muscles[i]
+   target[k]=muscles[i+1]+round*muscles[i+6]
+   target[k+1]=muscles[i+2]+open*muscles[i+4]
+   target[k+2]=muscles[i+3]+open*muscles[i+5]+round*muscles[i+7]
   }
   const {blink,gaze,lift}=eye
   const closure=role==='yuta'?blink-1:blink
-  for(let i=0;i<lids.length;i++){
-   const e=lids[i],k=e[0]
-   target[k]=e[1]+1.9*e[5]*gaze*(1-blink)
-   target[k+1]=e[2]-closure*e[4]+lift*(1.65*e[6]+.74*e[5]*(1-blink))
-   target[k+2]=e[3]+.63*closure*e[7]+.38*lift*e[6]
+  for(let i=0;i<lids.length;i+=8){
+   const k=lids[i]
+   target[k]=lids[i+1]+(satsuki?.85:1.9)*lids[i+5]*gaze*(1-blink)
+   target[k+1]=lids[i+2]-closure*lids[i+4]+lift*(1.65*lids[i+6]+(satsuki?.26:.74)*lids[i+5]*(1-blink))
+   target[k+2]=lids[i+3]+.63*closure*lids[i+7]+.38*lift*lids[i+6]
   }
  }
  return {...seam,sockets,rest:r,stride,unit,half:half*.001,centre:cx*.001,pose}

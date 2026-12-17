@@ -3,20 +3,16 @@ import {speechFor} from '../sound.js?v=32'
 import {group,tex,art,flat,glow,smooth,Vector3} from '../engine.js?v=27'
 import {buildSurface,surfaceMesh} from '../surface-mesh.js?v=27'
 import {CLOTH} from '../finish.js?v=27'
-import {spectacles} from './spectacles.js?v=54'
 const model=await surfaceMesh('abbot',read=>{
  const [n,...lengths]=read(Uint32Array,5)
  return {n,actions:lengths.map(length=>({length,frames:read(Float32Array,length*n*12)}))}
-},54)
+},55)
 
 const root=group(),body=group(root)
 const faceRig=rigFace(body,model,'abbot')
 const {rest,skin,count,clip:{n,actions}}=model
 const skull=new Float32Array(16)
-const finish=CLOTH|32768|524288
-const {vertices,draws,update}=buildSurface(body,model,tex(art.abbot),[finish,finish])
-draws.find(d=>d.type===1).o.tex=tex(art['abbot-face'])
-const updateGlasses=spectacles(body)
+const {vertices,update}=buildSurface(body,model,tex(art.abbot),[CLOTH|32768|524288])
 flat(root,0,.016,0,1.46,1.22,glow,0x010309,8).noReflect=true
 const face=new Vector3()
 // The walk covers 1.42 m per loop. Take one pace, then bring the trailing
@@ -78,7 +74,6 @@ export function monk(action,t,x,z,angle,key,weight=1,clock=t){
   for(let i=0;i<count;i++)vertices[i*6+1]+=.017-sole
   // Joint 5 is the skull. Convert its row-major 3x4 axes for the lining.
   for(let i=0;i<3;i++)skull[8+i]=pose[62+4*i]
-  updateGlasses(pose,.017-sole)
   faceRig.finish(vertices,skull)
   update()
   const axis=k=>pose[k+1]*1.748+pose[k+2]*.073+pose[k+3]

@@ -213,27 +213,24 @@ test('all fifteen full-size atlases have 4096 columns and fit their texture slot
 })
 
 import {packPixels,readStrip} from './docs/texture-worker.js'
-import {stream,hospitalArt,uenoArt,faceArt} from './docs/materials.js'
-test('the dedicated portraits have full, mobile and fallback levels for their own chapters',()=>{
- assert(uenoArt.includes('abbot-face')&&!uenoArt.includes('yuta-face'))
- for(const [name,folder] of Object.entries(faceArt)){
-  assert(!hospitalArt.includes(name))
-  for(const [dir,size] of [[folder+'/',4096],['mobile/',2048],['',1024]]){
-   const path='docs/art/'+dir+name+'.webp',data=readFileSync(path)
-   assert.equal(data.toString('ascii',8,12),'WEBP',path)
-   const format=data.toString('ascii',12,16)
-   let w,h
-   if(format==='VP8X'){
-    w=data.readUIntLE(24,3)+1;h=data.readUIntLE(27,3)+1
-   }else if(format==='VP8L'){
-    const bits=data.readUInt32LE(21)
-    w=(bits&16383)+1;h=((bits>>>14)&16383)+1
-   }else{
-    assert.equal(format,'VP8 ',path)
-    w=data.readUInt16LE(26)&16383;h=data.readUInt16LE(28)&16383
-   }
-   assert.deepEqual([w,h],[size,size],path)
+import {stream,hospitalArt,uenoArt} from './docs/materials.js'
+test('the passenger portrait has full, mobile and fallback levels in the train chapter',()=>{
+ assert(!uenoArt.includes('yuta-face')&&!hospitalArt.includes('yuta-face'))
+ for(const [dir,size] of [['chapter02/',4096],['mobile/',2048],['',1024]]){
+  const path='docs/art/'+dir+'yuta-face.webp',data=readFileSync(path)
+  assert.equal(data.toString('ascii',8,12),'WEBP',path)
+  const format=data.toString('ascii',12,16)
+  let w,h
+  if(format==='VP8X'){
+   w=data.readUIntLE(24,3)+1;h=data.readUIntLE(27,3)+1
+  }else if(format==='VP8L'){
+   const bits=data.readUInt32LE(21)
+   w=(bits&16383)+1;h=((bits>>>14)&16383)+1
+  }else{
+   assert.equal(format,'VP8 ',path)
+   w=data.readUInt16LE(26)&16383;h=data.readUInt16LE(28)&16383
   }
+  assert.deepEqual([w,h],[size,size],path)
  }
 })
 test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
@@ -307,9 +304,9 @@ test('staged loading switches between street, train and avenue textures, does no
  s.road(false);await ready(16)
  assert(levels.has('sedan')&&names.slice(-4).every(name=>!levels.has(name)))
  s.ueno(false);await ready(uenoArt.length)
- assert(levels.has('abbot-face')&&urls.includes('./art/chapter05/abbot-face.webp?v=54'))
+ assert(levels.has('abbot')&&urls.includes('./art/chapter05/abbot.webp?v=27'))
  s.ueno(true);s.ueno(true,true);await ready(uenoArt.length)
- assert.equal(transfers.filter(name=>name==='abbot-face').length,1)
+ assert.equal(transfers.filter(name=>name==='abbot').length,1)
  s.area(5,true);s.area(0);await ready(10)
  assert.deepEqual(levels,new Set([...names.slice(0,8),'hero','ronin']))
 })
@@ -921,7 +918,7 @@ for (const name of ['officer','satsuki','passenger','sedan','sedan-far'])test(na
   triangles+=len/3
  }
  assert.equal(offset,bytes.length)
- assert.equal(triangles,{officer:90603,satsuki:129017,passenger:117436,sedan:52108,'sedan-far':9638}[name])
+ assert.equal(triangles,{officer:90603,satsuki:129009,passenger:117436,sedan:52108,'sedan-far':9638}[name])
 })
 
 test('the archived Shinobi download preserves its walking skeleton and all four source clips',()=>{
@@ -1178,13 +1175,13 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  const cabin=requests.length
  s.fourth(true,true,false,true);await ready(5)
  assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
- s.ueno(false);await ready(7);assert(levels.has('abbot-face')&&levels.has('rainbound')&&levels.has('hero')&&levels.has('ronin'))
- s.ueno(true);await ready(7);assert(levels.has('abbot-face')&&levels.has('ronin')&&levels.has('prajna')&&!levels.has('hero'))
- s.ueno(true,true);await ready(7);assert(levels.has('abbot-face')&&levels.has('hero')&&!levels.has('prajna'))
- s.ueno(false);await ready(7);assert(levels.has('abbot-face')&&levels.has('hero')&&levels.has('ronin'))
- assert.equal(requests.filter(url=>url==='./art/mobile/abbot-face.webp?v=54').length,1)
+ s.ueno(false);await ready(6);assert(levels.has('abbot')&&levels.has('rainbound')&&levels.has('hero')&&levels.has('ronin'))
+ s.ueno(true);await ready(6);assert(levels.has('abbot')&&levels.has('ronin')&&levels.has('prajna')&&!levels.has('hero'))
+ s.ueno(true,true);await ready(6);assert(levels.has('abbot')&&levels.has('hero')&&!levels.has('prajna'))
+ s.ueno(false);await ready(6);assert(levels.has('abbot')&&levels.has('hero')&&levels.has('ronin'))
+ assert.equal(requests.filter(url=>url==='./art/mobile/abbot.webp?v=27').length,1)
  s.hospital('air');await ready(6);assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
- assert(!levels.has('abbot-face'))
+ assert(!levels.has('abbot'))
  assert.equal(requests.slice(cabin).filter(url=>url.includes('/ronin.webp')).length,1)
  s.hospital('roof');await ready(6);assert(levels.has('hero')&&levels.has('officer')&&!levels.has('ronin')&&!levels.has('rainbound'))
  s.hospital('stair');await ready(6);assert(!levels.has('hero')&&!levels.has('ronin'))

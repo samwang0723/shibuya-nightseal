@@ -224,7 +224,7 @@ void main(){
    float oils=(.55+sampleColor.r*.43)*((flags&2097152)!=0?.48:1.);
    c*=mix(vec3(.56,.56,.65),vec3(1.13,1.105,1.09),fill);
    c+=vec3(.13,.109,.095)*(pow(gloss,36.)*.52+pow(gloss,117.)*.52)*oils;
-   c+=vec3(.12,.2,.29)*rim*((flags&2097152)!=0?.45:1.);
+   c+=vec3(.12,.2,.29)*rim*((flags&65536)!=0?.22:(flags&2097152)!=0?.45:1.);
   }else if((flags&512)!=0){
    c*=.64+.56*smoothstep(-.56,1.,key);
    c+=vec3(.089,.117,.145)*(pow(gloss,38.)+.36*pow(gloss,8.));

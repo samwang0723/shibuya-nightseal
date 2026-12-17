@@ -39,7 +39,9 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passengerSkin
    // The portrait ends inside the dark outer hair. Bias the last few
    // millimetres toward the surrounding hair's shadow, above the brow.
    const fringe=type===1?Math.max(smooth((y-.688)/.024),smooth((Math.abs(rest[k]/30000)-.046)/.011)*smooth((y-.567)/.043)):0
-   o.vertices[2*i+5]=officer?1.09-front*(.32*brow+.34*jaw):type===1?1.05-.69*fringe:1.04
+   const shade=smooth((y-.466)/.075)*smooth((.589-y)/.038)*smooth((.058-Math.abs(rest[k]/30000))/.027)
+   o.vertices[2*i+5]=officer?1.09-front*(.32*brow+.34*jaw)
+    :type===1?1.05-.82*fringe-.26*smooth((.562-y)/.018):1.04-.32*shade
   }
  }
  const faceMesh=officer||passenger?null:draws[1].o

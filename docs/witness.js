@@ -22,7 +22,7 @@ import {seats} from './arrival.js?v=32'
 const yuta=makeYuta(site,shadow)
 const root=group(site),hips=group(root),back=group(hips),head=group(back,0,.578,-.009)
 const castShadow=shadow(root,0,.018,1.42,1.75)
-const data=await surfaceMesh('satsuki',true,54)
+const data=await surfaceMesh('satsuki',true,55)
 const limbs=[-1,1].map(sign=>{
  const arm=group(back,.143*sign,.412,-.032),elbow=group(arm,0,-.238),hand=group(elbow,0,-.235)
  const thigh=group(hips,.102*sign,-.035),shin=group(thigh,0,-.38),foot=group(shin,0,-.35)

@@ -1,8 +1,7 @@
 import {flights} from './avenue-path.js?v=27'
 import {packPixels,readStrip} from './texture-worker.js?v=27'
-// Software keeps six packed levels. WebGL can also promote dedicated
-// face maps without taking a slot from a train or shrine surface.
-export const faceArt={'yuta-face':'chapter02','abbot-face':'chapter05'}
+// Software keeps six packed levels. WebGL promotes the passenger's
+// dedicated portrait without taking a slot from the train interior.
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
 const battle=['claw','mudra','store','infected-suited','cast','sky']
 const cleared=['depot','mudra','store','aisle','distance','arcade']
@@ -59,10 +58,10 @@ const fourthAssets=['roppongi','master','bluebird','aerial','airliner','neon',..
 // the final answer (clear) and release it when walking resumes.
 const thunderAreas=new Set([gpuBattle,cleared,gpuTrain,battleRoad,motorRoad,streetHD,trialHD,fourth,trial])
 const localArt=['karamon','cedars','ishi','hinoki','abbot','kotodama','prajna']
-export const uenoArt=['abbot-face',...localArt,'grove','hero','ronin','bluebird','airliner']
+export const uenoArt=[...localArt,'grove','hero','ronin','bluebird','airliner']
 const escort=['officer','rainbound','oda','lacquer','cast']
 uenoArt.push(...escort)
-const outsideGate=['karamon','hero','bluebird','ronin','rainbound','abbot-face','abbot']
+const outsideGate=['karamon','hero','bluebird','ronin','rainbound','abbot']
 const civilians=['commuter','student','staff']
 export const hospitalArt=['ward','patient','coldcase','hero','ronin','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna',...civilians,'infected-suited',...variants,...escort,'oda-prop','paving','keyaki','cement','bars']
 const zones={
@@ -76,14 +75,14 @@ const mobileZones=Object.fromEntries(Object.entries(zones).map(([k,v])=>[k,v.sli
 // During the joint push, use the distant case's mobile slot for the hero.
 // The case returns to HD when the camera enters the lab.
 const labDoor=mobileZones.lab.map(name=>name==='coldcase'?'hero':name)
-const insideGate=['hinoki','kotodama','prajna','abbot-face','abbot','ronin','ishi']
+const insideGate=['hinoki','kotodama','prajna','abbot','ronin','ishi']
 // Load the bow before the abbot finishes speaking, after the last lesson.
 const farewell=insideGate.map(name=>name==='prajna'?'hero':name)
 const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
- if(faceArt[name])return './art/'+(mobile?'mobile':faceArt[name])+'/'+name+'.webp?v=54'
+ if(name==='yuta-face')return './art/'+(mobile?'mobile':'chapter02')+'/'+name+'.webp?v=54'
  if(name==='hero'||name==='ronin')return './art/'+(mobile?'mobile':'chapter01')+'/'+name+'.webp?v=47'
  if(civilians.includes(name))return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=41'
  if(name==='patient'||name==='coldcase')return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=35'
