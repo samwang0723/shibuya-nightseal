@@ -77,6 +77,18 @@ export async function check(takes){
   if(!line.source||(lang==='zh-Hant'?'zh-Hans':lang)!==speechLanguage)throw Error('resume '+lang)
   if((oldTrack===speechLanguage)!==(line.buffer===old))throw Error('unexpected buffer change '+lang)
  }
+ // Change again before the first dub has decoded. Only the last take may resume.
+ audioState(true,0)
+ const position=line.offset/line.buffer.duration
+ if(!(position>0&&position<1))throw Error('expected a partially played cue')
+ for(const lang of ['ja','en']){
+  localize(lang);syncSpeech()
+ }
+ const english=await loadVoice('brother')
+ if(line.source||line.buffer!==english||Math.abs(line.offset/english.duration-position)>.001)
+  throw Error('lost position during rapid dub switch')
+ audioState(false,0)
+ if(line.source?.buffer!==english||speechLanguage!=='en')throw Error('wrong dub after rapid switch')
  say(null)
  for(const lang of langs.slice(1)){
   localize(lang);syncSpeech()

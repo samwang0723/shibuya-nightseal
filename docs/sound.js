@@ -256,12 +256,12 @@ export function syncSpeech(){
  if(speechLanguage===next)return
  holdVoice()
  const old=line
- const fraction=old?.buffer?old.offset/old.buffer.duration:0
  line=null
  speechLanguage=next
  for(const {controller} of voices.values())controller.abort()
  voices.clear()
- if(old)say(old.key,fraction)
+ // Another language can be selected before the previous take finishes decoding.
+ if(old)say(old.key,old.buffer?old.offset/old.buffer.duration:old.fraction)
  prepareSpeech(preload)
  setMix()
 }
@@ -286,7 +286,7 @@ export function say(key,fraction=0){
  if(!ac)return
  holdVoice();line=null
  if(!key){setMix();return}
- const request=line={key,offset:0,source:null}
+ const request=line={key,fraction,offset:0,source:null}
  loadVoice(key).then(buffer=>{
   if(line!==request)return
   if(!buffer){line=null;setMix();return}
