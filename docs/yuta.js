@@ -1,3 +1,5 @@
+import {expression} from './face-geometry.js?v=53'
+import {speechFor} from './sound.js?v=32'
 // Meshy Rainbound Resolve. The same skin moves between the aisle and bench.
 import {group,tex,art,PI,smooth} from './engine.js?v=27'
 import {surfaceMesh} from './surface-mesh.js?v=27'
@@ -14,7 +16,7 @@ export function makeYuta(site,shadow){
   const thigh=group(hip,.086*side,-.054),shin=group(thigh,0,-.396),foot=group(shin,0,-.375)
   return {side,arm,elbow,hand,thigh,shin,foot}
  })
- const {suit}=rig(data,albedo,hip,chest,head,limbs,false,true)
+ const {suit,perform}=rig(data,albedo,hip,chest,head,limbs,false,true)
  shadow(site,.265,.14,1.37,3.67)
  shadow(site,.27,.16,1.06,2.77)
  for(const side of [-1,1]){
@@ -25,6 +27,9 @@ export function makeYuta(site,shadow){
   const parent=bench||site
   if(hip.parent!==parent)parent.add(hip)
   const breath=sin(time*2.23)
+  const voice=speechFor('yuta')
+  const awake=bench?1:smooth((sec-15.99)/1.6)
+  perform(0,0,0,voice,expression(time,5.13,voice,1-awake))
   if(bench){
    hip.position.set(-.321,.551,0);hip.rotation.set(.012,0,-.027)
    chest.rotation.set(.104+.015*breath,0,-.043)

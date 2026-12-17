@@ -1,4 +1,5 @@
-import {jaw} from '../sound.js?v=32'
+import {rigFace,expression} from '../hero-mouth.js?v=53'
+import {speechFor} from '../sound.js?v=32'
 import {group,tex,art,flat,glow,smooth,Vector3} from '../engine.js?v=27'
 import {buildSurface,surfaceMesh} from '../surface-mesh.js?v=27'
 import {CLOTH} from '../finish.js?v=27'
@@ -6,29 +7,33 @@ const model=await surfaceMesh('abbot',read=>{
  const [n,...lengths]=read(Uint32Array,5)
  return {n,actions:lengths.map(length=>({length,frames:read(Float32Array,length*n*12)}))}
 },26)
-const {rest,skin,count,clip:{n,actions}}=model
 
 const root=group(),body=group(root)
+const faceRig=rigFace(body,model,'abbot')
+const {rest,skin,count,clip:{n,actions}}=model
+const skull=new Float32Array(16)
 const {vertices,update}=buildSurface(body,model,tex(art.abbot),[CLOTH|32768|524288])
 flat(root,0,.016,0,1.46,1.22,glow,0x010309,8).noReflect=true
 const face=new Vector3()
 // The walk covers 1.42 m per loop. Take one pace, then bring the trailing
 // foot alongside the lead foot in the opening pose of the listening shot.
-export function approachMonk(t,key){
+export function approachMonk(t,key,clock=t){
  const u=Math.max(0,Math.min(1,(t-2.75)/1.24))
  const weight=smooth(u/.34)*smooth((1-u)/.34)
  const travel=u<.5?u*weight:1-(1-u)*weight
- return monk(0,(3.2+14.8*u)/30,0,2.52-.70*(1-travel),0,key,weight)
+ return monk(0,(3.2+14.8*u)/30,0,2.52-.70*(1-travel),0,key,weight,clock)
 }
-export function monk(action,t,x,z,angle,key,weight=1){
+export function monk(action,t,x,z,angle,key,weight=1,clock=t){
  root.visible=action!=null
  if(!root.visible)return
  root.position.set(x,0,z);root.rotation.y=angle
- frame(action,t,jaw(key),weight)
+ const voice=speechFor('abbot')
+ faceRig.pose(voice,expression(clock,2.31,voice))
+ frame(action,t,weight)
  return root.localToWorld(face)
 }
  const pose=new Float32Array(n*12)
- function frame(action,t,mouth,weight){
+ function frame(action,t,weight){
   const {length,frames}=actions[action]
   const u=Math.max(0,Math.min(length-1,t*30)),a=Math.min(length-2,Math.floor(u))
   const start=a*pose.length
@@ -63,10 +68,13 @@ export function monk(action,t,x,z,angle,key,weight=1){
     Z+=w*(x*pose[m+8]+y*pose[m+9]+z*pose[m+10]+pose[m+11])
     sum+=w
    }
-   vertices[i*6]=X/sum;vertices[i*6+1]=Y/sum-mouth*.009*smooth((z-.058)/.04)*smooth((1.695-y)/.019)*smooth((y-1.622)/.035);vertices[i*6+2]=Z/sum
+   vertices[i*6]=X/sum;vertices[i*6+1]=Y/sum;vertices[i*6+2]=Z/sum
    sole=Math.min(sole,Y/sum)
   }
   for(let i=0;i<count;i++)vertices[i*6+1]+=.017-sole
+  // Joint 5 is the skull. Convert its row-major 3x4 axes for the lining.
+  for(let i=0;i<3;i++)skull[8+i]=pose[62+4*i]
+  faceRig.finish(vertices,skull)
   update()
   const axis=k=>pose[k+1]*1.748+pose[k+2]*.073+pose[k+3]
   face.set(axis(60),axis(64)+.017-sole,axis(68))

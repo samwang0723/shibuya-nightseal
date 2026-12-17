@@ -1,3 +1,5 @@
+import {expression} from './face-geometry.js?v=53'
+import {speechFor} from './sound.js?v=32'
 // The red coat and the passenger share the train's world transform.
 // The cloth, hair, fingers and jaw move in local space, independently of
 // the camera. Distances in metres. Positive Z points down the aisle to car 3.
@@ -7,7 +9,6 @@ import {surfaceMesh} from './surface-mesh.js?v=27'
 import {pendulum} from './pendulum.js?v=27'
 import {threshold,doorZ,drop} from './path.js?v=27'
 import {womanAt} from './crossing.js?v=27'
-import {jaw} from './sound.js?v=32'
 import {makeYuta} from './yuta.js?v=27'
 const {sin,cos,abs,max}=Math
 const site=group(undefined,threshold+1.54,.097-drop,doorZ-womanAt)
@@ -37,7 +38,7 @@ for(const side of [-1,1]){
   const drift=(j-2.5)*1.98+1.3*sin(j*3.7+side)
   const start=strips.length/6
   for(let k=0;k<=28;k++){
-   const a=k/28,u=a*(.73+.055*j),v=1-u
+   const a=k/28,u=a*(.73+.055*j),v=max(0,1-u)
    const x=side*(6+(50+drift)*(1-v**(5.18+.52*side+.38*j))+2.25*sin(7*u+j*.83)+1.9*side*sin(u*4))
    const y=715-158*u
    const z=94+5*sin(PI*u*2.1)-16*u+1.2*cos(j*4)-.29*drift
@@ -91,7 +92,7 @@ export function witness(ride,pose,time){
    hand.rotation.set(sign<0?.61:-.57,sign<0?.02:.25,-.06*sign)
    clutch(.42,0)
   }
-  face.gain=1.08;perform(.06+.04*air,0,max(0,1-abs((time%4.17)-2)*11));suit()
+  face.gain=1.08;perform(.06+.04*air,0,0,null,expression(time,4.12,null));suit()
   return
  }
  root.rotation.y=0
@@ -130,8 +131,9 @@ export function witness(ride,pose,time){
   clutch(lerp(lerp(curl,.02,lunge),.98,Math.min(1,contact+.37*recoil)),(1-fall)*smooth((lunge-.07)/.39))
  }
  face.gain=.96+glare*.09+.064*recoil+.031*breath
- const voice=jaw('protect','brother','me','departed')
- perform(.16*lunge+.12*walk+.24*recoil+.045*(1+breath)+voice*.44,
-   .5*walk+.94*lunge+.18*recoil,(1-lunge)*max(0,1-abs((time%4.16)-1.7)*12))
+ const voice=speechFor('satsuki'),eyes=expression(time,4.12,voice)
+ eyes.blink*=1-lunge
+ perform(.16*lunge+.12*walk+.24*recoil+.045*(1+breath),
+   .5*walk+.94*lunge+.18*recoil,0,voice,eyes)
  suit(.97*lash+delayed+.054*breath,tail+.18*step+.14*lunge,glare)
 }

@@ -5,7 +5,8 @@ import {art,tex,group,flat,glow,smooth} from '../engine.js?v=33'
 import {SKIN} from '../finish.js?v=27'
 import {surfaceMesh,buildSurface} from '../surface-mesh.js?v=27'
 import {streetPeople} from './staging.js?v=41'
-import {jaw} from '../sound.js?v=32'
+import {rigFace,expression} from '../hero-mouth.js?v=53'
+import {speechFor} from '../sound.js?v=32'
 
 function rig(read){
  const [n]=read(Uint32Array,1),drivers=read(Uint32Array,11)
@@ -21,7 +22,7 @@ function rig(read){
   if(b.parent>=0)b.rest.premultiply(bones[b.parent].rest)
   b.inverse=b.rest.clone().invert()
  }
- return {bones,angles:Array.from(drivers,i=>bones[i].turn)}
+ return {bones,head:drivers[4],angles:Array.from(drivers,i=>bones[i].turn)}
 }
 const q=new Quaternion(),offset=new Vector3()
 function pose({bones,angles},time,i,rise,speech){
@@ -54,27 +55,21 @@ function pose({bones,angles},time,i,rise,speech){
  }
 }
 
-async function civilian({name,line,mouthY,mouthZ,x,z,yaw}){
+async function civilian({name,x,z,yaw}){
  const data=await surfaceMesh('hospital/'+name,rig,41)
- const {count,rest,skin,clip}=data,root=group()
+ const root=group(),face=rigFace(root,data,name)
+ const {count,rest,skin,clip}=data
  const {vertices,draws,update}=buildSurface(root,data,tex(art[name]),[128|SKIN|32768])
  const shade=flat(root,0,.002,0,1.1,.72,glow,0x01050c,8|16)
  shade.noReflect=true
  root.position.set(x,.014,z);root.rotation.y=yaw
  const matrices=clip.bones.map(b=>b.matrix.elements)
- // The meshes have no facial joints. Weight the chin in bind space so
- // the small audio-driven movement follows the head in every pose.
- const chin=new Float32Array(count)
- for(let i=0;i<count;i++){
-  const x=rest[i*4]/16000,y=rest[i*4+1]/16000,z=rest[i*4+2]/16000
-  chin[i]=smooth((mouthY+.006-y)/.02)*smooth((y-mouthY+.075)/.04)*
-   smooth((z-mouthZ+.045)/.032)*smooth((.061-Math.abs(x))/.037)
- }
  function animate(time,i,{rise,pulse}){
-  const speech=jaw(line)
+  const voice=speechFor(name),speech=voice?.open||0
+  face.pose(voice,expression(time,i+1.65,voice,1-smooth(rise/.71)))
   pose(clip,time,i,rise,speech)
   for(let j=0,h=0,k=0,s=0;j<count;j++,h+=4,k+=6,s+=8){
-   const x=rest[h]/16000,y=rest[h+1]/16000-.009*speech*chin[j],z=rest[h+2]/16000
+   const x=rest[h]/16000,y=rest[h+1]/16000,z=rest[h+2]/16000
    let X=0,Y=0,Z=0
    for(let b=0;b<4;b++){
     const w=skin[s+b+4]
@@ -86,6 +81,7 @@ async function civilian({name,line,mouthY,mouthZ,x,z,yaw}){
    }
    vertices[k]=X/255;vertices[k+1]=Y/255;vertices[k+2]=Z/255
   }
+  face.finish(vertices,matrices[clip.head])
   update()
   for(const {o} of draws)o.gain=.70+.4*pulse
  }

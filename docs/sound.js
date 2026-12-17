@@ -297,25 +297,30 @@ export function say(key,fraction=0){
  })
 }
 
-// Follow the recorded syllables, not the rendered frame rate.
-export function jaw(...names){
- if(!line?.source||!names.includes(line.key))return 0
- const samples=line.buffer.getChannelData(0)
- const start=Math.floor((line.offset+ac.currentTime-line.at)*line.buffer.sampleRate)
- let sum=0
- for(let i=start;i<Math.min(samples.length,start+2500);i+=8)sum+=samples[i]*samples[i]
- return Math.min(1,Math.sqrt(sum/8))
+// Only on-camera speakers. The disembodied reply, borrowed voice,
+// station announcements and incoming radio calls have no visible source.
+const speakers={
+ hero:['close','strange','light','knuckles','callBack','heardBell','lostMother','whoNow',
+  'heroReply','uenoNow','seekAbbot','uWhich','uMine','uFind','uPulse','uName','uReply',
+  'hAsk','hKnock','hSee','hKing','hGrab','hShow','hFirst'],
+ master:['caller','trainMother','oldBell','masterWhisper'],
+ yuta:['reply','sister'],
+ satsuki:['protect','brother','me','departed'],
+ oda:['rescue','rest','check','follow','hide','keepup','breather','surrounded','overrun',
+  'airlift','odaAsk','odaRadio','odaWhere','odaWho','divert','uPilot','uCall',
+  'hPick','hHide','hDown','hPush','hLock','hTruth','hClear','hRain'],
+ abbot:['uKnock','uVoice','uScar','uGate','uWord','uBind','uSound','uPalm','uReturn'],
+ student:['hHome'],commuter:['hSaved'],staff:['hTogether']
 }
-
-// Only the hero's own on-camera cues. The answering radio uses his
-// voice too, but it must leave the person listening perfectly still.
-const heroCues=new Set(['heroReply','uenoNow','seekAbbot','uWhich','uMine',
- 'uFind','uPulse','uName','uReply','hAsk','hKnock','hShow','hFirst'])
+export const speakerFor=key=>Object.keys(speakers).find(role=>speakers[role].includes(key))
 const lips={open:0,round:0}
-export function heroSpeech(){
- if(!line?.source||!heroCues.has(line.key)||paused||hidden()||!running())return null
+export function speechFor(role){
+ if(!line?.source||!speakers[role]?.includes(line.key)||paused||hidden()||!running())return null
  const {buffer,offset,at}=line
  const t=offset+ac.currentTime-at
+ return articulation(buffer,t,lips)
+}
+export function articulation(buffer,t,lips={}){
  if(t<0||t>=buffer.duration)return null
  // A short symmetric window follows the voice 20 ms ahead of playback.
  // Weight voiced energy over sibilants. Estimate lip rounding from the
@@ -337,3 +342,6 @@ export function heroSpeech(){
  lips.round=Math.max(-1,Math.min(1,4.6*(bass/vowel-.687)))
  return lips
 }
+
+export const heroSpeech=()=>speechFor('hero')
+export const jaw=(...keys)=>line&&keys.includes(line.key)?speechFor(speakerFor(line.key))?.open||0:0

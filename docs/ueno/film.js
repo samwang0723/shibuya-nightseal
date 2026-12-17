@@ -126,7 +126,7 @@ export function film(key,t,time,q){
  const pan=.017*sin(time*1.7)
  const closeMonk=(a,z,at,look=0,side=.36)=>{
   focus=1.24
-  const face=monk(a,at,0,z,look,key)
+  const face=monk(a,at,0,z,look,key,1,time)
   const lens=1.43+.134*u
   shot(side+pan,1.631+pan,z+1.17,face.x+.084,face.y-.054,face.z,lens)
  }
@@ -146,7 +146,7 @@ export function film(key,t,time,q){
  case 'walk':{
   const k=smooth(t/4.71)
   visitShrine(-3.54*(1-k),9.24-4.65*k,PI-atan2(3.54,4.65),t,{distance:hypot(3.54,4.65)*k},0,heroMetres)
-  approachMonk(t,key)
+  approachMonk(t,key,time)
   shot(-4.37+1.1*k,1.22+pan,13.6-k*3.87,-.52+.22*k,3.83-1.92*k,1.07,1.09)
   break
  }
@@ -155,24 +155,24 @@ export function film(key,t,time,q){
   if((knock&&t<2.42)||(scar&&t<2.61)){
    focus=2.49
    visitShrine(0,4.59,PI,time)
-   monk(knock?2:1,knock?t*.73:.5+.14*t,0,2.52,0,key)
+   monk(knock?2:1,knock?t*.73:.5+.14*t,0,2.52,0,key,1,time)
    shot(.632+pan,1.62,5.1,-.038,1.46,2.59,1.67)
   }else closeMonk(knock||key==='uVoice'?2:1,2.52,knock?t*.81:key==='uVoice'?5.6+t*.87:.1+u*1.04)
   break
  }
  case 'uWhich':case 'uMine':case 'uFind':reverse(4.59,key==='uWhich'?.04+.24*(1-u):.024);break
  case 'gate':
-  monk(3,Math.min(7.2,t*2.36),-1.71*smooth((t-1.2)/2),2.25,0,key)
+  monk(3,Math.min(7.2,t*2.36),-1.71*smooth((t-1.2)/2),2.25,0,key,1,time)
   shot(-1.41+smooth(t/4)*1.41,1.54+pan,6.22-smooth(t/4.8)*6,0,2.12,0,1.17)
   break
  case 'uWord':
-  monk(1,.16+u,1.19,2.65,-.57,key)
+  monk(1,.16+u,1.19,2.65,-.57,key,1,time)
   shot(-1.55+u*.63,1.58+pan,6.43-u*.89,.58,1.16,2,1.54)
   break
  case 'uBind':case 'uPalm':case 'uSound':
   if(t<3.33)closeMonk(key==='uSound'?2:1,3.28,key==='uSound'?t*1.02:.15+u*1.21)
   else{
-   monk(1,.14+u,1.21,2.52,-.6,key)
+   monk(1,.14+u,1.21,2.52,-.6,key,1,time)
    shot(.73+.13*u,1.39,5.05,-.1,1.31,1.86,1.52+.15*u)
   }
   break
@@ -180,7 +180,7 @@ export function film(key,t,time,q){
  case 'uReturn':closeMonk(1,3.28,.11+u*1.06);break
  case 'bow':
   visitShrine(0,4.99,PI,time,false,.32*sin(t*.71))
-  monk(1,t*1.34,0,3.28,0,key)
+  monk(1,t*1.34,0,3.28,0,key,1,time)
   shot(3.84,1.33,5.76,0,1.17,4,1.61)
   break
  case 'uCall':case 'uReply':

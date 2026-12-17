@@ -4,8 +4,8 @@ import {Matrix4,Quaternion,Euler,Vector3} from './lib/three.core.min.js'
 import {main,group,flat,glow,art,tex,smooth,PI} from './engine.js?v=27'
 import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
 import {SKIN,CLOTH} from './finish.js?v=27'
-import {heroSpeech} from './sound.js?v=32'
-import {heroMouth} from './hero-mouth.js?v=48'
+import {speechFor} from './sound.js?v=32'
+import {rigFace,expression} from './hero-mouth.js?v=53'
 const {sin,cos,min,max}=Math
 const data=await surfaceMesh('hero',read=>{
  const [n,frames]=read(Uint32Array,2)
@@ -18,7 +18,7 @@ const data=await surfaceMesh('hero',read=>{
 const {n,frames,head,parents,inv,motion,digits,markers}=data.clip
 const root=group(),actor=group(root),shade=flat(root,0,.019,0,1.12,1.03,glow,0x02050a,8)
 shade.noReflect=true
-const wideMouth=heroMouth(actor,data)
+const wideMouth=rigFace(actor,data,'hero')
 const {vertices,draws,update}=buildSurface(actor,data,tex(art.hero),[128|CLOTH,128|SKIN|32768])
 for(const {o} of draws){
  o.radius=2.15
@@ -29,10 +29,10 @@ for(const {o} of draws){
 // Use the supplied high-detail bust only across a camera cut. Its shoulders
 // stay with the chest, while the neck blends to the same head pivot.
 const close=group(actor),scan=await surfaceMesh('ronin',false,47)
-const portraitMouth=heroMouth(close,scan)
+const portraitMouth=rigFace(close,scan,'ronin')
 const bust=buildSurface(close,scan,tex(art.ronin),[128|SKIN|32768|524288])
 for(const {o} of bust.draws){o.gain=.784;o.radius=2.15}
-const neckWeight=new Float32Array(scan.count),lidTravel=new Float32Array(scan.count)
+const neckWeight=new Float32Array(scan.count)
 for(let i=0;i<scan.count;i++){
  const x=scan.rest[i*3],y=scan.rest[i*3+1],z=scan.rest[i*3+2]
  // Settle the A-pose sleeves inside the width of the cabin seat.
@@ -41,12 +41,6 @@ for(let i=0;i<scan.count;i++){
  scan.rest[i*3+2]+=.053*sleeve
  const jaw=smooth((z-.022)/.039)
  neckWeight[i]=smooth((y-1.448+.032*jaw)/.068)
- if(z<.057)continue
- const side=x<-.005?-1:1,dx=side*(x+.005)-.0292
- const dy=y-1.5939-.046*dx
- // The upper lid covers most of the iris. Keep the brow and cheek fixed.
- const mask=smooth((.0155-Math.abs(dx))/.005)*smooth((.0068-dy)/.0035)*smooth((.009+dy)/.004)
- lidTravel[i]=mask*(dy+.00176)*.98
 }
 // A small corneal highlight tied to the iris, including across UV seams.
 for(const {o,map} of bust.draws)for(let i=0;i<map.length;i+=3){
@@ -57,14 +51,14 @@ for(const {o,map} of bust.draws)for(let i=0;i<map.length;i+=3){
  const glint=Math.exp(-((dx+.00155)**2+(dy-.0011)**2)/.00000069)
  o.vertices[i*2+5]=1-.27*pupil+1.94*glint
 }
-function portraitPose(seconds,blink,seated){
+function portraitPose(seconds,seated){
  const chest=bones[3].deform.elements,neck=bones[head].deform.elements
  const v=bust.vertices,r=scan.rest
  const turn=seated?.054*sin(seconds*1.51):0
  const ct=cos(turn),st=sin(turn)
  for(let i=0,k=0,j=0;i<scan.count;i++,k+=6,j+=3){
   const w=neckWeight[i],b=(1-w)*.01,h=w*.01
-  const x=r[j],y=r[j+1]-blink*lidTravel[i],z=r[j+2]
+  const x=r[j],y=r[j+1],z=r[j+2]
   const u=(x+.008)*ct+(z+.024)*st-.008,d=(z+.024)*ct-(x+.008)*st-.024
   for(let a=0;a<3;a++){
    v[k+a]=b*(chest[a]*x+chest[a+4]*y+chest[a+8]*z+chest[a+12])
@@ -149,16 +143,15 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
  }
  const clock=closeTime??visit?.t??time
  if(visit&&visit.walkFrame==null)stand(visit)
- const speech=heroSpeech()
- wideMouth.pose(detail?null:speech,shaped)
- portraitMouth.pose(detail?speech:null)
+ const speech=speechFor('hero'),eyes=expression(clock,.37,speech)
+ wideMouth.pose(detail?null:speech,eyes,shaped)
+ if(detail)portraitMouth.pose(speech,eyes)
  if(!detail)gesture(clock,phase,pose,visit)
  let lowest=Infinity
  if(pose&&pose.blend){
   if(pose.blend<1)for(const bone of bones)bone.original.copy(bone.deform)
   climb(pose)
  }
- const blink=Math.exp(-(((clock%3.85-(visit?2.43:pose?1.78:1.03))/.073)**2))
  // Sample only the sole for vertical correction during a portrait.
  const count=detail?(pose?0:feet.length):data.count
  if(!count)lowest=.009
@@ -175,14 +168,10 @@ export function opening(show,time,player,pose=null,visit=null,closeTime=null){
    Z+=w*(m[2]*x+m[6]*y+m[10]*z+m[14])
    total+=w
   }
-  const delta=y-markers[1]
-  if(blink>.001&&z>.056&&Math.abs(delta)<.012){
-   Y-=100*total*blink*delta*.87*smooth((.019-Math.abs(x-markers[x>0?3:0]))/.008)*smooth((.012-Math.abs(delta))/.005)
-  }
   vertices[k]=X/(total*100);vertices[k+1]=Y/(total*100);vertices[k+2]=Z/(total*100)
   lowest=min(lowest,vertices[k+1])
  }
- if(detail)portraitPose(clock,blink,!!pose)
+ if(detail)portraitPose(clock,!!pose)
  else {wideMouth.finish(vertices,bones[head].deform.elements);update()}
  actor.position.y=(.009-lowest)*(1-(pose?.blend??0))
  if(visit)return

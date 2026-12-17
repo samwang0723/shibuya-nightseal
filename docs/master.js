@@ -1,4 +1,5 @@
-import {jaw} from './sound.js?v=32'
+import {bindFace,prepareFace,expression} from './hero-mouth.js?v=53'
+import {speechFor} from './sound.js?v=32'
 import {group,tex,art,flat,glow,light,PI,smooth,Vector3,indexedVariant,cam} from './engine.js?v=27'
 import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
 import {CLOTH} from './finish.js?v=27'
@@ -8,15 +9,37 @@ export const arena=avenuePoint(roppongiEnd),range=4.25
 const model=await surfaceMesh('master',read=>{
  const [n,...lengths]=read(Uint32Array,5)
  return {n,actions:lengths.map(length=>({length,frames:read(Float32Array,length*n*12)}))}
-},21)
-const {rest,skin,count,clip:{n,actions}}=model
+},53)
+
 const {sin,cos}=Math
+const faceData=prepareFace(model,'master')
+// Preserve a dark limbal ring and a small catchlight on each cornea.
+// Compute it on the welded scan, before the animated UV batches diverge.
+function eyeLight(draws,rest){
+ const points=[]
+ for(const {o,map} of draws)for(let k=0;k<map.length;k+=3){
+  const i=4*map[k],x=rest[i]/16,y=rest[i+1]/16-1761
+  const dx=x-Math.sign(x)*33
+  if(rest[i+2]<1280||Math.abs(dx)>8||Math.abs(y)>5)continue
+  const r=Math.hypot(dx,y)
+  const iris=Math.exp(-((r-4)**2)/3),pupil=Math.exp(-r*r/8)
+  const light=Math.exp(-((dx-1.5)**2+(y-1.1)**2)/1.18)
+  points.push([o.vertices,2*k+5,light*3.35-.24*iris-.38*pupil])
+ }
+ return blink=>{
+  for(const [v,k,light] of points)v[k]=1+(1-blink)*light
+ }
+}
 // Evaluate the supplied skin once, even when the two phantom copies are visible.
 export function masterActor(parent){
  const root=group(parent,arena.x+range,0,arena.z)
  root.rotation.y=-PI/2
  const body=group(root)
- const {vertices,draws,update}=buildSurface(body,model,tex(art.master),[CLOTH])
+ const faceRig=bindFace(body,faceData)
+ const {rest,skin,count,clip:{n,actions}}=model
+ const skull=new Float32Array(16)
+ const {vertices,draws,update}=buildSurface(body,model,tex(art.master),[128|CLOTH|32768|524288])
+ const reflect=eyeLight(draws,rest)
  const shadow=flat(root,0,.018,0,1.41,1.1,glow,0x010309,8)
  const copies=[-1,1].map(sign=>{
   const ghost=group(root)
@@ -31,7 +54,7 @@ export function masterActor(parent){
  const aura=light(root,0,1.06,-.21,3.1,3.3,0xce2014,.5)
  const feet=flat(root,0,.03,0,3.5,3.5,glow,0xf74513,4)
  const pose=new Float32Array(n*12)
- function frame(action,t,mouth=0){
+ function frame(action,t){
   const {length,frames}=actions[action]
   const u=Math.max(0,Math.min(length-1,t*30)),a=Math.min(length-2,Math.floor(u))
   const start=a*pose.length
@@ -51,10 +74,13 @@ export function masterActor(parent){
     Z+=w*(x*pose[m+8]+y*pose[m+9]+z*pose[m+10]+pose[m+11])
     sum+=w
    }
-   vertices[i*6]=X/sum;vertices[i*6+1]=Y/sum-mouth*.009*smooth((z-.058)/.04)*smooth((1.695-y)/.019)*smooth((y-1.622)/.035);vertices[i*6+2]=Z/sum
+   vertices[i*6]=X/sum;vertices[i*6+1]=Y/sum;vertices[i*6+2]=Z/sum
    sole=Math.min(sole,Y/sum)
   }
   for(let i=0;i<count;i++)vertices[i*6+1]+=.017-sole
+  // Joint 5 is the skull. Convert its row-major 3x4 axes for the lining.
+  for(let i=0;i<3;i++)skull[8+i]=pose[62+4*i]
+  faceRig.finish(vertices,skull)
   update()
  }
  return (path,mode,t,clock)=>{
@@ -69,8 +95,12 @@ export function masterActor(parent){
   const d=walk?3.72*(1-smooth(t/2.83)):0
   root.position.x=arena.x+range+d+.46*recoil
   for(const {o} of draws)o.gain=mode==='summon'?.85:1
+  const voice=mode==='summon'&&!fall?speechFor('master'):null
+  const eyes=expression(mode==='summon'?t:b.time,1.16,voice,fall?smooth(b.fall/.35):0)
+  faceRig.pose(voice,eyes)
+  reflect(eyes.blink)
   if(fall)frame(3,b.fall)
-  else if(mode==='summon')frame(0,walk?t%(31/30):.765+.037*sin(t*2),jaw('caller','trainMother','oldBell','masterWhisper'))
+  else if(mode==='summon')frame(0,walk?t%(31/30):.765+.037*sin(t*2))
   else if(attack)frame(1,Math.min(t*1.85,95/30))
   else if(recoil)frame(2,.39*recoil)
   else frame(1,.23+.079*sin(2.5*b.time))

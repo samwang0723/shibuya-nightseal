@@ -1,3 +1,4 @@
+import {rigFace} from './hero-mouth.js?v=53'
 // Bind poses and reduced weights are extracted from the rigged GLBs.
 // Face UV boundaries and material boundaries share the same skin transform.
 import {Matrix4} from './lib/three.core.min.js'
@@ -15,6 +16,7 @@ export function wrist(elbow,hand,side,officer){
  return (t,power=0)=>fingers(Math.min(1,Math.max(0,t)),power)
 }
 export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=false){
+ const features=officer?null:rigFace(hip,data,passenger?'yuta':'satsuki')
  const {count,bind,rest,skin}=data
  const coat=128|(officer?SKIN|32768:CLOTH),face=passenger?128|SKIN:128|SKIN|(officer?32768:65536)
  const {vertices,draws,update}=buildSurface(hip,data,albedo,[coat,face,officer?coat:128|SKIN,coat])
@@ -43,8 +45,12 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
  }))
  const matrices=transforms.map(t=>t.pose.elements)
  let speech=0,concern=0,blink=0
- function perform(jaw,brow,lids){
+ function perform(jaw,brow,lids,voice,eyes){
   speech=jaw;concern=brow;blink=lids
+  if(features){
+   features.pose(voice,eyes)
+   blink=eyes.blink
+  }
  }
  function suit(hair=0,tail=0,power=0,motion=null,rest=data.rest){
   if(faceMesh)faceMesh.possession=power*(1-blink)
@@ -59,7 +65,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
   if(!motion?.full)for(let i=0,k=0,h=0,b=0;i<count;i++,k+=6,h+=7,b+=8){
    let x=rest[h]/30000,y=rest[h+1]/30000,z=rest[h+2]/30000
    const jaw=rest[h+3]*speech/30000
-   y+=(rest[h+4]*blink+rest[h+5]*concern)/30000-jaw
+   y+=(rest[h+5]*concern)/30000-jaw
    z-=jaw*.27
    const flex=rest[h+6]/30000
    if(passenger)z+=flex*hair
@@ -78,6 +84,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
    vertices[k]=px/total;vertices[k+1]=py/total;vertices[k+2]=pz/total
   }
   motion?.apply(vertices,transforms)
+  features?.finish(vertices,matrices[2])
   update()
   finish?.(matrices[2])
  }

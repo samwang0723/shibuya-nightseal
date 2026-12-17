@@ -1,7 +1,8 @@
 import {Vector3,Quaternion,Euler,Matrix4} from './lib/three.core.min.js'
 import {platformClose,streetClose,uniform} from './oda-portrait.js?v=40'
 import {cabin,departure} from './sequence.js?v=31'
-import {jaw} from './sound.js?v=32'
+import {expression} from './face-geometry.js?v=53'
+import {speechFor} from './sound.js?v=32'
 // Oda — one continuous surface, fitted to the original performance.
 // The platform signs continue to use the station artwork.
 import {ascend} from './oda-ascent.js?v=43'
@@ -14,7 +15,7 @@ import {group,xy,flat,glow,tex,art,box,rod,light,PI,lerp,smooth} from './engine.
 import {partnerFrame,shots,release,gait,bendLeg,ground} from './avenue-path.js?v=31'
 import {PAINT} from './finish.js?v=27'
 import {buildSurface,surfaceMesh} from './surface-mesh.js?v=27'
-const {sin,cos,abs,max,exp}=Math
+const {sin,cos,abs,max}=Math
 export const atlas=tex(art.oda),lacquer=tex(art.lacquer)
 const albedo=tex(art.officer)
 const data=uniformBody(await surfaceMesh('officer',true))
@@ -92,15 +93,14 @@ export function officer(parent){
  const actor=rig(data,albedo,hip,chest,head,limbs,true)
  const clip=locomotion(data,hip,limbs)
  const portrait=uniform(chest,head,limbs[1],actor,data,clip)
- let speech=0,lids=0,concern=0
- function perform(jaw,brow,blink){
-  speech=jaw;concern=brow;lids=blink
-  actor.perform(jaw,brow,blink)
- }
+ let concern=0,clock=0
  function dress(close=false){
+  const voice=speechFor('oda'),eye=expression(clock,3.04,voice)
+  eye.lift+=concern*.36
+  actor.perform(0,concern,0)
   if(!close||receiver.visible)actor.suit(0,0,0,clip,pair.root.visible?fitted:data.rest)
   for(const {arm,side} of limbs)arm.visible=!close||(side>0&&receiver.visible)
-  portrait(close,receiver.visible,speech,lids,concern)
+  portrait(close,receiver.visible,voice,eye)
  }
  const receiver=group(limbs[1].hand,-.004,-.098,-.027)
  box(receiver,0,0,0,.086,.176,.014,0x54606a)
@@ -201,11 +201,10 @@ export function officer(parent){
    pair.show(prop.visible)
    pair.pose(raise,kick,breath,false,smooth(raise/.31))
   }
-  const talking=jaw('hide','follow','breather','surrounded','overrun','keepup')
-  perform(.06+.63*talking+tired*.12,.44+.51*tired+.27*raise,
-    max(0,1-abs((time%3.73)-1.24)*12),.35*sin(2*time)-.36*raise)
+  concern=.44+.51*tired+.27*raise
  }
  return (t,time,resting,path=null,visible=true)=>{
+  clock=time
   body.visible=visible
   if(!visible)return
   receiver.visible=false
@@ -240,7 +239,7 @@ export function officer(parent){
     pair.show(true)
     pair.pose(1,assist,breath,true)
    }
-   perform(.67*jaw('hDown','hPush','hLock'),.54,exp(-(((time%3.45-2)/.08)**2)))
+   concern=.54
    dress();return body.position
   }
   if(path){
@@ -267,7 +266,7 @@ export function officer(parent){
     chest.rotation.set(lean+sit*(.139+breath*2),-.31*twist+.25*look,.052*duck*sin(7*s))
     head.rotation.set(-.46*lean+breath+.28*smooth((t-cabin-7.7)/.51)*(1-answer),
       -.38*twist+sit*(.12+.51*look+.072*sin(t*2)),0)
-    perform(.72*jaw('odaAsk','odaRadio','odaWhere','odaWho','divert','uPilot','uCall','hPick','hHide','hTruth','hClear','hRain'),.62,exp(-(((t-cabin-2.86)/.074)**2)))
+    concern=.62
     for(const leg of limbs){
      const {side}=leg,foot=feet[+(side>0)]
      const sole=.115+.112*sin(foot.toe)
@@ -326,9 +325,7 @@ export function officer(parent){
    hand.rotation.set(-.068+(forward?.34:.01)*reach,(.96-.48*reach)*side,side*.042)
    fingers(.342+.091*pulse-.152*reach)
   }
-  const talk=[[21.36,25.47],[27,30.26],[32.65,35.14]].reduce((v,[a,b])=>v+smooth((t-a)/.2)*smooth((b-t)/.19),0)
-  const blink=max(...[22.6,27.5,30.52,32.2,34.2].map(x=>exp(-(((t-x)/.064)**2))))
-  perform(talk*(.38+.241*sin(time*18)+.163*sin(time*32)),.5+.36*turn+.12*pulse,blink,.71*reach+.18*sin(time*1.86))
+  concern=.5+.36*turn+.12*pulse
   dress(platformClose(t))
   return body.position
  }

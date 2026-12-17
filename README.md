@@ -22,6 +22,12 @@
 
 疫苗落在街口，三名市民先後清醒。[女學生](docs/film/C6-hHome-1.jpg)聽見了聲音，[繫紅領帶的男子](docs/film/C6-hSaved-1.jpg)和[穿灰西裝的女子](docs/film/C6-hTogether-1.jpg)跟著喊出「終於得救了」。[三人同框](docs/film/C6-hTogether-2.7.jpg)
 
+## 臉部動畫
+
+男主、小田、紗月、優太、無道、覺光及三位獲救市民依目前播放的語音做嘴型。以 Web Audio 的播放位置和錄音頻帶能量估計開口、圓唇和展唇。廣播、來電、冒用男主聲音的無線電及無道的「借聲」保留原本的敘事安排。第二章的優太在敲指後睜眼。
+
+無道沿用 Grey Sentinel 內嵌的 4096 × 4096 原始彩圖與法線圖。執行 `python3 tools/master.py <GLB>` 後再執行 `python3 tools/master-detail.py <GLB>`，以同一原檔重建 58,551 個焊接頂點、117,110 個三角形與 52 關節權重。遊戲在載入時才分離上下唇。以 `node --test tools/faces.test.mjs` 檢查台詞、控制點、索引範圍與表情復位。
+
 ## 原聲帶與配音
 
 [六章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=33)　[角色配音試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=51#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=52)
