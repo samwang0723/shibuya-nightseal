@@ -50,7 +50,7 @@ function lining(parent,{rows,links,rest,stride,unit,half,centre}){
 // The closed-eye scan has no sclera or iris. A curved strip between the
 // real eyelid edges stays in place in both the floor and bench poses.
 function eyeball(parent,{rest,stride,unit},{rows,links,x}){
- const n=11,idx=[]
+ const n=17,idx=[]
  for(const [a,b] of links)for(let j=0;j<n-1;j++){
   const i=n*a+j,k=n*b+j
   idx.push(i,k,i+1,k,k+1,i+1)
@@ -66,13 +66,13 @@ function eyeball(parent,{rest,stride,unit},{rows,links,x}){
    const {top,bottom}=rows[i]
    const dx=local[i]-gaze*1.85
    for(let j=0;j<n;j++){
-    const t=j/(n-1),k=6*(i*n+j),dy=(t-.44)*6.25*(1-blink)
+    const t=j/(n-1),k=6*(i*n+j),dy=(t-.44)*7.8*(1-blink)
     const r=Math.hypot(dx,dy)
-    const bulge=.00094*4*t*(1-t)*max(0,1-(local[i]/14)**2)
+    const bulge=.00094*4*t*(1-t)*max(0,1-(local[i]/15)**2)
     for(let d=0;d<3;d++)p[k+d]=(1-t)*v[6*top+d]+t*v[6*bottom+d]+m[8+d]*bulge
-    const light=.12+.88*Math.sin(Math.PI*t)**.48
-    p[k+5]=light*(.055+.14*smooth((r-2.2)/1.6)+.46*smooth((r-5.1)/1.2)+
-      .64*bell((dx-1.4)/1.15)*bell((dy+1.24)/.64))
+    const light=.15+.85*Math.sin(Math.PI*t)**.43
+    p[k+5]=light*(.044+.16*smooth((r-2.25)/1.35)*smooth((5.7-r)/1.25)+.63*smooth((r-5.1)/1.1)+
+      .86*bell((dx-1.5)/.88)*bell((dy+1.47)/.73)+.35*bell((dx+2.7)/.62)*bell((dy-1)/.52))
    }
   }
  }

@@ -309,6 +309,20 @@ void main(){
   float r=length(eyePoint);
   float pupil=(1.-smoothstep(18.,30.,r))*smoothstep(4.,17.,r);
   c+=vTint.a*(vec3(.38,.039,.018)*pupil + vec3(.099,.008,.006)*exp(-r*r/1800.));
+  // Wet highlights stay on Satsuki's cornea, tear and lower lip through
+  // both the red-eye transition and the seated, unpossessed exchange.
+  vec3 n=surfaceNormal*inversesqrt(max(1e-7,dot(surfaceNormal,surfaceNormal)));
+  vec3 viewDir=normalize(vec3(-eye.xy,eye.z));
+  vec2 lean=clamp(n.xy+viewDir.xy,vec2(-1.),vec2(1.));
+  vec2 glint=(eyePoint-vec2(5.,-8.)+lean*8.)/vec2(3.1,2.3);
+  float eyeLight=exp(-dot(glint,glint));
+  vec2 drop=(pixel-vec2(832.,715.))/vec2(10.,14.);
+  float bead=1.-smoothstep(.71,1.13,length(drop));
+  vec2 flash=(drop-vec2(-.22,.31)+lean*.55)*3.2;
+  float wet=bead*(.13+.63*exp(-dot(flash,flash)));
+  vec2 lip=(pixel-vec2(633.,887.))/vec2(102.,22.);
+  float shine=exp(-dot(lip,lip))*pow(max(0.,dot(n,normalize(viewDir+vec3(.2,.64,.73)))),37.);
+  c+=vec3(.72,.85,1.)*(eyeLight*.72+wet*.65)+vec3(.16,.12,.13)*shine;
   color=vec4(c,1.);
  }else color=vec4(c,sampleColor.a*vTint.a);
  if((flags&16777216)!=0){

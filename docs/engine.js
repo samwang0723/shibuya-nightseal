@@ -47,9 +47,9 @@ const entries=new Map()
 let received=0
 const progress=document.getElementById('loadProgress')
 const districtArt=new Set(['roppongi','master','bluebird','aerial','airliner','neon','cement','bars','marche','karaoke','hakata'])
-import {uenoArt,hospitalArt} from './materials.js?v=33'
+import {uenoArt,hospitalArt,faceArt} from './materials.js?v=33'
 const inUeno=new URLSearchParams(location.search).get('chapter')==='5'
-const artNames=hospital?hospitalArt:inUeno?uenoArt:['store','distance','mudra','thunder','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','oda','keyaki','grove','paving','showcase','lock','hero','ronin','rainbound','oda-prop','lacquer','officer','sedan','hall',...districtArt]
+const artNames=hospital?hospitalArt:inUeno?uenoArt:['store','distance','mudra','thunder','infected-suited','infected-female','infected-overalls','train','spells','aisle','arcade','depot','surfaces','evacuees','car','claw','sky','vinyl','satsuki','cast','passenger','yuta-face','oda','keyaki','grove','paving','showcase','lock','hero','ronin','rainbound','oda-prop','lacquer','officer','sedan','hall',...districtArt]
 // Keep simultaneous image decode jobs bounded even when the cache is hot.
 const pendingArt=artNames.values()
 // Explicitly closable source images keep the hospital's mobile footprint
@@ -67,7 +67,7 @@ export async function loadImage(url){
 }
 async function loadArt(){
  for(const name of pendingArt){
-  art[name]=await loadImage('./art/'+name+'.webp?v='+(name==='hero'||name==='ronin'?47:23))
+  art[name]=await loadImage('./art/'+name+'.webp?v='+(faceArt[name]?54:name==='hero'||name==='ronin'?47:23))
   if(progress)progress.value=++received/artNames.length
  }
 }

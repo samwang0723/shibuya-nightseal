@@ -28,6 +28,19 @@
 
 無道沿用 Grey Sentinel 內嵌的 4096 × 4096 原始彩圖與法線圖。執行 `python3 tools/master.py <GLB>` 後再執行 `python3 tools/master-detail.py <GLB>`，以同一原檔重建 58,551 個焊接頂點、117,110 個三角形與 52 關節權重。遊戲在載入時才分離上下唇。以 `node --test tools/faces.test.mjs` 檢查台詞、控制點、索引範圍與表情復位。
 
+紗月沿用 4096 × 2732 原始臉部彩圖。睫毛跟隨眼皮的三角面，眼睛、淚珠與下唇依視角反光。兩側濕髮隨頭部和衝刺動作擺動。優太的眼球隨上下眼皮開合。覺光的眼鏡已從皮膚分離，鏡框與鏡腳跟隨頭骨。小田和三名獲救市民也在眼周、鼻翼與唇部增加了網格細節。
+
+重製這七人的模型時，從獨立的 v53 工作目錄讀取原始網格，避免重複細分。下列指令需要 Python 3、NumPy、SciPy、支援 OpenMP 的 g++ 及 ImageMagick 7。
+
+```sh
+git worktree add --detach ../nightseal-v53 f46d2e0f9099e94a6e0e0ccf324901710d5cc379
+OPENBLAS_NUM_THREADS=1 python3 tools/face-detail.py ../nightseal-v53/docs
+sh tools/bake-portraits.sh ../nightseal-v53/docs
+node --test tools/faces.test.mjs
+```
+
+優太、覺光各有一張 4096 × 4096 臉部母版。製作程式直接依毫米座標計算膚色、毛孔、眉毛與五官，並從第二章及第五章原始 4096 × 4096 身體圖集取樣，保留人物膚色及髮際和頸部的銜接。母版分別寫入 `docs/art/chapter02/yuta-face.webp` 和 `docs/art/chapter05/abbot-face.webp`，再縮成 2048 與 1024 兩種載入尺寸。行動裝置開啟 WebGL 時，列車與月台都保留紗月和優太的高清臉部材質。
+
 ## 原聲帶與配音
 
 [六章原聲帶](https://samwang0723.github.io/shibuya-nightseal/music/?v=33)　[角色配音試聽](https://samwang0723.github.io/shibuya-nightseal/ueno/credits.html?v=51#voices)　[第五章・上野東照宮](https://samwang0723.github.io/shibuya-nightseal/?chapter=5&v=52)
@@ -146,13 +159,13 @@ node tools/check-cast.mjs
 
 隔門後傳出母親的呼喚。「優太，別回話！」穿紅衣的紗月正要拉住弟弟，自己的手卻先動了起來。[黑爪](production/proof/claw4k.jpg)擦過手機光束。解開十道封印，才聽見她說出那個聲音的主人三年前就死了。[優太](production/proof/yuta4k.jpg)沒有出聲。他用[兩下敲擊](production/proof/tap4k.jpg)回答。表參道的月台上，小田接到兩名生還者。
 
-[紗月的表情](production/concepts/satsuki-faces.png)、[服裝](production/concepts/satsuki-coat.png)與[優太造型](production/concepts/yuta.png)是研究稿。遊戲另有兩份原生 4096 × 2732 材質，分別用於紗月的臉和業火掌形、優太的臉與衣物。紗月的臉有張口和皺眉兩組變形。手部以 MPFB 的骨架烘焙伸指、勾指、抓握三個姿勢。頭髮、腰帶和衣襬使用分步彈簧運算。可編輯的 Blender 檔、母版來源與重製指令見 [製作說明](production/02/README.md)。[人體模型選材紀錄](production/02/sourcing.md) 說明不同授權和用途。
+[紗月的表情](production/concepts/satsuki-faces.png)、[服裝](production/concepts/satsuki-coat.png)與[優太造型](production/concepts/yuta.png)是研究稿。遊戲另有原生 4096 × 2732 材質用於紗月的臉和業火掌形。優太的臉與衣物分用兩張 4096 × 4096 材質。紗月的臉有張口和皺眉兩組變形。手部以 MPFB 的骨架烘焙伸指、勾指、抓握三個姿勢。頭髮、腰帶和衣襬使用分步彈簧運算。可編輯的 Blender 檔、母版來源與重製指令見 [製作說明](production/02/README.md)。[人體模型選材紀錄](production/02/sourcing.md) 說明不同授權和用途。
 
 ## 畫質
 
 - 點右上齒輪可選自動、1080p、1440p 或 4K。16:9 橫向選 4K 時以 3840 × 2160 繪製，其他比例會保留視角，並在設定中顯示實際尺寸。手機預設自動調整，固定 4K 可能增加耗電量與掉幀。
 - 手機自動畫質的長邊上限為 1600 像素。執行 `bash tools/mobile-mips.sh` 可從既有 4096 像素母版重建手機版 2048 像素貼圖。手機優先顯示基本材質，逐張載入細節。第三章站內保留五張高畫質圖集，到第二段樓梯才切換街景，出站後才建置轉角及載入車輛。WebGL 中斷時改用低解析度軟體繪圖。
-- 桌面版先顯示故事和一般解析度素材。序章期間會載入街景和角色高畫質版本，並預取店內與車站素材。遊戲通常保留六張高畫質圖集。第二章使用 WebGL 時保留第七張給優太，遠處用縮小的貼圖。下載失敗時仍可用一般版遊玩。
+- 桌面版先顯示故事和一般解析度素材。序章期間會載入街景和角色高畫質版本，並預取店內與車站素材。軟體繪圖最多保留六張高畫質圖集。WebGL 依各幕的角色和場景載入高畫質圖集，遠處用縮小的貼圖。下載失敗時仍可用一般版遊玩。
 - 支援背景解碼的瀏覽器會在 Web Worker 分批處理貼圖。進入商店、走近樓梯及開始下樓時，依序準備車體、車廂地板及座位。其餘瀏覽器會分段處理。
 - 雨雲環繞街道。車門及車窗能直接看到月台和軌道對面的路線圖。列車開動後，月台與隧道牆會從窗外滑過。
 - 第一章舊版的 15 張圖集已重畫，最終寬度皆為 4096 像素。原畫寬度為 1254 至 2172 像素。製作時會將構圖放大、把另畫的三張臉對準模型，並用另外繪製的材質在輸出尺寸計算玻璃水滴、織紋、皮膚與石材的細節。每個人物只佔圖集的一部分。路面、燈光、雨和部分標示由程式生成。

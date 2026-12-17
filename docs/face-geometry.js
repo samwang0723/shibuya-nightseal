@@ -13,71 +13,9 @@ const marks={
  hero:[1524.1,25,0,1595,31,47,-5,4.5],
  ronin:[1527.15,21,0,1594,29.2,47,-5,4.7]
 }
-const {abs,exp,max,min,hypot}=Math
+const {abs,exp,max}=Math
 const bell=x=>exp(-x*x)
 const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
-const edge=(a,b)=>min(a,b)*65536+max(a,b)
-
-// Split long edges locally. Both triangles sharing an edge see the same
-// midpoint, even at UV islands. Never split the rest of the costume.
-function refine(data,role,mouth,eyes,front){
- const {rest,skin,parts}=data,points=Array.from(rest),weights=Array.from(skin)
- const charts=parts.map(p=>({uv:Array.from(p.map),tri:p.faces}))
- const near=role==='abbot'
- for(let pass=0;pass<(near?5:3);pass++){
-  const split=new Map()
-  function midpoint(a,b){
-   const key=edge(a,b)
-   if(split.has(key))return split.get(key)
-   const i=4*a,j=4*b
-   const x=(points[i]+points[j])/32,y=(points[i+1]+points[j+1])/32,z=(points[i+2]+points[j+2])/32
-   if(abs(x)>74||y<mouth-55||y>eyes+56||z<front-12)return -1
-   const detail=abs(y-eyes)<16&&abs(x)>9||abs(y-mouth)<15&&abs(x)<44
-   const limit=detail?(near?2.4:4.8):10
-   if(hypot(points[i]-points[j],points[i+1]-points[j+1],points[i+2]-points[j+2])<16*limit)return -1
-   const id=points.length/4
-   split.set(key,id)
-   points.push(x*16,y*16,z*16,0)
-   // Prefer the more strongly bound endpoint on the edge of the skull.
-   const source=8*(weights[8*a+4]>=weights[8*b+4]?a:b)
-   for(let k=0;k<8;k++)weights.push(weights[source+k])
-   return id
-  }
-  for(const chart of charts){
-   const {uv,tri}=chart,indices=[],cache=new Map()
-   function cut(i,j){
-    const id=midpoint(uv[i*3],uv[j*3])
-    if(id<0)return -1
-    const key=edge(i,j)
-    if(!cache.has(key)){
-     cache.set(key,uv.length/3)
-     uv.push(id,(uv[i*3+1]+uv[j*3+1])/2,(uv[i*3+2]+uv[j*3+2])/2)
-    }
-    return cache.get(key)
-   }
-   for(let i=0;i<tri.length;i+=3){
-    let a=tri[i],b=tri[i+1],c=tri[i+2],p=cut(a,b),q=cut(b,c),r=cut(c,a)
-    if(p<0&&q<0&&r<0){indices.push(a,b,c);continue}
-    if(p>=0&&q>=0&&r>=0){indices.push(a,p,r,p,b,q,r,q,c,p,q,r);continue}
-    // Rotate a partially split triangle to put the uncut edge last.
-    while(p<0||r>=0){[a,b,c]=[b,c,a];[p,q,r]=[q,r,p]}
-    indices.push(a,p,c)
-    if(q<0)indices.push(p,b,c)
-    else indices.push(p,b,q,p,q,c)
-   }
-   chart.tri=indices
-  }
-  if(!split.size)break
- }
- data.count=points.length/4
- data.skin=new Uint8Array(weights)
- data.rest=new Float32Array(points)
- for(const [i,{uv,tri}] of charts.entries()){
-  if(data.count>=65536||uv.length/3>=65536)throw Error('Face exceeds the 16-bit mesh limit')
-  Object.assign(parts[i],{map:new Uint16Array(uv),faces:new Uint16Array(tri),n:uv.length/3})
- }
-
-}
 
 function cutSeam(data,stride,unit,half,line,centre,front){
  const {rest,count,skin}=data
@@ -179,16 +117,15 @@ export function expression(t,seed,voice,closed=0){
 export function prepareFace(data,role){
  const [mouth,half,lift,eyes,span,front,cx,aperture]=marks[role]
  const stride=data.bind?7:data.skin?4:3,unit=stride===7?30000:stride===4?16000:1
- if(stride===4&&role!=='hero'&&role!=='master')refine(data,role,mouth,eyes,front)
  const line=a=>(mouth+lift*(1000*a/half)**2+
   (role==='hero'||role==='ronin'||role==='master' ? .65*bell((a*1000-8)/4):0))*.001
  const seam=cutSeam(data,stride,unit,half/1000,line,cx/1000,front/1000)
  // The passenger was scanned unconscious. Separate both lashes so the
  // reopened eyes have an actual aperture when he responds to the taps.
- const lashLine=a=>.626+.00145*(a/.014)**2
+ const lashLine=a=>.626+.00215*(a/.015)**2
  const sockets=role==='yuta'?[-1,1].map(sign=>{
   const x=sign*.033
-  return {...cutSeam(data,stride,unit,.014,lashLine,x,.061),x}
+  return {...cutSeam(data,stride,unit,.015,lashLine,x,.061),x}
  }):[]
  const r=data.rest,scale=unit/1000,muscles=[],lids=[]
  // Precompute the sparse deformation masks once. Centres are bind-space
@@ -214,11 +151,12 @@ export function prepareFace(data,role){
   const iris=role==='yuta'?0:w*ease((aperture+.5-abs(dy))/2.5)*ease((12-abs(dx))/6)
   const brow=mask*bell(dx/20)*bell((dy-15)/5)
   let travel=lid*(dy+aperture*.44)*.974
+  if(role==='satsuki')travel=lid*(dy+aperture*.58-.014*dx*dx)*.99
   if(role==='yuta'){
    const socket=sockets[+(x>0)]
    const gap=y-lashLine(abs(dx)/1000)*1000
    const upper=i>=sockets[0].count?(i-socket.count)%2===0:gap>0
-   travel=(upper?4.6:-1.65)*max(0,1-(dx/14)**2)*bell(gap/6.5)*mask
+   travel=(upper?5.75:-2.05)*max(0,1-(dx/15)**2)*bell(gap/8.4)*mask
   }
   lids.push([k,r[k],r[k+1],r[k+2],scale*travel,scale*iris,scale*brow,scale*lid])
  }

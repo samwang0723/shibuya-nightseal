@@ -213,7 +213,29 @@ test('all fifteen full-size atlases have 4096 columns and fit their texture slot
 })
 
 import {packPixels,readStrip} from './docs/texture-worker.js'
-import {stream,hospitalArt} from './docs/materials.js'
+import {stream,hospitalArt,uenoArt,faceArt} from './docs/materials.js'
+test('the dedicated portraits have full, mobile and fallback levels for their own chapters',()=>{
+ assert(uenoArt.includes('abbot-face')&&!uenoArt.includes('yuta-face'))
+ for(const [name,folder] of Object.entries(faceArt)){
+  assert(!hospitalArt.includes(name))
+  for(const [dir,size] of [[folder+'/',4096],['mobile/',2048],['',1024]]){
+   const path='docs/art/'+dir+name+'.webp',data=readFileSync(path)
+   assert.equal(data.toString('ascii',8,12),'WEBP',path)
+   const format=data.toString('ascii',12,16)
+   let w,h
+   if(format==='VP8X'){
+    w=data.readUIntLE(24,3)+1;h=data.readUIntLE(27,3)+1
+   }else if(format==='VP8L'){
+    const bits=data.readUInt32LE(21)
+    w=(bits&16383)+1;h=((bits>>>14)&16383)+1
+   }else{
+    assert.equal(format,'VP8 ',path)
+    w=data.readUInt16LE(26)&16383;h=data.readUInt16LE(28)&16383
+   }
+   assert.deepEqual([w,h],[size,size],path)
+  }
+ }
+})
 test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
  const {instance:{exports:r}}=await WebAssembly.instantiate(readFileSync('docs/city.wasm'))
  const n=4096,src=new Uint8Array(r.memory.buffer,r.stripe(),n*4)
@@ -227,7 +249,7 @@ test('worker pixels match the WASM fallback for opaque and keyed art',async()=>{
 })
 
 test('staged loading switches between street, train and avenue textures, does no work at the gates, and recovers after a restart',async t=>{
- const names=['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','ronin','rainbound','lacquer','oda-prop','hall','thunder','traffic-kei','traffic-taxi','traffic-sedan','traffic-van']
+ const names=[...new Set(['evacuees','mudra','store','infected-suited','distance','sky','infected-female','infected-overalls','claw','depot','arcade','surfaces','aisle','train','vinyl','car','satsuki','cast','passenger','oda','keyaki','officer','sedan','grove','paving','showcase','lock','hero','ronin','rainbound','lacquer','oda-prop','hall','thunder','yuta-face',...uenoArt,'traffic-kei','traffic-taxi','traffic-sedan','traffic-van'])]
  const entries=new Map(names.map((name,id)=>[name,{id}]))
  const levels=new Set(),transfers=[],urls=[]
  const original=new Map(['Worker','OffscreenCanvas','fetch'].map(name=>[name,globalThis[name]]))
@@ -270,16 +292,24 @@ test('staged loading switches between street, train and avenue textures, does no
  for(const x of [7.5,7,11.3,10.9,14.5,14,19,25,31,37]){s.area(x,true);await ready(6)}
  assert.deepEqual(transfers.slice(before),['train','vinyl','car'])
  assert.deepEqual(levels,new Set(['vinyl','mudra','train','car','surfaces','arcade']))
- s.onTrain();await ready(9)
- assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','satsuki','surfaces','lock','thunder']))
- s.arrive();await ready(9);assert(levels.has('rainbound')&&levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
+ s.onTrain();await ready(10)
+ assert.deepEqual(levels,new Set(['vinyl','mudra','cast','car','passenger','yuta-face','satsuki','surfaces','lock','thunder']))
+ assert(urls.includes('./art/chapter02/yuta-face.webp?v=54'))
+ s.arrive();await ready(10);assert(levels.has('rainbound')&&levels.has('officer')&&levels.has('oda')&&!levels.has('mudra'))
+ assert(levels.has('yuta-face')&&levels.has('cast'))
+ assert.equal(transfers.filter(name=>name==='yuta-face').length,1)
  s.avenue();await ready(15);assert(levels.has('oda-prop'));assert(levels.has('hall')&&levels.has('grove')&&levels.has('paving')&&levels.has('showcase')&&levels.has('officer')&&levels.has('sedan')&&levels.has('keyaki')&&levels.has('oda'))
+ assert(!levels.has('yuta-face'))
  s.avenue(32.75,7);await ready(15);assert(levels.has('rainbound')&&!levels.has('hall'))
  s.road(false);await ready(16);assert(levels.has('sedan')&&levels.has('mudra'))
  s.road(true);await ready(19)
  assert(!levels.has('sedan')&&names.slice(-4).every(name=>levels.has(name)))
  s.road(false);await ready(16)
  assert(levels.has('sedan')&&names.slice(-4).every(name=>!levels.has(name)))
+ s.ueno(false);await ready(uenoArt.length)
+ assert(levels.has('abbot-face')&&urls.includes('./art/chapter05/abbot-face.webp?v=54'))
+ s.ueno(true);s.ueno(true,true);await ready(uenoArt.length)
+ assert.equal(transfers.filter(name=>name==='abbot-face').length,1)
  s.area(5,true);s.area(0);await ready(10)
  assert.deepEqual(levels,new Set([...names.slice(0,8),'hero','ronin']))
 })
@@ -857,7 +887,7 @@ for (const name of ['officer','satsuki','passenger','sedan','sedan-far'])test(na
  const bytes=readFileSync('docs/'+name+'.bin')
  const n=bytes.readUInt32LE(0),parts=bytes.readUInt32LE(4)
  assert(n>(name==='sedan-far'?3500:20000)&&n<65536)
- assert.equal(parts,4)
+ assert.equal(parts,name==='passenger'?5:4)
  let offset=8
  if(!name.startsWith('sedan')){
   const matrices=new Float32Array(bytes.buffer,bytes.byteOffset+offset,15*16)
@@ -891,7 +921,7 @@ for (const name of ['officer','satsuki','passenger','sedan','sedan-far'])test(na
   triangles+=len/3
  }
  assert.equal(offset,bytes.length)
- assert.equal(triangles,{officer:90603,satsuki:120925,passenger:74860,sedan:52108,'sedan-far':9638}[name])
+ assert.equal(triangles,{officer:90603,satsuki:129017,passenger:117436,sedan:52108,'sedan-far':9638}[name])
 })
 
 test('the archived Shinobi download preserves its walking skeleton and all four source clips',()=>{
@@ -1120,15 +1150,17 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  s.fight();await ready(6);assert(levels.has('thunder'))
  s.clear();await ready(7);assert(levels.has('thunder'))
  for(const x of [5,8,11.5,15]){s.area(x,true);await ready(6)}
- s.onTrain();await ready(6)
- s.arrive();await ready(5);assert(levels.has("rainbound"))
+ s.onTrain();await ready(7)
+ assert.deepEqual(levels,new Set(['lock','car','cast','satsuki','yuta-face','mudra','thunder']))
+ s.arrive();await ready(6);assert(levels.has('cast')&&levels.has('yuta-face')&&levels.has("rainbound"))
  const before=requests.length
- s.avenue();await ready(5)
- assert.deepEqual(levels,new Set(['hall','oda','officer','passenger','satsuki']))
+ s.avenue();await ready(6)
+ assert.deepEqual(levels,new Set(['hall','oda','officer','yuta-face','cast','satsuki']))
+ assert.equal(requests.filter(url=>url==='./art/mobile/yuta-face.webp?v=54').length,1)
  assert.equal(requests.length,before+1)
  for(const x of [5.65,11.52,14.69,15,16,18.84])s.avenue(x)
  assert.equal(requests.length,before+1)
- s.avenue(18.85);await ready(5)
+ s.avenue(18.85);await ready(5);assert(!levels.has('cast')&&!levels.has('yuta-face'))
  assert(levels.has('grove')&&levels.has('paving'))
  s.avenue(17);assert(s.ready)
  s.avenue(32.75,7);await ready(5);assert(levels.has('rainbound')&&!levels.has('officer'))
@@ -1146,11 +1178,13 @@ test('mobile keeps street upgrades out of the gates and cancels uploads on GPU l
  const cabin=requests.length
  s.fourth(true,true,false,true);await ready(5)
  assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
- s.ueno(false);await ready(6);assert(levels.has('rainbound')&&levels.has('hero')&&levels.has('ronin'))
- s.ueno(true);await ready(6);assert(levels.has('ronin')&&levels.has('prajna')&&!levels.has('hero'))
- s.ueno(true,true);await ready(6);assert(levels.has('hero')&&!levels.has('prajna'))
- s.ueno(false);await ready(6);assert(levels.has('hero')&&levels.has('ronin'))
+ s.ueno(false);await ready(7);assert(levels.has('abbot-face')&&levels.has('rainbound')&&levels.has('hero')&&levels.has('ronin'))
+ s.ueno(true);await ready(7);assert(levels.has('abbot-face')&&levels.has('ronin')&&levels.has('prajna')&&!levels.has('hero'))
+ s.ueno(true,true);await ready(7);assert(levels.has('abbot-face')&&levels.has('hero')&&!levels.has('prajna'))
+ s.ueno(false);await ready(7);assert(levels.has('abbot-face')&&levels.has('hero')&&levels.has('ronin'))
+ assert.equal(requests.filter(url=>url==='./art/mobile/abbot-face.webp?v=54').length,1)
  s.hospital('air');await ready(6);assert(levels.has('rainbound')&&levels.has('ronin')&&!levels.has('hero')&&!levels.has('officer'))
+ assert(!levels.has('abbot-face'))
  assert.equal(requests.slice(cabin).filter(url=>url.includes('/ronin.webp')).length,1)
  s.hospital('roof');await ready(6);assert(levels.has('hero')&&levels.has('officer')&&!levels.has('ronin')&&!levels.has('rainbound'))
  s.hospital('stair');await ready(6);assert(!levels.has('hero')&&!levels.has('ronin'))
@@ -1969,7 +2003,7 @@ test('hospital: the three civilians have distinct full-body rigs and normalized 
    assert.equal(file[k+4]+file[k+5]+file[k+6]+file[k+7],255)
   }
   assert(Math.abs(bottom)<.002&&Math.abs(top-height)<.01)
-  assert.equal(file.readUInt32LE(start+16*count+8),3*(name==='staff'?10319:10000))
+  assert.equal(file.readUInt32LE(start+16*count+8),3*(name==='staff'?38605:38636))
  }
 })
 

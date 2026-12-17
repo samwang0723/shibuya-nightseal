@@ -1,7 +1,8 @@
 import {flights} from './avenue-path.js?v=27'
 import {packPixels,readStrip} from './texture-worker.js?v=27'
-// Six packed WASM levels. During the train ride, WebGL keeps its
-// existing ceiling material and streams Yuta into a GPU-only slot.
+// Software keeps six packed levels. WebGL can also promote dedicated
+// face maps without taking a slot from a train or shrine surface.
+export const faceArt={'yuta-face':'chapter02','abbot-face':'chapter05'}
 const street=['evacuees','mudra','store','infected-suited','distance','sky']
 const battle=['claw','mudra','store','infected-suited','cast','sky']
 const cleared=['depot','mudra','store','aisle','distance','arcade']
@@ -12,7 +13,7 @@ const platform=['vinyl','mudra','train','car','surfaces','arcade']
 // The exterior train atlas is no longer needed once inside the tunnel.
 // Keep both faces resident in car 1. On software, move the tunnel to its standard mip.
 const inTrain=['vinyl','mudra','cast','car','passenger','satsuki']
-const gpuTrain=[...inTrain.slice(0,4),'surfaces','satsuki','passenger','lock']
+const gpuTrain=[...inTrain.slice(0,4),'surfaces','satsuki','passenger','yuta-face','lock']
 // After the tenth seal the hands leave the screen. Recycle the
 // same slot for Oda before the platform comes into view.
 const landingCast=names=>names.map(name=>name==='mudra'?'oda':name)
@@ -27,7 +28,10 @@ const motorRoad=[...battleRoad.filter(name=>name!=='sedan'),'traffic-kei','traff
 const roadCPU=avenue.map(x=>x==='surfaces'?'mudra':x)
 // Keep the phone's working set tied to the visible section of the route.
 // Each packed 2048² mip chain costs at most 10.67 MiB. Fetch one at a time.
-const hall=['hall','officer','oda','passenger','satsuki']
+// Use the passenger's standard body texture on phones. Both portraits
+// stay resident through the platform cut, even with thunder in the car.
+const siblings=['cast','yuta-face','satsuki']
+const hall=['hall','officer','oda',...siblings]
 const outside=['officer','keyaki','grove','paving','showcase']
 // The opening walk and reverse angle share the same five slots. Reclaim
 // both actor levels for the first-person view after the prologue.
@@ -35,8 +39,8 @@ const streetPOV=['mudra','store','infected-suited','evacuees']
 const mobileLevels=new Map([
  [gpuStreet,['hero','ronin',...streetPOV.slice(1)]],
  [gpuBattle,['mudra','cast','infected-suited','infected-female','infected-overalls']],
- [gpuTrain,['lock','car','satsuki','passenger','mudra']],
- [gpuArrival,['officer','passenger','oda','satsuki','rainbound']],
+ [gpuTrain,['lock','car',...siblings,'mudra']],
+ [gpuArrival,['officer','oda',...siblings,'rainbound']],
  [restRoad,['rainbound',...outside.slice(1)]],
  [battleRoad,['officer','keyaki','grove','sedan','paving']],
  [motorRoad,['mudra','cast','infected-suited','infected-female','infected-overalls']]
@@ -55,10 +59,10 @@ const fourthAssets=['roppongi','master','bluebird','aerial','airliner','neon',..
 // the final answer (clear) and release it when walking resumes.
 const thunderAreas=new Set([gpuBattle,cleared,gpuTrain,battleRoad,motorRoad,streetHD,trialHD,fourth,trial])
 const localArt=['karamon','cedars','ishi','hinoki','abbot','kotodama','prajna']
-export const uenoArt=[...localArt,'grove','hero','ronin','bluebird','airliner']
+export const uenoArt=['abbot-face',...localArt,'grove','hero','ronin','bluebird','airliner']
 const escort=['officer','rainbound','oda','lacquer','cast']
 uenoArt.push(...escort)
-const outsideGate=['karamon','hero','bluebird','ronin','rainbound','abbot']
+const outsideGate=['karamon','hero','bluebird','ronin','rainbound','abbot-face','abbot']
 const civilians=['commuter','student','staff']
 export const hospitalArt=['ward','patient','coldcase','hero','ronin','bluebird','airliner','aerial','mudra','thunder','lock','kotodama','prajna',...civilians,'infected-suited',...variants,...escort,'oda-prop','paving','keyaki','cement','bars']
 const zones={
@@ -72,13 +76,14 @@ const mobileZones=Object.fromEntries(Object.entries(zones).map(([k,v])=>[k,v.sli
 // During the joint push, use the distant case's mobile slot for the hero.
 // The case returns to HD when the camera enters the lab.
 const labDoor=mobileZones.lab.map(name=>name==='coldcase'?'hero':name)
-const insideGate=['hinoki','kotodama','prajna','abbot','ronin','ishi']
+const insideGate=['hinoki','kotodama','prajna','abbot-face','abbot','ronin','ishi']
 // Load the bow before the abbot finishes speaking, after the last lesson.
 const farewell=insideGate.map(name=>name==='prajna'?'hero':name)
 const none=[]
 const downloads=new Map()
 const delay=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function atlasPath(name,mobile){
+ if(faceArt[name])return './art/'+(mobile?'mobile':faceArt[name])+'/'+name+'.webp?v=54'
  if(name==='hero'||name==='ronin')return './art/'+(mobile?'mobile':'chapter01')+'/'+name+'.webp?v=47'
  if(civilians.includes(name))return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=41'
  if(name==='patient'||name==='coldcase')return './art/'+(mobile?'mobile':'chapter06')+'/'+name+'.webp?v=35'
@@ -228,12 +233,12 @@ export function stream(api,memory,entries,gpu,mobile=false){
    residents.length=0
    for(const name of target)residents.push(previous.has(name)?name:null)
   }else if(residents.length>selected.length)residents.length=selected.length
-  const order=mobile||selected.length<6||selected===uenoArt||Object.values(zones).includes(selected)||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[7,3,4,5,0,2,1,6]
+  const order=mobile||selected.length<6||selected===uenoArt||Object.values(zones).includes(selected)||selected===streetHD||selected===trialHD||selected===flightHD?selected.map((_,i)=>i):selected===gpuTrain?[8,3,2,7,4,5,0,1,6]
    :selected===motorRoad?[14,15,16,17,13,12,6,0,4,10,9,11,3,1,7,8,2,5]
    :(selected===gpuAvenue||selected===battleRoad||selected===restRoad)?[14,7,6,0,4,13,11,10,12,3,1,8,9,2,5]
    :selected===gpuStreet?[8,9,1,3,6,7,2,4,5,0]
    :selected===gpuBattle?[1,3,6,7,2,4,5,0]
-   :selected===gpuArrival?[8,7,6,1,0,2,4,3,5]
+   :selected===gpuArrival?[9,8,7,2,1,0,4,3,5,6]
    :selected===street?[2,1,3,4,5,0]:[3,4,5,0,2,1]
   if(needsThunder)order.splice(1,0,selected.length)
   waiting=order.filter(i=>target[i]!==residents[i])

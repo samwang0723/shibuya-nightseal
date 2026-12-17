@@ -4,7 +4,8 @@ import {speechFor} from './sound.js?v=32'
 import {group,tex,art,PI,smooth} from './engine.js?v=27'
 import {surfaceMesh} from './surface-mesh.js?v=27'
 import {rig} from './cast-rig.js?v=27'
-const data=await surfaceMesh('passenger',true),albedo=tex(art.passenger)
+const data=await surfaceMesh('passenger',true,54)
+const albedo=tex(art.passenger),skin=tex(art['yuta-face'])
 const {sin}=Math
 function response(sec,t){
  return sin(PI*smooth((sec-t+.231)/.231))
@@ -16,7 +17,7 @@ export function makeYuta(site,shadow){
   const thigh=group(hip,.086*side,-.054),shin=group(thigh,0,-.396),foot=group(shin,0,-.375)
   return {side,arm,elbow,hand,thigh,shin,foot}
  })
- const {suit,perform}=rig(data,albedo,hip,chest,head,limbs,false,true)
+ const {suit,perform}=rig(data,albedo,hip,chest,head,limbs,false,skin)
  shadow(site,.265,.14,1.37,3.67)
  shadow(site,.27,.16,1.06,2.77)
  for(const side of [-1,1]){

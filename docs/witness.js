@@ -1,16 +1,17 @@
+import {sideLocks} from './satsuki-locks.js?v=54'
 import {expression} from './face-geometry.js?v=53'
 import {speechFor} from './sound.js?v=32'
 // The red coat and the passenger share the train's world transform.
 // The cloth, hair, fingers and jaw move in local space, independently of
 // the camera. Distances in metres. Positive Z points down the aisle to car 3.
-import {PI,group,satsuki,mesh,rod,flat,glow,smooth,lerp} from './engine.js?v=27'
+import {PI,group,satsuki,rod,flat,glow,smooth,lerp} from './engine.js?v=27'
 import {rig,wrist} from './cast-rig.js?v=31'
 import {surfaceMesh} from './surface-mesh.js?v=27'
 import {pendulum} from './pendulum.js?v=27'
 import {threshold,doorZ,drop} from './path.js?v=27'
 import {womanAt} from './crossing.js?v=27'
 import {makeYuta} from './yuta.js?v=27'
-const {sin,cos,abs,max}=Math
+const {sin,cos}=Math
 const site=group(undefined,threshold+1.54,.097-drop,doorZ-womanAt)
 function shadow(parent,x,z,w,h){
  const o=flat(parent,x,.014,z,w,h,glow,0x050207,8)
@@ -21,46 +22,17 @@ import {seats} from './arrival.js?v=32'
 const yuta=makeYuta(site,shadow)
 const root=group(site),hips=group(root),back=group(hips),head=group(back,0,.578,-.009)
 const castShadow=shadow(root,0,.018,1.42,1.75)
-const data=await surfaceMesh('satsuki',true,31)
+const data=await surfaceMesh('satsuki',true,54)
 const limbs=[-1,1].map(sign=>{
  const arm=group(back,.143*sign,.412,-.032),elbow=group(arm,0,-.238),hand=group(elbow,0,-.235)
  const thigh=group(hips,.102*sign,-.035),shin=group(thigh,0,-.38),foot=group(shin,0,-.35)
  return {sign,arm,elbow,hand,thigh,shin,foot,clutch:wrist(elbow,hand,sign,false)}
 })
 const {perform,suit,face}=rig(data,satsuki,hips,back,head,limbs)
-// Tapered wet locks. The roots are in head space, independently of the
-// cheek UVs and the blinking and talking offsets. Each lock has a narrow
-// lit ridge and a dark underside, with a little give at the ends.
-const fringe=[]
-for(const side of [-1,1]){
- const strips=[],indices=[]
- for(let j=0;j<6;j++){
-  const drift=(j-2.5)*1.98+1.3*sin(j*3.7+side)
-  const start=strips.length/6
-  for(let k=0;k<=28;k++){
-   const a=k/28,u=a*(.73+.055*j),v=max(0,1-u)
-   const x=side*(6+(50+drift)*(1-v**(5.18+.52*side+.38*j))+2.25*sin(7*u+j*.83)+1.9*side*sin(u*4))
-   const y=715-158*u
-   const z=94+5*sin(PI*u*2.1)-16*u+1.2*cos(j*4)-.29*drift
-   const width=(j===2?.94:j===4?.59:.27)*(.04+1-a**2.1)
-   for(const f of [-1,0,1]){
-    strips.push(.001*(x+f*width),.001*y-.56741,.001*(z+12.75+(1-Math.abs(f))*width),0,0,
-      .45+(!f?.38+.61*Math.max(0,cos(19*u+j*2)):0))
-   }
-   if(k)for(let f=0;f<2;f++){
-    const b=start+(k-1)*3+f
-    indices.push(b,b+3,b+1,b+1,b+3,b+4)
-   }
-  }
- }
- const lock=mesh(head,strips,indices,0,0x101422,128)
- lock.position.y=.136
- for(let i=1;i<lock.vertices.length;i+=6)lock.vertices[i]-=.136
- fringe.push(lock)
-}
+const moveLocks=sideLocks(head)
 // Silver crescent fastened just above her left ear.
 for(let j=0;j<23;j++){
- const pos=n=>[.067+.005*sin(n*PI/23)-.011*cos(n*PI/23),.088-.011*sin(n*PI/23)+.008*n/23,.074+.012*cos(n*PI/23)]
+ const pos=n=>[.067+.005*sin(n*PI/23)-.011*cos(n*PI/23),.088-.011*sin(n*PI/23)+.008*n/23,.078+.016*cos(n*PI/23)]
  const pin=rod(head,pos(j),pos(j+1),.0038*sin((j+.1)*PI/23),0xb8c6d6,8,.0038*sin((j+.98)*PI/23))
  pin.flags=128;pin.gain=1.13+.41*cos(j*.57)
 }
@@ -68,9 +40,9 @@ const sway=pendulum(14,.51,.28),flutter=pendulum(10,.48,.25),swing=pendulum(17,.
 let prior
 export function witness(ride,pose,time){
  const resting=!!ride?.seated
- for(const lock of fringe)lock.rotation.z=resting?0:.012*sin(time*3.3)+.028*(pose?.lunge||0)
  site.visible=!resting&&!!ride&&ride.aisle.opened===2
  if(!site.visible&&!resting){prior=undefined;return}
+ moveLocks(time,pose?.lunge||0,resting)
  const sec=pose?.exit||0
  const parent=resting?seats:site
  if(root.parent!==parent)parent.add(root)

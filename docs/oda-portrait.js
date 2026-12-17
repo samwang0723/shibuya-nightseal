@@ -11,7 +11,7 @@ export const streetClose=t=>t>=9.86&&t<18.97
 const mark=new Vector3()
 let anchor
 export const odaMark=()=>anchor.getWorldPosition(mark)
-const scan=await surfaceMesh('rainbound',false,40),atlas=tex(art.rainbound)
+const scan=await surfaceMesh('rainbound',false,54),atlas=tex(art.rainbound)
 const skull=officerHead(scan)
 const fullFace=prepareFace(scan,'oda'),headFace=prepareFace(skull,'oda')
 function weights(data){

@@ -1,3 +1,4 @@
+import {eyelashes} from './satsuki-lashes.js?v=54'
 import {rigFace} from './hero-mouth.js?v=53'
 // Bind poses and reduced weights are extracted from the rigged GLBs.
 // Face UV boundaries and material boundaries share the same skin transform.
@@ -15,14 +16,19 @@ export function wrist(elbow,hand,side,officer){
  const fingers=costumeHand(palm,side,officer)
  return (t,power=0)=>fingers(Math.min(1,Math.max(0,t)),power)
 }
-export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=false){
+export function rig(data,albedo,hip,chest,head,limbs,officer=false,passengerSkin=0){
+ const passenger=!!passengerSkin
  const features=officer?null:rigFace(hip,data,passenger?'yuta':'satsuki')
  const {count,bind,rest,skin}=data
  const coat=128|(officer?SKIN|32768:CLOTH),face=passenger?128|SKIN:128|SKIN|(officer?32768:65536)
  const {vertices,draws,update}=buildSurface(hip,data,albedo,[coat,face,officer?coat:128|SKIN,coat])
  for(const {o,map,type} of draws){
   o.radius=1.4
-  if(passenger){o.gain=.865;o.flags=128|SKIN|2097152;continue}
+  if(passenger){
+   if(type===4)o.tex=passengerSkin
+   o.gain=.865;o.flags=128|SKIN|2097152
+   continue
+  }
   if(!officer&&type===0)o.gain=.81
   if(type===1)o.tex=portrait
   for(let i=0;i<map.length;i+=3){
@@ -36,8 +42,8 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
    o.vertices[2*i+5]=officer?1.09-front*(.32*brow+.34*jaw):type===1?1.05-.69*fringe:1.04
   }
  }
- const faceMesh=officer?null:draws[1].o
- const finish=officer||passenger?null:facialNormals(draws[1],rest)
+ const faceMesh=officer||passenger?null:draws[1].o
+ const lashes=faceMesh?eyelashes(hip,data.parts[1],rest):null
  const bones=[hip,chest,head,...limbs.flatMap(l=>[l.arm,l.elbow,l.hand,l.thigh,l.shin,l.foot])]
  const transforms=bones.map((bone,i)=>({
   bone,parent:bones.indexOf(bone.parent),inverse:new Matrix4().fromArray(bind,i*16),
@@ -86,36 +92,7 @@ export function rig(data,albedo,hip,chest,head,limbs,officer=false,passenger=fal
   motion?.apply(vertices,transforms)
   features?.finish(vertices,matrices[2])
   update()
-  finish?.(matrices[2])
+  lashes?.(vertices,matrices[2],blink)
  }
  return {perform,suit,face:faceMesh,draws,transforms}
-}
-// Long bangs lie across a low-poly forehead. The original scan has narrow
-// folded triangles where hair meets both cheeks. Fit continuous normals
-// in millimetres in the close-up region without pulling the fringe apart.
-function facialNormals(draw,rest){
- const {o,map}=draw
- const local=new Float32Array(o.normals.length)
- function depth(x,y){
-  const hill=(cx,cy,w,h)=>Math.exp(-(((x-cx)/w)**2+((y-cy)/h)**2))
-  return -.00285*x*x-.00152*(y-5)**2+10*hill(0,-21,12,19)+6*hill(0,1,11,32)
-     -5*hill(29,15,23,9)+2*hill(31,31,26,7)+3.6*hill(33,-5,28,14)
-     +5*hill(0,-42,23,9)+8*hill(0,-60,26,14)
- }
- for(let j=0;j<map.length;j+=3){
-  const i=7*map[j],x=rest[i]/30,y=rest[i+1]/30-636
-  const a=(depth(Math.abs(x-1),y)-depth(Math.abs(x+1),y))*.5
-  const b=(depth(Math.abs(x),y-1)-depth(Math.abs(x),y+1))*.5
-  const k=1/Math.hypot(a,b,1)
-  local.set([k*a,k*b,k],j)
- }
- return m=>{
-  const n=o.normals
-  for(let j=0;j<local.length;j+=3){
-   const x=local[j],y=local[j+1],z=local[j+2]
-   n[j]=m[0]*x+m[4]*y+m[8]*z
-   n[j+1]=m[1]*x+m[5]*y+m[9]*z
-   n[j+2]=m[2]*x+m[6]*y+m[10]*z
-  }
- }
 }

@@ -56,7 +56,7 @@ function pose({bones,angles},time,i,rise,speech){
 }
 
 async function civilian({name,x,z,yaw}){
- const data=await surfaceMesh('hospital/'+name,rig,41)
+ const data=await surfaceMesh('hospital/'+name,rig,54)
  const root=group(),face=rigFace(root,data,name)
  const {count,rest,skin,clip}=data
  const {vertices,draws,update}=buildSurface(root,data,tex(art[name]),[128|SKIN|32768])

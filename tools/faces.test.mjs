@@ -106,3 +106,52 @@ test('each blink closes the lids, then returns to the held fixation',()=>{
  assert.equal(expression(1.34,3,null).blink,0)
  assert.equal(expression(1.55,0,null,1).blink,1)
 })
+
+// Compare the same anatomical window after the runtime cuts. Whole-body
+// counts would allow extra costume triangles to hide a coarse face.
+test('the cast meets hero close-up facial density and maintains detailed eyelids and lips',()=>{
+ function density(name,role,mouth,eyes,span,front,cx=0){
+  const data=scan(name)
+  const {stride,unit}=prepareFace(data,role)
+  const r=data.rest,mm=1000/(3*unit)
+  let face=0,lips=0,eyelids=0
+  for(const {map,faces,type} of data.parts){
+   if(name==='satsuki'&&type!==1)continue
+   for(let i=0;i<faces.length;i+=3){
+    const a=stride*map[3*faces[i]],b=stride*map[3*faces[i+1]],c=stride*map[3*faces[i+2]]
+    const x=Math.abs((r[a]+r[b]+r[c])*mm-cx)
+    const y=(r[a+1]+r[b+1]+r[c+1])*mm,z=(r[a+2]+r[b+2]+r[c+2])*mm
+    if(x>=56||y<=mouth-31||y>=eyes+24||z<=front)continue
+    face++
+    if(x<22&&Math.abs(y-mouth)<10)lips++
+    if(Math.abs(x-span)<18&&Math.abs(y-eyes)<12)eyelids++
+   }
+  }
+  return {face,eyelids,lips}
+ }
+ const hero=density('ronin','ronin',1527,1594,29.2,47,-5)
+ assert(hero.face>15000)
+ for(const [name,role,...marks] of [
+  ['satsuki','satsuki',579,640,29,58],
+  ['passenger','yuta',559,626,33,55],
+  ['abbot','abbot',1709,1786,36,46],
+  ['rainbound','oda',665,745,32,92],
+  ['hospital/commuter','commuter',1588,1659,31,34,-1],
+  ['hospital/student','student',1407,1473,30,34,-1],
+  ['hospital/staff','staff',1458,1525,30,48,-1]
+ ]){
+  const d=density(name,role,...marks)
+  assert(d.face>=hero.face,name+' facial surface')
+  assert(d.eyelids>=4400&&d.lips>=2100,name+' feature detail')
+ }
+})
+test('the new portrait UVs are on separate batches and the eyelids retain their skin weights',()=>{
+ for(const [name,kind] of [['passenger',4],['abbot',1],['satsuki',1]]){
+  const data=scan(name),part=data.parts.find(p=>p.type===kind)
+  assert(part&&part.n>2000)
+  for(let i=4;i<data.skin.length;i+=8){
+   const s=data.skin
+   assert.equal(s[i]+s[i+1]+s[i+2]+s[i+3],255,name)
+  }
+ }
+})
