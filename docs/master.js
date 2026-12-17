@@ -1,3 +1,4 @@
+import {masterMotion,stance} from './master-fall.js?v=58'
 import {bindFace,prepareFace,expression} from './hero-mouth.js?v=53'
 import {speechFor} from './sound.js?v=32'
 import {group,tex,art,flat,glow,light,PI,smooth,Vector3,indexedVariant,cam} from './engine.js?v=27'
@@ -36,7 +37,7 @@ export function masterActor(parent){
  root.rotation.y=-PI/2
  const body=group(root)
  const faceRig=bindFace(body,faceData)
- const {rest,skin,count,clip:{n,actions}}=model
+ const {rest,skin,count,clip:{n}}=model
  const skull=new Float32Array(16)
  const {vertices,draws,update}=buildSurface(body,model,tex(art.master),[128|CLOTH|32768|524288])
  const reflect=eyeLight(draws,rest)
@@ -54,14 +55,9 @@ export function masterActor(parent){
  const aura=light(root,0,1.06,-.21,3.1,3.3,0xce2014,.5)
  const feet=flat(root,0,.03,0,3.5,3.5,glow,0xf74513,4)
  const pose=new Float32Array(n*12)
- function frame(action,t){
-  const {length,frames}=actions[action]
-  const u=Math.max(0,Math.min(length-1,t*30)),a=Math.min(length-2,Math.floor(u))
-  const start=a*pose.length
-  for(let i=0;i<pose.length;i++){
-   const v=frames[start+i]
-   pose[i]=v+(frames[start+i+pose.length]-v)*(u-a)
-  }
+ const motion=masterMotion(model.clip)
+ function frame(action,t,time){
+  motion(pose,action,t,time)
   let sole=Infinity
   for(let i=0;i<count;i++){
    const x=rest[i*4]/16000,y=rest[i*4+1]/16000,z=rest[i*4+2]/16000
@@ -91,7 +87,7 @@ export function masterActor(parent){
   const walk=mode==='summon'&&t<2.83,fall=b.fall!=null,attack=mode==='strike',casting=mode==='cast'
   const illusion=attack?b.attack==='illusion':mode==='quiz'&&b.next==='illusion'
   const strike=attack?smooth(t/1.05):0
-  const recoil=casting?smooth((clock-1.31)/.22)*(1-smooth((clock-1.63)/.66)):0
+  const recoil=casting&&!fall?smooth((clock-1.31)/.22)*(1-smooth((clock-1.63)/.66)):0
   const d=walk?3.72*(1-smooth(t/2.83)):0
   root.position.x=arena.x+range+d+.46*recoil
   for(const {o} of draws)o.gain=mode==='summon'?.85:1
@@ -99,13 +95,15 @@ export function masterActor(parent){
   const eyes=expression(mode==='summon'?t:b.time,1.16,voice,fall?smooth(b.fall/.35):0)
   faceRig.pose(voice,eyes)
   reflect(eyes.blink)
-  if(fall)frame(3,b.fall)
+  if(fall)frame(3,b.fall,b.time)
   else if(mode==='summon')frame(0,walk?t%(31/30):.765+.037*sin(t*2))
   else if(attack)frame(1,Math.min(t*1.85,95/30))
   else if(recoil)frame(2,.39*recoil)
-  else frame(1,.23+.079*sin(2.5*b.time))
-  shadow.scale.set(1,fall?1+smooth(b.fall):1,1)
-  shadow.position.z=fall?-.51*smooth(b.fall):0
+  else frame(1,stance(b.time))
+  const down=fall?smooth((b.fall-.52)/.72):0
+  shadow.scale.set(1+.20*down,1+1.24*down,1)
+  shadow.rotation.z=.87*down
+  shadow.position.set(-.57*down,.018,-.87*down)
   for(const {ghost,sign} of copies){
    ghost.visible=illusion&&!fall
    if(!ghost.visible)continue
