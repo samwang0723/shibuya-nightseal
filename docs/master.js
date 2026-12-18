@@ -1,4 +1,5 @@
 import {approach,masterDialogue} from './master-idle.js?v=60'
+import {masterPortrait} from './master-portrait.js?v=61'
 import {masterMotion,stance} from './master-fall.js?v=58'
 import {bindFace,prepareFace,expression} from './hero-mouth.js?v=53'
 import {speechFor} from './sound.js?v=32'
@@ -37,10 +38,11 @@ export function masterActor(parent){
  const root=group(parent,arena.x+range,0,arena.z)
  root.rotation.y=-PI/2
  const body=group(root)
- const faceRig=bindFace(body,faceData)
- const {rest,skin,count,clip:{n}}=model
+ const original=group(body),faceRig=bindFace(original,faceData)
+ const {rest,clip:{n}}=model
  const skull=new Float32Array(16)
- const {vertices,draws,update}=buildSurface(body,model,tex(art.master),[128|CLOTH|32768|524288])
+ const full={model,...buildSurface(body,model,tex(art.master),[128|CLOTH|32768|524288])}
+ const {draws}=full
  const reflect=eyeLight(draws,rest)
  const shadow=flat(root,0,.018,0,1.41,1.1,glow,0x010309,8)
  const copies=[-1,1].map(sign=>{
@@ -57,9 +59,20 @@ export function masterActor(parent){
  const feet=flat(root,0,.03,0,3.5,3.5,glow,0xf74513,4)
  const pose=new Float32Array(n*12)
  const motion=masterMotion(model.clip),dialogue=masterDialogue(model.clip,motion)
+ // Start the optional close-up while Roppongi is being built, well before
+ // the encounter. Keep one head for the whole uninterrupted camera move.
+ let portrait,show=false,speaking=false
+ const ready=masterPortrait(body,model,draws).then(head=>{
+  portrait=head
+  return true
+ }).catch(error=>{
+  console.warn('Using the original master portrait',error)
+  return false
+ })
  function frame(action,t,time){
   if(action===0)dialogue(pose,t,time)
   else motion(pose,action,t,time)
+  const {model:{rest,skin,count},vertices,update}=show?portrait.coat:full
   let sole=Infinity
   for(let i=0;i<count;i++){
    const x=rest[i*4]/16000,y=rest[i*4+1]/16000,z=rest[i*4+2]/16000
@@ -78,25 +91,37 @@ export function masterActor(parent){
   for(let i=0;i<count;i++)vertices[i*6+1]+=.017-sole
   // Joint 5 is the skull. Convert its row-major 3x4 axes for the lining.
   for(let i=0;i<3;i++)skull[8+i]=pose[62+4*i]
-  faceRig.finish(vertices,skull)
+  if(show)portrait.finish(pose,skull,.017-sole)
+  else faceRig.finish(vertices,skull)
   update()
  }
- return (path,mode,t,clock)=>{
+ function perform(path,mode,t,clock){
   const b=path.master
   root.visible=!!b&&path.escape==null
   fire(0,0,fireStart,fireEnd)
-  if(!root.visible)return
+  if(!root.visible){speaking=false;return}
   const fall=b.fall!=null,attack=mode==='strike',casting=mode==='cast'
   const illusion=attack?b.attack==='illusion':mode==='quiz'&&b.next==='illusion'
   const strike=attack?smooth(t/1.05):0
   const recoil=casting&&!fall?smooth((clock-1.31)/.22)*(1-smooth((clock-1.63)/.66)):0
   const d=mode==='summon'?approach(t):0
   root.position.x=arena.x+range+d+.46*recoil
-  for(const {o} of draws)o.gain=mode==='summon'?.85:1
+  const summon=mode==='summon'&&!fall
+  if(!speaking||!summon)show=summon&&!!portrait
+  speaking=summon
+  original.visible=!show
+  if(portrait)portrait.show(show)
+  for(const {o} of draws){
+   o.visible=!show
+   o.gain=mode==='summon'?.85:1
+  }
   const voice=mode==='summon'&&!fall?speechFor('master'):null
   const eyes=expression(mode==='summon'?t:b.time,1.16,voice,fall?smooth(b.fall/.35):0)
-  faceRig.pose(voice,eyes)
-  reflect(eyes.blink)
+  if(show)portrait.pose(voice,eyes)
+  else{
+   faceRig.pose(voice,eyes)
+   reflect(eyes.blink)
+  }
   if(fall)frame(3,b.fall,b.time)
   else if(mode==='summon')frame(0,t,b.time)
   else if(attack)frame(1,Math.min(t*1.85,95/30))
@@ -122,4 +147,6 @@ export function masterActor(parent){
   aura.opacity=(fall?1-smooth(b.fall):1)*(.36+.31*strike+.13*sin(b.time*5))
   feet.opacity=aura.opacity
  }
+ perform.portraitReady=ready
+ return perform
 }

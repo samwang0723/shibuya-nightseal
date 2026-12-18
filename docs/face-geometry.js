@@ -4,6 +4,7 @@ import {refinePortrait} from './portrait-mesh.js?v=55'
 // centre, front depth cutoff, centre X and half aperture.
 const marks={
  master:[1689,26,1,1761,33,65,0,5],
+ silver:[1688.7,26.3,-2.65,1759.6,31.35,72,0,4.9],
  abbot:[1709,34,2.4,1786,36,46,0,3.6],
  oda:[665,25,-1,745,32,92,0,4.7],
  satsuki:[579,19.5,-.58,639,28,58,0,5.45],
@@ -136,8 +137,9 @@ export function prepareFace(data,role){
  const stride=data.bind?7:data.skin?4:3,unit=stride===7?30000:stride===4?16000:1
  refinePortrait(data,role,stride,unit,marks[role])
  if(role==='satsuki')shapeChin(data,stride,unit/1000)
+ const silver=role==='silver'
  const line=a=>(mouth+lift*(1000*a/half)**2+
-  (role==='hero'||role==='ronin'||role==='master' ? .65*bell((a*1000-8)/4):0))*.001
+  (silver?.5*bell((a*1000-8)/5):role==='hero'||role==='ronin'||role==='master' ? .65*bell((a*1000-8)/4):0))*.001
  const seam=cutSeam(data,stride,unit,half/1000,line,cx/1000,front/1000)
  // The passenger was scanned unconscious. Separate both lashes so the
  // reopened eyes have an actual aperture when he responds to the taps.
@@ -162,16 +164,19 @@ export function prepareFace(data,role){
    const hinge=falloff*ease((14-d)/32)*bell(a/55)
    const rim=max(0,1-(a/half)**2)*bell(d/(upper?7.5:9))*falloff
    const muscle=ease((half+13-a)/17)*bell(d/12)*falloff
-   jawData.push(k,r[k],r[k+1],r[k+2],scale*(satsuki?-5.8*hinge+(upper?2.25:-5.1)*rim:-7.5*hinge+(upper?4.2:-6.4)*rim),
-    scale*(-1.8*hinge-.7*rim),scale*muscle*x*(satsuki?-.095:-.19),scale*muscle*(satsuki?1.75:3.5))
+   const travel=satsuki?-5.8*hinge+(upper?2.25:-5.1)*rim:
+    silver?-6.8*hinge+(upper?3.25:-6.15)*rim:-7.5*hinge+(upper?4.2:-6.4)*rim
+   jawData.push(k,r[k],r[k+1],r[k+2],scale*travel,
+    scale*(-1.8*hinge-.7*rim),scale*muscle*x*(satsuki?-.095:silver?-.14:-.19),scale*muscle*(satsuki?1.75:silver?2.7:3.5))
   }
-  const dx=a-span,dy=y-eyes-.045*dx
+  const dx=a-span,dy=y-eyes-(silver?.108:.045)*dx
   if(abs(dx)>27||abs(dy)>30)continue
-  const w=mask*(satsuki?ease((22-abs(dx))/9):ease((18-abs(dx))/6))
+  const w=mask*(satsuki?ease((22-abs(dx))/9):silver?ease((20-abs(dx))/6):ease((18-abs(dx))/6))
   const lid=w*ease((aperture+6-abs(dy))/5.6)
   const iris=role==='yuta'?0:w*ease((aperture+.5-abs(dy))/2.5)*ease((12-abs(dx))/6)
   const brow=mask*bell(dx/20)*bell((dy-15)/5)
   let travel=lid*(dy+aperture*.44)*.974
+  if(silver)travel=lid*(dy+2.55-.007*dx*dx)*(.87-.105*ease((abs(dx)-9)/5))
   if(satsuki)travel=lid*(dy+aperture*.52-.011*dx*dx)*.957
   if(role==='yuta'){
    const socket=sockets[+(x>0)]

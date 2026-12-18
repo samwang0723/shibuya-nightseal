@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {articulation,speakerFor} from '../docs/sound.js'
 import {prepareFace,expression} from '../docs/face-geometry.js'
+import {glints} from '../docs/silver-eyes.js'
 import {lines as shrine} from '../docs/ueno/lines.js'
 import {lines as hospital} from '../docs/hospital/lines.js'
 
@@ -66,7 +67,7 @@ function scan(name){
  return {count,rest,skin,bind:stride===7,parts}
 }
 
-for(const name of ['master','abbot','rainbound','satsuki','passenger','hero','ronin',
+for(const name of ['master','silver','abbot','rainbound','satsuki','passenger','hero','ronin',
                    'hospital/commuter','hospital/student','hospital/staff']){
  test(name+' has a closed seam, a movable jaw and independent eyelids',()=>{
   const data=scan(name),role=({rainbound:'oda',passenger:'yuta'})[name]||name.split('/').at(-1)
@@ -141,6 +142,7 @@ test('the cast meets hero close-up facial density and maintains detailed eyelids
  for(const [name,role,...marks] of [
   ['satsuki','satsuki',579,640,29,58],
   ['master','master',1689,1761,33,65],
+  ['silver','silver',1688.7,1759.6,31.35,72],
   ['passenger','yuta',559,626,33,55],
   ['abbot','abbot',1709,1786,36,46],
   ['rainbound','oda',665,745,32,92],
@@ -261,4 +263,39 @@ test('Yuta’s projected colour matches both eye strips and fades out at the fac
   pos=end
  }
  assert.equal(pos,buf.length)
+})
+
+test('Silver Vein keeps the eyelids and lip surface oriented through speech and blinks',()=>{
+ const data=scan('silver')
+ const {pose,rest}=prepareFace(data,'silver')
+ const base=rest.slice(),triangles=[]
+ // Check 3D normals. The scan includes real overhangs under the lashes
+ // and lips that can turn edge-on in the front projection.
+ function normal(v,a,b,c){
+  const x=v[b]-v[a],y=v[b+1]-v[a+1],z=v[b+2]-v[a+2]
+  const i=v[c]-v[a],j=v[c+1]-v[a+1],k=v[c+2]-v[a+2]
+  return [y*k-z*j,z*i-x*k,x*j-y*i]
+ }
+ for(const {map,faces} of data.parts)for(let i=0;i<faces.length;i+=3){
+  const a=map[faces[i]*3]*3,b=map[faces[i+1]*3]*3,c=map[faces[i+2]*3]*3
+  const x=Math.abs(base[a]),y=base[a+1]
+  if(base[a+2]<.074)continue
+  if((Math.abs(x-.03135)<.021&&Math.abs(y-1.760)<.015)||
+     (x<.032&&Math.abs(y-1.689)<.016))triangles.push(a,b,c,...normal(base,a,b,c))
+ }
+ assert(triangles.length/6>20000)
+ const draws=data.parts.map(({map,n})=>({map,o:{vertices:new Float32Array(n*6).fill(1)}}))
+ const light=glints(draws,base)
+ for(const [open,round,blink,gaze,lift] of [
+  [1,1,1,1,1],[1,-1,0,-1,-.3],[0,0,1,0,0],[.8,1,0,1,1],[.6,.5,.95,.9,.35]
+ ]){
+  pose({open,round},{blink,gaze,lift})
+  light({blink})
+  const shine=draws.some(({o})=>o.vertices.some(x=>x>1.5))
+  assert.equal(shine,blink===0)
+  for(let i=0;i<triangles.length;i+=6){
+   const [x,y,z]=normal(rest,triangles[i],triangles[i+1],triangles[i+2])
+   assert(x*triangles[i+3]+y*triangles[i+4]+z*triangles[i+5]>0,'surface turnover at '+triangles[i])
+  }
+ }
 })
